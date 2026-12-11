@@ -31,14 +31,18 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Application Node.js déclarée dans cPanel ; préproduction en ligne : https://sc3lmay3747.universe.wf (santé : ok, base : ok)
 - [x] Clé GitHub en lecture seule créée sur la préproduction
 - [x] Clé déclarée dans GitHub (lecture seule) ; circuit complet validé le 11/12/2026 : récupération GitHub → tests → compilation → activation → contrôle de version → retour arrière
-- [ ] Certificat SSL valide pour la préproduction (actuellement certificat provisoire)
+- [ ] Certificat SSL de la préproduction : l'adresse `*.universe.wf` reste en certificat auto-signé (accepté pour la préproduction, usage personnel)
 - [x] ~~Sous-domaine `gestionsiteweb.comhugo.xyz`~~ : abandonné — o2switch refuse un sous-domaine d'un domaine appartenant à un autre compte (« comhugo.xyz appartient déjà à un autre utilisateur »)
 - [x] Domaine dédié **`gestor.wf`** acheté par Hugo (Scaleway, 11/12/2026), serveurs DNS `ns1/ns2.o2switch.net`, déclaré sur la lune de production
 - [x] Production : base `sc4lmay3747_gestion`, configuration secrète, clé GitHub en lecture seule (port 443), scripts installés
-- [ ] Certificat SSL Let's Encrypt pour `gestor.wf` : en attente de la publication du domaine dans la zone `.wf` (AFNIC) — la demande échouait avec NXDOMAIN le 11/12/2026 à 20 h, domaine créé à 20 h 03
-- [ ] Clé GitHub de la production déclarée par Hugo (lecture seule)
-- [ ] Application Node.js déclarée sur la production + cron `surveiller-publications.sh` toutes les 5 min
-- [ ] Sauvegarde nocturne (`mysqldump`) et script de maintenance
+- [x] Certificat SSL Let's Encrypt valide pour `gestor.wf`
+- [x] Clé GitHub de la production déclarée par Hugo (lecture seule), accès vérifié
+- [x] Application Node.js déclarée sur `gestor.wf` ; page « Aucune version n'est encore publiée » tant que Hugo n'a rien publié
+- [x] Cron production : `surveiller-publications.sh` toutes les 5 min (essai manuel : ok)
+- [x] Sauvegarde nocturne 3 h 15 sur les deux lunes (`sauvegarder.sh`, essai ok) + sauvegarde avant chaque mise en ligne
+- [ ] Copie des sauvegardes hors serveur (NextCloud ou autre)
+- [ ] Script de maintenance et essai de restauration en préproduction
+- [ ] Validation des fondations par Hugo → fusion de `fonction/fondations` dans `main` → publication de `v0.1.0`
 
 ## Décisions techniques
 

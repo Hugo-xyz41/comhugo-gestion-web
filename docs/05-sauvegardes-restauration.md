@@ -5,10 +5,10 @@
 | Niveau | Quoi | Fréquence | Conservation | Où |
 |---|---|---|---|---|
 | 1. o2switch | Toute la lune (fichiers + bases) | Quotidienne (outil de sauvegarde cPanel o2switch) | Selon o2switch — à vérifier | Infrastructure o2switch |
-| 2. Application | Copie complète de la base (`mysqldump`, compressée) + pièces jointes | Chaque nuit (cron) | 30 jours | `~/comhugo-gestion/shared/sauvegardes/` |
-| 3. Hors serveur | Copie du niveau 2 | Chaque nuit | 30 jours | NextCloud o2switch inclus (ou autre stockage, à décider) |
+| 2. Application | Copie complète de la base (`mysqldump`, compressée, vérifiée) + pièces jointes — script `bin/sauvegarder.sh` | Chaque nuit à 3 h 15 (cron) | 30 jours | `~/comhugo-gestion/shared/sauvegardes/` |
+| 3. Hors serveur | Copie du niveau 2 | Chaque nuit | 30 jours | **À mettre en place** : NextCloud o2switch inclus (ou autre stockage, à décider) |
 
-Une copie est aussi faite **automatiquement avant chaque mise en production** comportant une migration.
+Une copie est aussi faite **automatiquement avant chaque mise en ligne** (`deployer.sh`).
 
 ## Récupérer toutes ses données
 

@@ -85,7 +85,8 @@ cp -a .next/static "$CIBLE/.next/static"
 cp scripts/serveur/demarrage.js "$CIBLE/demarrage.js"
 echo "$REF $VERSION" > "$CIBLE/VERSION"
 
-# 4. Activation, vérification, retour arrière automatique si besoin
+# 4. Sauvegarde de la base, puis activation, vérification, retour arrière automatique si besoin
+[ -x "$RACINE/bin/sauvegarder.sh" ] && "$RACINE/bin/sauvegarder.sh" avant-deploiement
 PRECEDENTE="$(readlink "$RACINE/courante" 2>/dev/null || true)"
 cp "$TRAVAIL/scripts/serveur/lanceur.js" "$RACINE/app/lanceur.js"
 activer "$CIBLE"

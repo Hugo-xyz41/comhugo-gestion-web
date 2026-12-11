@@ -56,12 +56,13 @@ Application Node.js déclarée dans cPanel : *Application root* `comhugo-gestion
 
 Base de données : une migration n'est jamais appliquée sans sauvegarde préalable. Voir [05-sauvegardes-restauration.md](05-sauvegardes-restauration.md).
 
-## Production (à mettre en place)
+## Tâches planifiées (cron)
 
-Sur la lune de production : même installation, plus une tâche cron toutes les 5 minutes :
+| Lune | Tâche | Quand |
+|---|---|---|
+| Production | `bin/surveiller-publications.sh` : installe la dernière version `vX.Y.Z` publiée | Toutes les 5 minutes |
+| Production et préproduction | `bin/sauvegarder.sh` : sauvegarde de la base et des pièces jointes | Chaque nuit à 3 h 15 |
 
-```
-*/5 * * * * $HOME/comhugo-gestion/bin/surveiller-publications.sh
-```
+Tant qu'aucune version n'est publiée, la production affiche une page « Aucune version n'est encore publiée » (servie par `lanceur.js`).
 
 Une version dont la mise en ligne échoue n'est pas retentée automatiquement : la production reste sur la version précédente.
