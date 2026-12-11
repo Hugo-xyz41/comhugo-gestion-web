@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Charte Com'Hugo */
+@theme {
+  --color-encre: #110020;     /* violet très foncé — couleur principale */
+  --color-signal: #e5293a;    /* rouge — accent, alertes, actions principales */
+  --color-fond: #f0f0f0;      /* gris clair — fond d'application */
+  --color-surface: #ffffff;   /* cartes et surfaces */
+  --color-encre-70: rgb(17 0 32 / 0.7);
+  --color-encre-45: rgb(17 0 32 / 0.45);
+  --color-filet: rgb(17 0 32 / 0.1);
+  --font-sans: var(--police-texte), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-fond);
+  color: var(--color-encre);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+}

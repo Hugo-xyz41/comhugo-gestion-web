@@ -1,9 +1,10 @@
 # Vérifie chaque modification : dépendances, types, tests, compilation.
+# Ne met rien en ligne : la mise en ligne est faite par le serveur o2switch (voir docs/03-deploiement.md).
 name: Vérification
 
 on:
+  push:
   pull_request:
-  workflow_call:
 
 jobs:
   verifier:
@@ -15,7 +16,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

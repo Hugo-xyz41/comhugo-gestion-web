@@ -4,8 +4,8 @@ Aucun logiciel n'est installé sur le Mac de Hugo (voir [07-installation-poste.m
 
 | | Développement / tests automatiques | Préproduction | Production |
 |---|---|---|---|
-| Où | GitHub Actions (base PostgreSQL temporaire, détruite après chaque test) | Lune o2switch « préproduction » | Lune o2switch « production » |
-| Adresse | — | `https://preprod-gestion.<domaine>` | `https://gestion.<domaine>` |
+| Où | GitHub Actions et serveur de préproduction (tests automatiques avant chaque mise en ligne) | Lune o2switch « préproduction » | Lune o2switch « production » |
+| Adresse | — | `https://sc3lmay3747.universe.wf` | `https://gestion.<domaine>` (à définir) |
 | Base de données | Temporaire | Base dédiée sur la lune préproduction | Base dédiée sur la lune production |
 | Données | Jeux de test | Démonstration (marquées « DÉMO ») | Réelles |
 | E-mails | Jamais envoyés | Redirigés vers l'adresse de test de Hugo | Envoyés réellement, après validation |
@@ -27,7 +27,7 @@ Si la variable est absente ou inconnue, **aucun e-mail ne part**.
 
 ## Fichier `.env`
 
-Le modèle est [`.env.example`](../.env.example). Le vrai fichier `.env` :
+Le modèle est [`.env.example`](../.env.example). Le vrai fichier `.env` (créé sur le serveur, secrets générés sur place et jamais affichés) :
 
 - n'est **jamais** ajouté au dépôt Git ;
 - se trouve sur la lune dans `~/comhugo-gestion/shared/.env`, hors du dossier public, droits `600` (lisible par le seul compte de la lune).

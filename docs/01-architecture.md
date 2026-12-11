@@ -12,7 +12,7 @@
    │   ├─ Actions serveur / API (validation Zod, contrôle de session)│
    │   └─ Modules métier (src/modules/*)                            │
    │                                                                 │
-   │  Base de données PostgreSQL (ou MariaDB)                        │
+   │  Base de données MariaDB 11.4                                   │
    │  Dossier privé : pièces jointes, sauvegardes, .env              │
    │  Cron cPanel ──► tâches planifiées (rappels, rapport 9 h, audits)│
    └─────────────────────────────────────────────────────────────────┘
@@ -21,7 +21,8 @@
             Messagerie pro de Com'Hugo     Sites clients audités, API Google PageSpeed
 
    Lune « préproduction » : même structure, base séparée, envoi aux clients bloqué.
-   GitHub : code source, compilation et déploiement (GitHub Actions).
+   GitHub : code source et vérifications automatiques (GitHub Actions).
+   Mise en ligne : le serveur récupère lui-même les versions sur GitHub (clé en lecture seule).
 ```
 
 ## Technologies

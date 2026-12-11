@@ -1,65 +1,66 @@
-# Code source et déploiement
+# Code source et mise en ligne
 
 ## Branches
 
-- `main` : dernière version **stable**, celle qui est (ou sera) en production. On n'y travaille jamais directement.
+- `main` : dernière version **stable**. On n'y travaille jamais directement.
 - `fonction/<nom>` : une branche par nouvelle fonctionnalité (ex. `fonction/rappels-echeances`).
 - `correctif/<nom>` : une branche par correction.
 
-Chaque modification est enregistrée avec un message clair en français (ex. « Rappels : calcul à partir de la date limite de signature »).
+Chaque modification est enregistrée avec un message clair en français.
 
-## Cycle d'une évolution
+## Principe : c'est le serveur qui va chercher les versions
 
-1. Le développement se fait sur une branche dédiée (aucun outil installé sur le Mac : seuls `git` et `ssh`, fournis par macOS, sont utilisés).
-2. La branche est envoyée sur GitHub → **GitHub Actions** vérifie le code (tests, compilation) puis **met à jour la préproduction automatiquement**.
-3. Hugo teste sur `https://preprod-gestion.<domaine>`.
-4. Une demande de fusion (*pull request*) résume les changements. **Hugo la fusionne** dans `main` s'il est d'accord.
-5. **Hugo déclenche la production** : GitHub → onglet *Actions* → « Mettre en production » → *Run workflow*, en tapant `PRODUCTION` pour confirmer.
+o2switch n'autorise le SSH que depuis 5 adresses IP déclarées, alors que les serveurs de GitHub changent sans cesse d'adresse. **GitHub n'envoie donc rien au serveur** : chaque lune récupère elle-même le code sur GitHub avec une clé **en lecture seule** (`~/.ssh/github_lecture`), puis l'installe, le teste, le compile et l'active.
 
-Claude ne déclenche jamais l'étape 5.
+| Étape | Qui | Comment |
+|---|---|---|
+| Vérification | GitHub Actions | À chaque envoi : types, tests, compilation ([`verification.yml`](../.github/workflows/verification.yml)). Ne met rien en ligne. |
+| Préproduction | Claude, depuis le Mac de Hugo (IP autorisée) | `ssh … ~/comhugo-gestion/bin/deployer.sh fonction/<nom>` |
+| Production | **Hugo uniquement** | GitHub → *Releases* → *Draft a new release* → étiquette `vX.Y.Z` (ex. `v1.0.0`) → *Publish release*. La lune de production vérifie toutes les 5 minutes s'il existe une nouvelle version publiée et l'installe. |
 
-## Ce que fait un déploiement
+Claude ne crée jamais d'étiquette `v…` et ne publie jamais de version.
 
-Fichiers : [`.github/workflows/`](../.github/workflows/) et [`scripts/deploiement/activer-version.sh`](../scripts/deploiement/activer-version.sh).
+## Ce que fait `deployer.sh`
 
-1. GitHub installe les dépendances, lance les tests et compile l'application.
-2. Le résultat est envoyé par SSH dans un **nouveau dossier de version** : `~/comhugo-gestion/releases/<date>-<code>`.
-3. Les migrations de base de données sont appliquées.
-4. Le lien `~/comhugo-gestion/current` est basculé vers la nouvelle version, puis l'application redémarre.
-5. La page `/api/sante` est interrogée : si elle ne répond pas, on revient automatiquement à la version précédente.
-6. Les 5 dernières versions sont conservées.
+Fichier : [`scripts/serveur/deployer.sh`](../scripts/serveur/deployer.sh), installé dans `~/comhugo-gestion/bin/`.
+
+1. Récupère la branche ou l'étiquette demandée depuis GitHub.
+2. Installe les dépendances, vérifie les types, lance les tests, compile (un seul processeur, à cause des limites des lunes).
+3. Assemble une version autonome dans `releases/<date>-<code>`.
+4. Bascule le lien `app` vers cette version et redémarre l'application (Passenger).
+5. Interroge `/api/sante` : en cas d'échec, **retour automatique** à la version précédente.
+6. Conserve les 5 dernières versions.
 
 Organisation sur chaque lune :
 
 ```
 ~/comhugo-gestion/
-  current -> releases/2026-12-20-a1b2c3d     (version active)
-  releases/                                  (5 dernières versions)
-  shared/.env                                (configuration secrète, droits 600)
-  shared/fichiers/                           (pièces jointes : devis signés, contrats)
-  shared/sauvegardes/                        (copies de la base)
+  app -> releases/20261211-180100-a1b2c3d   (version active, « Application root » dans cPanel)
+  releases/                                 (5 dernières versions)
+  bin/deployer.sh, bin/surveiller-publications.sh
+  depot/                                    (copie du dépôt GitHub, lecture seule)
+  shared/.env                               (configuration secrète, droits 600)
+  shared/fichiers/                          (pièces jointes)
+  shared/sauvegardes/                       (copies de la base)
+  journaux/                                 (journal des mises en ligne)
 ```
+
+Application Node.js déclarée dans cPanel : *Application root* `comhugo-gestion/app`, *Startup file* `demarrage.js` (charge `shared/.env` puis lance le serveur Next.js), Node.js 22, mode production.
 
 ## Revenir à une version précédente
 
-**Code** : GitHub → *Actions* → « Revenir à la version précédente » (à venir avec le premier déploiement), ou par SSH :
-
 ```bash
-~/comhugo-gestion/current/scripts/deploiement/activer-version.sh --precedente
+~/comhugo-gestion/bin/deployer.sh --precedente
 ```
 
-**Base de données** : une migration n'est jamais destructive sans sauvegarde préalable. Voir [05-sauvegardes-restauration.md](05-sauvegardes-restauration.md).
+Base de données : une migration n'est jamais appliquée sans sauvegarde préalable. Voir [05-sauvegardes-restauration.md](05-sauvegardes-restauration.md).
 
-## Secrets GitHub nécessaires
+## Production (à mettre en place)
 
-Dans GitHub → *Settings* → *Environments* : deux environnements `preproduction` et `production`, chacun avec :
+Sur la lune de production : même installation, plus une tâche cron toutes les 5 minutes :
 
-| Secret | Contenu |
-|---|---|
-| `SSH_HOTE` | Nom du serveur o2switch |
-| `SSH_UTILISATEUR` | Identifiant cPanel de la lune |
-| `SSH_CLE_PRIVEE` | Clé SSH dédiée au déploiement (générée pour ce seul usage) |
-| `SSH_EMPREINTE` | Empreinte du serveur (protection contre l'usurpation) |
-| `URL_APPLICATION` | Adresse publique, pour la vérification `/api/sante` |
+```
+*/5 * * * * $HOME/comhugo-gestion/bin/surveiller-publications.sh
+```
 
-o2switch n'autorise le SSH que depuis des adresses IP déclarées. Les adresses de GitHub Actions changent : la méthode retenue (liste d'IP, ou passage par l'outil d'autorisation o2switch) sera validée lors du premier accès au serveur — voir [SUIVI.md](../SUIVI.md).
+Une version dont la mise en ligne échoue n'est pas retentée automatiquement : la production reste sur la version précédente.
