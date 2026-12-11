@@ -6,7 +6,7 @@ Dernière mise à jour : 11 décembre 2026
 
 | Étape | Contenu | État |
 |---|---|---|
-| 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | 🟡 En cours |
+| 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ⚪ À faire |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
