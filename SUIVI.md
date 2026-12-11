@@ -24,7 +24,7 @@ Dernière mise à jour : 11 décembre 2026
 - [x] ~~Installation d'outils sur le Mac~~ : abandonnée à la demande de Hugo (aucune installation n'a été effectuée)
 - [x] Dépôt privé GitHub `Hugo-xyz41/comhugo-gestion-web` + clé d'accès limitée à ce dépôt
 - [x] Lune de préproduction `sc3lmay3747` (serveur `travers.o2switch.net`, adresse `sc3lmay3747.universe.wf`)
-- [ ] Lune de production
+- [x] Lune de production `sc4lmay3747` (même serveur), accès SSH activé
 - [x] Accès SSH à la préproduction (IP de Hugo autorisée, port 22, clé `comhugo_o2switch`) et inventaire du serveur (11/12/2026)
 - [x] Base MariaDB `sc3lmay3747_gestion` + configuration secrète générée sur le serveur (`shared/.env`, droits 600)
 - [x] Squelette Next.js + charte graphique + page de santé `/api/sante` (3 tests)
@@ -32,7 +32,11 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Clé GitHub en lecture seule créée sur la préproduction
 - [x] Clé déclarée dans GitHub (lecture seule) ; circuit complet validé le 11/12/2026 : récupération GitHub → tests → compilation → activation → contrôle de version → retour arrière
 - [ ] Certificat SSL valide pour la préproduction (actuellement certificat provisoire)
-- [ ] Lune de production + sous-domaine + cron de surveillance des publications
+- [x] Adresse de production `gestionsiteweb.comhugo.xyz` : enregistrement DNS A → 109.234.164.61 créé par Hugo sur l'hébergement de comhugo.xyz (vérifié)
+- [x] Production : base `sc4lmay3747_gestion`, configuration secrète, clé GitHub en lecture seule (port 443), scripts installés
+- [ ] Déclarer `gestionsiteweb.comhugo.xyz` dans le cPanel de la lune de production + certificat SSL (impossible en ligne de commande : pas d'accès API aux domaines ni à AutoSSL sur la lune)
+- [ ] Clé GitHub de la production déclarée par Hugo (lecture seule)
+- [ ] Application Node.js déclarée sur la production + cron `surveiller-publications.sh` toutes les 5 min
 - [ ] Sauvegarde nocturne (`mysqldump`) et script de maintenance
 
 ## Décisions techniques
