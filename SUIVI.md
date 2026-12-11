@@ -22,9 +22,10 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Documentation technique initiale (`docs/`)
 - [x] Fichiers de déploiement GitHub Actions (préproduction automatique, production manuelle)
 - [x] ~~Installation d'outils sur le Mac~~ : abandonnée à la demande de Hugo (aucune installation n'a été effectuée)
-- [ ] Compte GitHub de Hugo + dépôt privé `comhugo-gestion-web` + clé d'accès limitée à ce dépôt
-- [ ] Création des lunes production et préproduction sur o2switch
-- [ ] Accès SSH (IP autorisée + clé SSH) et vérification du serveur : version Node.js, PostgreSQL ou MariaDB, cron
+- [x] Dépôt privé GitHub `Hugo-xyz41/comhugo-gestion-web` + clé d'accès limitée à ce dépôt
+- [x] Lune de préproduction `sc3lmay3747` (serveur `travers.o2switch.net`, adresse `sc3lmay3747.universe.wf`)
+- [ ] Lune de production
+- [x] Accès SSH à la préproduction (IP de Hugo autorisée, port 22, clé `comhugo_o2switch`) et inventaire du serveur (11/12/2026)
 - [ ] Squelette Next.js + charte graphique + page de santé `/api/sante`
 - [ ] Premier déploiement en préproduction, puis en production (page d'accueil vide sécurisée)
 
@@ -40,9 +41,12 @@ Dernière mise à jour : 11 décembre 2026
 | 11/12/2026 | Tâches planifiées : cron cPanel toutes les 15 min + verrou en base ; heure de référence **Europe/Paris** calculée dans le code | Fiable lors des changements d'heure, sans double exécution |
 | 11/12/2026 | Aucun mot de passe WordPress/FTP/hébergement stocké : seulement une référence vers le gestionnaire de mots de passe | Exigence de sécurité |
 | 11/12/2026 | **Aucune installation sur le Mac de Hugo** : compilation et tests sur GitHub Actions, essais en préproduction ; seuls `git` et `ssh` (fournis par macOS) sont utilisés | Demande de Hugo (sécurité) |
-| En attente | PostgreSQL (préféré) ou MariaDB | Dépend de la disponibilité sur l'offre o2switch — à vérifier par SSH |
+| 11/12/2026 | Base de données **MariaDB 11.4** (et non PostgreSQL) | Le PostgreSQL proposé par o2switch est en version 9.6, plus maintenue depuis 2021 ; MariaDB 11.4 est une version maintenue à long terme |
 
 ## Problèmes connus / points à vérifier
 
-- Disponibilité de PostgreSQL sur la lune, versions Node.js proposées par cPanel, commande exacte de redémarrage de l'application : à vérifier lors du premier accès SSH.
+- Inventaire préproduction (11/12/2026) : CloudLinux 8, fuseau du serveur Europe/Paris, Node.js 6 à 24 (22.24.0 retenu), MariaDB 11.4, PostgreSQL 9.6 (obsolète, écarté), git, curl, crontab, `cloudlinux-selector` disponibles.
+- Les adresses IP de GitHub Actions changent sans cesse, alors que o2switch n'autorise le SSH que pour 5 adresses : méthode de déploiement automatique à adapter (en cours d'étude).
+- Rattachement d'un sous-domaine personnalisé à une lune : à valider avant la production.
+- Commande exacte de redémarrage de l'application : à valider au premier déploiement.
 - Sans GitHub Pro (≈ 4 $/mois), la protection de la branche `main` d'un dépôt privé ne peut pas être imposée techniquement : la règle « pas de modification directe de `main` » est respectée par procédure. Facultatif.

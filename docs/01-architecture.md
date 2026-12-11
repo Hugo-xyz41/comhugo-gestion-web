@@ -31,7 +31,7 @@
 | Langage | TypeScript | Erreurs détectées avant la mise en ligne |
 | Application | Next.js (App Router), sortie `standalone` | Interface + serveur dans un seul projet ; tourne sur le Node.js de cPanel |
 | Style | Tailwind CSS + composants maison | Charte Com'Hugo (#110020, #E5293A, #F0F0F0), pas de thème générique |
-| Base de données | PostgreSQL (MariaDB en solution de repli) | Relationnelle, standard, exportable |
+| Base de données | MariaDB 11.4 (fournie par o2switch) | Relationnelle, standard, exportable ; PostgreSQL o2switch trop ancien (9.6) |
 | Accès aux données | Drizzle ORM + migrations SQL versionnées | Requêtes paramétrées (pas d'injection SQL), schéma lisible |
 | Authentification | Better Auth : e-mail + mot de passe, double authentification TOTP obligatoire, inscriptions fermées | Compte administrateur unique, sessions en base |
 | Validation | Zod, côté serveur systématiquement | Aucune donnée non vérifiée n'entre en base |
