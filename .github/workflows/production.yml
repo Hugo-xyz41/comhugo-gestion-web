@@ -1,0 +1,33 @@
+# MISE EN PRODUCTION — déclenchée UNIQUEMENT à la main par Hugo.
+# GitHub → Actions → « Mettre en production » → Run workflow → taper PRODUCTION.
+name: Mettre en production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Tapez PRODUCTION pour confirmer la mise en ligne"
+        required: true
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérification de la confirmation et de la branche
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          BRANCHE: ${{ github.ref }}
+        run: |
+          if [ "$CONFIRMATION" != "PRODUCTION" ]; then
+            echo "Confirmation incorrecte : rien n'est publié."; exit 1
+          fi
+          if [ "$BRANCHE" != "refs/heads/main" ]; then
+            echo "Seule la branche main peut être mise en production."; exit 1
+          fi
+
+  deployer:
+    needs: controle
+    uses: ./.github/workflows/deploiement.yml
+    with:
+      environnement: production
+    secrets: inherit

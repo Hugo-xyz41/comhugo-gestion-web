@@ -1,0 +1,57 @@
+# Modèle de données
+
+Proposition validée à l'étape 0. Les colonnes exactes seront fixées dans les migrations de chaque phase ; ce document sera mis à jour en même temps.
+
+Conventions : identifiants UUID, dates d'échéance en type `date` (sans heure), horodatages en UTC, montants en centimes (entiers), suppression « douce » (`archived_at`) pour les fiches métier.
+
+## Relations principales
+
+```
+clients 1─n contacts
+clients 1─n sites ─n─1 contacts (contact principal)
+sites   1─n services ─n─1 maintenance_plans
+services 1─n service_periods 1─n quotes
+service_periods 1─n reminders 1─1 outbound_emails
+sites   1─1 tech_profiles 1─n site_plugins
+sites   1─n seo_audits 1─n seo_audit_pages, seo_issues
+prospects 1─n prospect_followups, outbound_emails
+suppression_list (adresses / domaines à ne plus contacter, vérifiée avant TOUT envoi)
+attachments → n'importe quelle fiche (devis signés, contrats PDF)
+activity_log → journal des opérations sensibles
+```
+
+## Tables par module
+
+| Phase | Table | Rôle |
+|---|---|---|
+| 1 | `users`, `sessions`, `two_factor` | Compte administrateur, sessions, double authentification |
+| 1 | `clients` | Entreprise, statut (actif, inactif, prospect, ancien client), notes |
+| 1 | `contacts` | Nom, prénom, e-mails principal/secondaire, téléphone, adresse |
+| 1 | `sites` | Nom, URL, date de création/reprise, notes, archivage |
+| 1 | `maintenance_plans` | Catalogue des 6 formules (vitrine/e-commerce × niveau 1-3), **contenu saisi par Hugo** |
+| 1 | `services` | Prestation : type (hébergement ; hébergement + domaine ; hébergement + domaine + maintenance ; maintenance ; autre), description, formule, statut |
+| 1 | `service_periods` | Période annuelle : début, **date d'échéance technique**, **date limite de signature du devis**, HT, taux TVA, TTC, étape (en cours, à préparer, devis envoyé, devis signé, confirmé, résilié, expiré) |
+| 1 | `quotes` | Devis : numéro, montant, envoyé le, signé le, pièce jointe |
+| 1 | `attachments` | Fichiers stockés hors du dossier public |
+| 2 | `reminder_rules` | Délais de rappel (60, 45, 30, 15, 7, 1 jours), modifiables |
+| 2 | `reminders` | Rappel calculé — **clé unique (période, date limite de signature, délai)** |
+| 2 | `job_runs` | Exécutions des tâches planifiées (verrou, anti double exécution) |
+| 3 | `email_templates` | Modèles HTML (type, délai, objet, contenu, variables) |
+| 3 | `outbound_emails` | Brouillon → à valider → envoi en cours → envoyé / erreur / **à vérifier** / reporté / annulé ; copie du message, destinataire, date, résultat |
+| 3 | `smtp_settings` | Configuration SMTP, mot de passe **chiffré** |
+| 3 | `app_settings` | Coordonnées Com'Hugo, adresse des rapports, limites d'envoi |
+| 4 | `prospects` | Entreprise, contact, site, type, technologie, statut commercial, **provenance, date de collecte, base légale, opposition** |
+| 4 | `prospect_followups` | Relances programmées (J+7, J+15…) |
+| 4 | `suppression_list` | Oppositions et désinscriptions |
+| 5 | `tech_profiles` | CMS, versions, thème, constructeur, PHP, base, hébergeur, registrar, sécurité, sauvegardes, **référence** au gestionnaire de mots de passe |
+| 5 | `site_plugins` | Extensions : nom, version, actif, dernière vérification |
+| 6 | `seo_audits`, `seo_audit_pages`, `seo_issues` | Audits, notes, problèmes (critique / à améliorer / correct / **non vérifié**) |
+| 7 | `daily_reports` | Rapport quotidien (un par jour) et historique |
+| 7 | `import_jobs` | Imports CSV/XLSX, correspondance des colonnes, doublons détectés |
+| Toutes | `activity_log` | Qui, quoi, quand, sur quelle fiche |
+
+## Règles anti-doublon (rappel des exigences)
+
+- Contrainte d'unicité en base sur `reminders (service_period_id, quote_deadline, offset_days)`.
+- Si la date limite de signature change : les rappels **non envoyés** de l'ancienne date passent à « obsolète » et de nouveaux sont calculés ; les rappels **envoyés** restent dans l'historique.
+- Un e-mail passe à « envoi en cours » avant l'appel SMTP. Sans confirmation du serveur SMTP : statut « à vérifier », **aucune nouvelle tentative automatique**.

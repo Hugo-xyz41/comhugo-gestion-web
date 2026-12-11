@@ -1,0 +1,47 @@
+# Suivi du projet — COM'HUGO GESTION WEB
+
+Dernière mise à jour : 11 décembre 2026
+
+## Phases
+
+| Étape | Contenu | État |
+|---|---|---|
+| 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | 🟡 En cours |
+| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ⚪ À faire |
+| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
+| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
+| 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
+| 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
+| 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
+| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
+
+## Étape 0 — détail
+
+- [x] Analyse du cahier des charges (17 points)
+- [x] Choix de l'hébergement : o2switch Cloud (validé par Hugo le 11/12/2026)
+- [x] Documentation technique initiale (`docs/`)
+- [x] Fichiers de déploiement GitHub Actions (préproduction automatique, production manuelle)
+- [ ] Installation des outils sur le Mac (Node.js 22, GitHub CLI, Postgres.app)
+- [ ] Compte GitHub de Hugo + dépôt privé `comhugo-gestion-web`
+- [ ] Création des lunes production et préproduction sur o2switch
+- [ ] Accès SSH (IP autorisée + clé SSH) et vérification du serveur : version Node.js, PostgreSQL ou MariaDB, cron
+- [ ] Squelette Next.js + charte graphique + page de santé `/api/sante`
+- [ ] Premier déploiement en préproduction, puis en production (page d'accueil vide sécurisée)
+
+## Décisions techniques
+
+| Date | Décision | Raison |
+|---|---|---|
+| 11/12/2026 | Hébergement sur l'offre **o2switch Cloud** (2 lunes : production, préproduction) au lieu de Vercel + Supabase | Déjà payé, hébergeur français, tout centralisé, aucun coût supplémentaire |
+| 11/12/2026 | **Next.js (TypeScript)** en mode « standalone » exécuté par l'outil Node.js de cPanel | Interface et serveur dans un seul projet, très documenté, réversible |
+| 11/12/2026 | Construction de l'application par **GitHub Actions**, puis envoi par SSH | Ne pas consommer les ressources de la lune pendant la compilation |
+| 11/12/2026 | Production déclenchée **uniquement manuellement** par Hugo | Exigence : aucune mise en production sans accord explicite |
+| 11/12/2026 | Modèle **prestation + périodes annuelles** (`services` / `service_periods`) | Historique par contrat, duplication annuelle, deux dates distinctes (signature / échéance) |
+| 11/12/2026 | Tâches planifiées : cron cPanel toutes les 15 min + verrou en base ; heure de référence **Europe/Paris** calculée dans le code | Fiable lors des changements d'heure, sans double exécution |
+| 11/12/2026 | Aucun mot de passe WordPress/FTP/hébergement stocké : seulement une référence vers le gestionnaire de mots de passe | Exigence de sécurité |
+| En attente | PostgreSQL (préféré) ou MariaDB | Dépend de la disponibilité sur l'offre o2switch — à vérifier par SSH |
+
+## Problèmes connus / points à vérifier
+
+- Disponibilité de PostgreSQL sur la lune, versions Node.js proposées par cPanel, commande exacte de redémarrage de l'application : à vérifier lors du premier accès SSH.
+- Sans GitHub Pro (≈ 4 $/mois), la protection de la branche `main` d'un dépôt privé ne peut pas être imposée techniquement : la règle « pas de modification directe de `main` » est respectée par procédure. Facultatif.
