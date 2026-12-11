@@ -99,4 +99,5 @@ else
 fi
 
 # 5. Nettoyage : ne conserver que les dernières versions
-ls -1d "$RACINE"/releases/*/ | sed 's:/$::' | sort | head -n -"$GARDER" | grep -vx "$CIBLE" | xargs -r rm -rf
+{ ls -1d "$RACINE"/releases/*/ | sed 's:/$::' | sort | head -n -"$GARDER" | grep -vx "$CIBLE" || true; } | xargs -r rm -rf
+journal "Terminé."
