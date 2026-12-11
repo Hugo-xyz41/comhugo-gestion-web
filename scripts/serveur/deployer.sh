@@ -23,31 +23,35 @@ flock -n 9 || { journal "Un déploiement est déjà en cours."; exit 1; }
 
 url_application() { grep -E '^APP_URL=' "$RACINE/shared/.env" | cut -d= -f2-; }
 
+# « app » est un dossier FIXE (déclaré dans cPanel) contenant lanceur.js ;
+# « courante » est le lien vers la version active, suivi par le lanceur à chaque démarrage.
 redemarrer() { mkdir -p "$RACINE/app/tmp"; touch "$RACINE/app/tmp/restart.txt"; }
 
 activer() {
-  ln -sfn "$1" "$RACINE/app.tmp"
-  mv -Tf "$RACINE/app.tmp" "$RACINE/app"
+  ln -sfn "$1" "$RACINE/courante.tmp"
+  mv -Tf "$RACINE/courante.tmp" "$RACINE/courante"
   redemarrer
 }
 
+# Vérifie que l'application répond ET qu'elle exécute bien la version attendue.
 verifier_sante() {
-  local url; url="$(url_application)"
-  for _ in 1 2 3 4 5 6 7 8; do
+  local attendue="$1" url reponse; url="$(url_application)"
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
     sleep 5
     # -k : tolère le certificat provisoire de l'adresse *.universe.wf (on interroge notre propre application).
-    if curl -kfsS --max-time 30 "$url/api/sante" >/dev/null 2>&1; then return 0; fi
+    reponse="$(curl -kfsS --max-time 30 "$url/api/sante" 2>/dev/null || true)"
+    if printf '%s' "$reponse" | grep -q '"statut":"ok"' && printf '%s' "$reponse" | grep -qF "$attendue"; then return 0; fi
   done
   return 1
 }
 
 if [ "${1:-}" = "--precedente" ]; then
-  ACTUELLE="$(readlink "$RACINE/app")"
+  ACTUELLE="$(readlink "$RACINE/courante")"
   PRECEDENTE="$(ls -1d "$RACINE"/releases/*/ | sed 's:/$::' | grep -vx "$ACTUELLE" | sort | tail -1)"
   [ -n "$PRECEDENTE" ] || { journal "Aucune version précédente."; exit 1; }
   activer "$PRECEDENTE"
-  journal "Retour à $(basename "$PRECEDENTE")."
-  exit 0
+  if verifier_sante "$(basename "$PRECEDENTE")"; then journal "Retour à $(basename "$PRECEDENTE")."; exit 0; fi
+  journal "ÉCHEC : la version précédente ne répond pas."; exit 1
 fi
 
 REF="${1:?Indiquer une branche ou une étiquette}"
@@ -82,9 +86,10 @@ cp scripts/serveur/demarrage.js "$CIBLE/demarrage.js"
 echo "$REF $VERSION" > "$CIBLE/VERSION"
 
 # 4. Activation, vérification, retour arrière automatique si besoin
-PRECEDENTE="$(readlink "$RACINE/app" 2>/dev/null || true)"
+PRECEDENTE="$(readlink "$RACINE/courante" 2>/dev/null || true)"
+cp "$TRAVAIL/scripts/serveur/lanceur.js" "$RACINE/app/lanceur.js"
 activer "$CIBLE"
-if verifier_sante; then
+if verifier_sante "$VERSION"; then
   echo "$REF" > "$RACINE/version-active"
   journal "Version $VERSION active et en bonne santé."
 else

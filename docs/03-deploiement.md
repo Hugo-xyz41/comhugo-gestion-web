@@ -27,15 +27,16 @@ Fichier : [`scripts/serveur/deployer.sh`](../scripts/serveur/deployer.sh), insta
 1. Récupère la branche ou l'étiquette demandée depuis GitHub.
 2. Installe les dépendances, vérifie les types, lance les tests, compile (un seul processeur, à cause des limites des lunes).
 3. Assemble une version autonome dans `releases/<date>-<code>`.
-4. Bascule le lien `app` vers cette version et redémarre l'application (Passenger).
-5. Interroge `/api/sante` : en cas d'échec, **retour automatique** à la version précédente.
+4. Bascule le lien `courante` vers cette version et redémarre l'application (Passenger).
+5. Interroge `/api/sante` et vérifie que **la nouvelle version** répond : sinon, **retour automatique** à la version précédente.
 6. Conserve les 5 dernières versions.
 
 Organisation sur chaque lune :
 
 ```
 ~/comhugo-gestion/
-  app -> releases/20261211-180100-a1b2c3d   (version active, « Application root » dans cPanel)
+  app/lanceur.js                            (dossier fixe, « Application root » dans cPanel)
+  courante -> releases/20261211-180100-a1b2c3d   (version active, suivie par le lanceur)
   releases/                                 (5 dernières versions)
   bin/deployer.sh, bin/surveiller-publications.sh
   depot/                                    (copie du dépôt GitHub, lecture seule)
@@ -45,7 +46,7 @@ Organisation sur chaque lune :
   journaux/                                 (journal des mises en ligne)
 ```
 
-Application Node.js déclarée dans cPanel : *Application root* `comhugo-gestion/app`, *Startup file* `demarrage.js` (charge `shared/.env` puis lance le serveur Next.js), Node.js 22, mode production.
+Application Node.js déclarée dans cPanel : *Application root* `comhugo-gestion/app`, *Startup file* `lanceur.js` (suit le lien `courante`, dont `demarrage.js` charge `shared/.env` puis lance le serveur Next.js). CloudLinux mémorise le chemin réel du dossier d'application : on ne peut pas y mettre directement un lien vers la version, Node.js 22, mode production.
 
 ## Revenir à une version précédente
 
