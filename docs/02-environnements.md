@@ -5,7 +5,7 @@ Aucun logiciel n'est installé sur le Mac de Hugo (voir [07-installation-poste.m
 | | Développement / tests automatiques | Préproduction | Production |
 |---|---|---|---|
 | Où | GitHub Actions et serveur de préproduction (tests automatiques avant chaque mise en ligne) | Lune o2switch « préproduction » | Lune o2switch « production » |
-| Adresse | — | `https://sc3lmay3747.universe.wf` (lune `sc3lmay3747`) | `https://gestionsiteweb.comhugo.xyz` (lune `sc4lmay3747`) |
+| Adresse | — | `https://sc3lmay3747.universe.wf` (lune `sc3lmay3747`) | `https://gestor.wf` (lune `sc4lmay3747`) |
 | Base de données | Temporaire | Base dédiée sur la lune préproduction | Base dédiée sur la lune production |
 | Données | Jeux de test | Démonstration (marquées « DÉMO ») | Réelles |
 | E-mails | Jamais envoyés | Redirigés vers l'adresse de test de Hugo | Envoyés réellement, après validation |

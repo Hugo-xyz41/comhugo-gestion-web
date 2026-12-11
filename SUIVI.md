@@ -32,9 +32,10 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Clé GitHub en lecture seule créée sur la préproduction
 - [x] Clé déclarée dans GitHub (lecture seule) ; circuit complet validé le 11/12/2026 : récupération GitHub → tests → compilation → activation → contrôle de version → retour arrière
 - [ ] Certificat SSL valide pour la préproduction (actuellement certificat provisoire)
-- [x] Adresse de production `gestionsiteweb.comhugo.xyz` : enregistrement DNS A → 109.234.164.61 créé par Hugo sur l'hébergement de comhugo.xyz (vérifié)
+- [x] ~~Sous-domaine `gestionsiteweb.comhugo.xyz`~~ : abandonné — o2switch refuse un sous-domaine d'un domaine appartenant à un autre compte (« comhugo.xyz appartient déjà à un autre utilisateur »)
+- [x] Domaine dédié **`gestor.wf`** acheté par Hugo (Scaleway, 11/12/2026), serveurs DNS `ns1/ns2.o2switch.net`, déclaré sur la lune de production
 - [x] Production : base `sc4lmay3747_gestion`, configuration secrète, clé GitHub en lecture seule (port 443), scripts installés
-- [ ] Déclarer `gestionsiteweb.comhugo.xyz` dans le cPanel de la lune de production + certificat SSL (impossible en ligne de commande : pas d'accès API aux domaines ni à AutoSSL sur la lune)
+- [ ] Certificat SSL Let's Encrypt pour `gestor.wf` : en attente de la publication du domaine dans la zone `.wf` (AFNIC) — la demande échouait avec NXDOMAIN le 11/12/2026 à 20 h, domaine créé à 20 h 03
 - [ ] Clé GitHub de la production déclarée par Hugo (lecture seule)
 - [ ] Application Node.js déclarée sur la production + cron `surveiller-publications.sh` toutes les 5 min
 - [ ] Sauvegarde nocturne (`mysqldump`) et script de maintenance
@@ -50,6 +51,7 @@ Dernière mise à jour : 11 décembre 2026
 | 11/12/2026 | Modèle **prestation + périodes annuelles** (`services` / `service_periods`) | Historique par contrat, duplication annuelle, deux dates distinctes (signature / échéance) |
 | 11/12/2026 | Tâches planifiées : cron cPanel toutes les 15 min + verrou en base ; heure de référence **Europe/Paris** calculée dans le code | Fiable lors des changements d'heure, sans double exécution |
 | 11/12/2026 | Aucun mot de passe WordPress/FTP/hébergement stocké : seulement une référence vers le gestionnaire de mots de passe | Exigence de sécurité |
+| 11/12/2026 | Adresse de production : domaine dédié **gestor.wf** | Un sous-domaine de comhugo.xyz est impossible (domaine rattaché à un autre compte o2switch) |
 | 11/12/2026 | **Aucune installation sur le Mac de Hugo** : compilation et tests sur GitHub Actions, essais en préproduction ; seuls `git` et `ssh` (fournis par macOS) sont utilisés | Demande de Hugo (sécurité) |
 | 11/12/2026 | Base de données **MariaDB 11.4** (et non PostgreSQL) | Le PostgreSQL proposé par o2switch est en version 9.6, plus maintenue depuis 2021 ; MariaDB 11.4 est une version maintenue à long terme |
 
