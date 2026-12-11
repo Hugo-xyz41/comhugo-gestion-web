@@ -1,13 +1,15 @@
 # Environnements
 
-| | Développement | Préproduction | Production |
+Aucun logiciel n'est installé sur le Mac de Hugo (voir [07-installation-poste.md](07-installation-poste.md)). Le « développement » se fait donc en ligne.
+
+| | Développement / tests automatiques | Préproduction | Production |
 |---|---|---|---|
-| Où | Mac de Hugo | Lune o2switch « préproduction » | Lune o2switch « production » |
-| Adresse | `http://localhost:3000` | `https://preprod-gestion.<domaine>` | `https://gestion.<domaine>` |
-| Base de données | PostgreSQL local (Postgres.app) | Base dédiée sur la lune préproduction | Base dédiée sur la lune production |
-| Données | Démonstration | Démonstration (marquées « DÉMO ») | Réelles |
-| E-mails | Capturés, jamais envoyés | Redirigés vers l'adresse de test de Hugo | Envoyés réellement, après validation |
-| Mise à jour | En continu | Automatique à chaque envoi d'une branche sur GitHub | Manuelle, par Hugo uniquement |
+| Où | GitHub Actions (base PostgreSQL temporaire, détruite après chaque test) | Lune o2switch « préproduction » | Lune o2switch « production » |
+| Adresse | — | `https://preprod-gestion.<domaine>` | `https://gestion.<domaine>` |
+| Base de données | Temporaire | Base dédiée sur la lune préproduction | Base dédiée sur la lune production |
+| Données | Jeux de test | Démonstration (marquées « DÉMO ») | Réelles |
+| E-mails | Jamais envoyés | Redirigés vers l'adresse de test de Hugo | Envoyés réellement, après validation |
+| Mise à jour | À chaque modification | Automatique à chaque envoi d'une branche sur GitHub | Manuelle, par Hugo uniquement |
 
 Les trois environnements ne partagent **aucune** base, aucun mot de passe, aucune clé.
 

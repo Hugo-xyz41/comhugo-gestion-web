@@ -7,4 +7,5 @@
 - **Ne jamais déclencher le workflow « Mettre en production »** : seul Hugo le fait.
 - Aucun secret dans le code ; aucun envoi d'e-mail client sans validation dans l'interface ; aucune donnée ou fonctionnalité simulée.
 - Dates d'échéance en type `date`, calculs en Europe/Paris ; tester dates, fuseaux, doublons et SMTP.
+- **Ne rien installer sur le Mac de Hugo** (ni Homebrew, ni Node, ni Docker) : n'utiliser que `git` et `ssh` fournis par macOS ; compiler et tester via GitHub Actions et la préproduction.
 - Hébergement : o2switch Cloud (lunes cPanel). Voir `docs/`.

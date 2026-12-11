@@ -21,8 +21,8 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Choix de l'hébergement : o2switch Cloud (validé par Hugo le 11/12/2026)
 - [x] Documentation technique initiale (`docs/`)
 - [x] Fichiers de déploiement GitHub Actions (préproduction automatique, production manuelle)
-- [ ] Installation des outils sur le Mac (Node.js 22, GitHub CLI, Postgres.app)
-- [ ] Compte GitHub de Hugo + dépôt privé `comhugo-gestion-web`
+- [x] ~~Installation d'outils sur le Mac~~ : abandonnée à la demande de Hugo (aucune installation n'a été effectuée)
+- [ ] Compte GitHub de Hugo + dépôt privé `comhugo-gestion-web` + clé d'accès limitée à ce dépôt
 - [ ] Création des lunes production et préproduction sur o2switch
 - [ ] Accès SSH (IP autorisée + clé SSH) et vérification du serveur : version Node.js, PostgreSQL ou MariaDB, cron
 - [ ] Squelette Next.js + charte graphique + page de santé `/api/sante`
@@ -39,6 +39,7 @@ Dernière mise à jour : 11 décembre 2026
 | 11/12/2026 | Modèle **prestation + périodes annuelles** (`services` / `service_periods`) | Historique par contrat, duplication annuelle, deux dates distinctes (signature / échéance) |
 | 11/12/2026 | Tâches planifiées : cron cPanel toutes les 15 min + verrou en base ; heure de référence **Europe/Paris** calculée dans le code | Fiable lors des changements d'heure, sans double exécution |
 | 11/12/2026 | Aucun mot de passe WordPress/FTP/hébergement stocké : seulement une référence vers le gestionnaire de mots de passe | Exigence de sécurité |
+| 11/12/2026 | **Aucune installation sur le Mac de Hugo** : compilation et tests sur GitHub Actions, essais en préproduction ; seuls `git` et `ssh` (fournis par macOS) sont utilisés | Demande de Hugo (sécurité) |
 | En attente | PostgreSQL (préféré) ou MariaDB | Dépend de la disponibilité sur l'offre o2switch — à vérifier par SSH |
 
 ## Problèmes connus / points à vérifier

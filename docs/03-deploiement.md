@@ -10,7 +10,7 @@ Chaque modification est enregistrée avec un message clair en français (ex. « 
 
 ## Cycle d'une évolution
 
-1. Le développement se fait sur une branche dédiée, testé sur le Mac.
+1. Le développement se fait sur une branche dédiée (aucun outil installé sur le Mac : seuls `git` et `ssh`, fournis par macOS, sont utilisés).
 2. La branche est envoyée sur GitHub → **GitHub Actions** vérifie le code (tests, compilation) puis **met à jour la préproduction automatiquement**.
 3. Hugo teste sur `https://preprod-gestion.<domaine>`.
 4. Une demande de fusion (*pull request*) résume les changements. **Hugo la fusionne** dans `main` s'il est d'accord.
