@@ -6,6 +6,7 @@ set -euo pipefail
 
 RACINE="$HOME/comhugo-gestion"
 DEPOT="$RACINE/depot"
+[ -e "$RACINE/shared/MAINTENANCE" ] && exit 0   # pas de mise en ligne pendant une maintenance
 [ -d "$DEPOT/.git" ] || git clone --quiet "git@github.com:Hugo-xyz41/comhugo-gestion-web.git" "$DEPOT"
 git -C "$DEPOT" fetch --quiet --prune --tags --force origin
 

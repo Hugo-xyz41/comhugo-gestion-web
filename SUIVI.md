@@ -40,8 +40,11 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Application Node.js déclarée sur `gestor.wf` ; page « Aucune version n'est encore publiée » tant que Hugo n'a rien publié
 - [x] Cron production : `surveiller-publications.sh` toutes les 5 min (essai manuel : ok)
 - [x] Sauvegarde nocturne 3 h 15 sur les deux lunes (`sauvegarder.sh`, essai ok) + sauvegarde avant chaque mise en ligne
-- [ ] Copie des sauvegardes hors serveur (NextCloud ou autre)
-- [ ] Script de maintenance et essai de restauration en préproduction
+- [x] Script de copie hors serveur vers NextCloud installé sur les deux lunes
+- [ ] Hugo crée un mot de passe d'application NextCloud et le fichier `shared/.nextcloud` sur chaque lune → premier envoi à vérifier
+- [x] Mode maintenance (`maintenance.sh`) testé en préproduction ; aucune mise en ligne automatique pendant une maintenance
+- [x] Restauration (`restaurer.sh`) testée en préproduction le 11/12/2026 : base et pièces jointes revenues exactement à l'état sauvegardé (le premier essai a révélé qu'une table créée après la sauvegarde subsistait : corrigé, la base est désormais vidée avant restauration)
+- [x] Vérification de santé : certificat contrôlé, sauf pour l'adresse technique `*.universe.wf` de la préproduction
 - [ ] Validation des fondations par Hugo → fusion de `fonction/fondations` dans `main` → publication de `v0.1.0`
 
 ## Décisions techniques

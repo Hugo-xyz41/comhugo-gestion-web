@@ -38,8 +38,9 @@ verifier_sante() {
   local attendue="$1" url reponse; url="$(url_application)"
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
     sleep 5
-    # -k : tolère le certificat provisoire de l'adresse *.universe.wf (on interroge notre propre application).
-    reponse="$(curl -kfsS --max-time 30 "$url/api/sante" 2>/dev/null || true)"
+    # Certificat vérifié, sauf pour l'adresse technique *.universe.wf de la préproduction (auto-signée par o2switch).
+    local option=""; case "$url" in *.universe.wf*) option="-k" ;; esac
+    reponse="$(curl $option -fsS --max-time 30 "$url/api/sante" 2>/dev/null || true)"
     if printf '%s' "$reponse" | grep -q '"statut":"ok"' && printf '%s' "$reponse" | grep -qF "$attendue"; then return 0; fi
   done
   return 1

@@ -34,3 +34,9 @@ zcat "$DOSSIER/base-$HORODATAGE-$MOTIF.sql.gz" | tail -1 | grep -q "Dump complet
 
 find "$DOSSIER" -type f -mtime +"$CONSERVER_JOURS" -delete
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Sauvegarde $HORODATAGE-$MOTIF terminée."
+
+# Copie hors serveur pour la sauvegarde de la nuit (les copies de sécurité ponctuelles restent sur le serveur).
+if [ "$MOTIF" = "nuit" ] && [ -x "$RACINE/bin/copier-hors-serveur.sh" ]; then
+  "$RACINE/bin/copier-hors-serveur.sh" "$DOSSIER/base-$HORODATAGE-$MOTIF.sql.gz" "$DOSSIER/fichiers-$HORODATAGE-$MOTIF.tar.gz" \
+    || echo "ATTENTION : la copie hors serveur a échoué (la sauvegarde locale est intacte)."
+fi

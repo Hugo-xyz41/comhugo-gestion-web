@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | 1. o2switch | Toute la lune (fichiers + bases) | Quotidienne (outil de sauvegarde cPanel o2switch) | Selon o2switch — à vérifier | Infrastructure o2switch |
 | 2. Application | Copie complète de la base (`mysqldump`, compressée, vérifiée) + pièces jointes — script `bin/sauvegarder.sh` | Chaque nuit à 3 h 15 (cron) | 30 jours | `~/comhugo-gestion/shared/sauvegardes/` |
-| 3. Hors serveur | Copie du niveau 2 | Chaque nuit | 30 jours | **À mettre en place** : NextCloud o2switch inclus (ou autre stockage, à décider) |
+| 3. Hors serveur | Copie de la sauvegarde de la nuit | Chaque nuit | Sans limite (à purger manuellement) | NextCloud o2switch inclus — **actif dès que Hugo a créé `shared/.nextcloud`** |
 
 Une copie est aussi faite **automatiquement avant chaque mise en ligne** (`deployer.sh`).
 
@@ -16,13 +16,40 @@ Une copie est aussi faite **automatiquement avant chaque mise en ligne** (`deplo
 
 ## Procédure de restauration
 
-> À réaliser par Claude (ou un développeur), avec l'accord de Hugo. Cette procédure sera **testée en préproduction** avant l'ouverture de la production.
+> À réaliser par Claude (ou un développeur), **avec l'accord de Hugo**. Procédure testée en préproduction le 11/12/2026 (données et pièces jointes revenues exactement à l'état sauvegardé).
 
-1. Mettre l'application en maintenance : `~/comhugo-gestion/bin/maintenance.sh on` *(à créer avant l'ouverture de la production)*.
-2. Faire une sauvegarde de l'état actuel, même endommagé.
-3. Choisir le fichier de sauvegarde à restaurer (date).
-4. Restaurer la base :
-   - `gunzip -c <fichier>.sql.gz | mysql <base>`
-5. Restaurer les pièces jointes si nécessaire (`shared/fichiers/`).
-6. Vérifier `/api/sante` puis les écrans principaux.
-7. Retirer la maintenance et consigner l'opération dans `SUIVI.md`.
+Une seule commande, sur la lune concernée :
+
+```bash
+~/comhugo-gestion/bin/restaurer.sh base-AAAAMMJJ-HHMMSS-nuit.sql.gz [fichiers-AAAAMMJJ-HHMMSS-nuit.tar.gz]
+```
+
+Elle enchaîne automatiquement :
+
+1. mode maintenance (page « Maintenance en cours », aucune mise en ligne automatique) ;
+2. sauvegarde de l'état actuel, même endommagé (`…-avant-restauration`) ;
+3. vidage de la base puis restauration de la sauvegarde choisie (état **exactement** identique) ;
+4. restauration des pièces jointes si une archive est indiquée (l'ancien dossier est conservé dans `shared/fichiers.ancien`) ;
+5. fin de maintenance et contrôle de santé.
+
+Consigner ensuite l'opération dans `SUIVI.md`.
+
+Depuis une copie NextCloud : déposer le fichier dans `~/comhugo-gestion/shared/sauvegardes/` (gestionnaire de fichiers cPanel), puis lancer la même commande.
+
+## Mode maintenance
+
+```bash
+~/comhugo-gestion/bin/maintenance.sh on | off | etat
+```
+
+## Copie hors serveur (NextCloud)
+
+Script `bin/copier-hors-serveur.sh`, lancé après chaque sauvegarde de la nuit. Il ne fait rien tant que le fichier `~/comhugo-gestion/shared/.nextcloud` n'existe pas. Ce fichier est créé **par Hugo** (droits 600) :
+
+```
+NEXTCLOUD_URL=https://adresse-de-votre-nextcloud
+NEXTCLOUD_UTILISATEUR=identifiant
+NEXTCLOUD_MOT_DE_PASSE_APPLI=mot de passe d'application dédié
+```
+
+Les copies arrivent dans le dossier NextCloud `comhugo-sauvegardes/<lune>/`. Le mot de passe d'application peut être révoqué à tout moment depuis NextCloud (Paramètres → Sécurité).
