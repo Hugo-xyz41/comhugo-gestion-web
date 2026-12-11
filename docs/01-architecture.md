@@ -12,7 +12,7 @@
    │   ├─ Actions serveur / API (validation Zod, contrôle de session)│
    │   └─ Modules métier (src/modules/*)                            │
    │                                                                 │
-   │  Base de données PostgreSQL (ou MariaDB)                        │
+   │  Base de données MariaDB 11.4                                   │
    │  Dossier privé : pièces jointes, sauvegardes, .env              │
    │  Cron cPanel ──► tâches planifiées (rappels, rapport 9 h, audits)│
    └─────────────────────────────────────────────────────────────────┘
@@ -21,7 +21,8 @@
             Messagerie pro de Com'Hugo     Sites clients audités, API Google PageSpeed
 
    Lune « préproduction » : même structure, base séparée, envoi aux clients bloqué.
-   GitHub : code source, compilation et déploiement (GitHub Actions).
+   GitHub : code source et vérifications automatiques (GitHub Actions).
+   Mise en ligne : le serveur récupère lui-même les versions sur GitHub (clé en lecture seule).
 ```
 
 ## Technologies
@@ -31,7 +32,7 @@
 | Langage | TypeScript | Erreurs détectées avant la mise en ligne |
 | Application | Next.js (App Router), sortie `standalone` | Interface + serveur dans un seul projet ; tourne sur le Node.js de cPanel |
 | Style | Tailwind CSS + composants maison | Charte Com'Hugo (#110020, #E5293A, #F0F0F0), pas de thème générique |
-| Base de données | PostgreSQL (MariaDB en solution de repli) | Relationnelle, standard, exportable |
+| Base de données | MariaDB 11.4 (fournie par o2switch) | Relationnelle, standard, exportable ; PostgreSQL o2switch trop ancien (9.6) |
 | Accès aux données | Drizzle ORM + migrations SQL versionnées | Requêtes paramétrées (pas d'injection SQL), schéma lisible |
 | Authentification | Better Auth : e-mail + mot de passe, double authentification TOTP obligatoire, inscriptions fermées | Compte administrateur unique, sessions en base |
 | Validation | Zod, côté serveur systématiquement | Aucune donnée non vérifiée n'entre en base |

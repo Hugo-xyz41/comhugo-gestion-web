@@ -6,7 +6,7 @@ Dernière mise à jour : 11 décembre 2026
 
 | Étape | Contenu | État |
 |---|---|---|
-| 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | 🟡 En cours |
+| 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ⚪ À faire |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
@@ -20,13 +20,32 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Analyse du cahier des charges (17 points)
 - [x] Choix de l'hébergement : o2switch Cloud (validé par Hugo le 11/12/2026)
 - [x] Documentation technique initiale (`docs/`)
-- [x] Fichiers de déploiement GitHub Actions (préproduction automatique, production manuelle)
+- [x] Vérifications automatiques GitHub Actions (types, tests, compilation)
 - [x] ~~Installation d'outils sur le Mac~~ : abandonnée à la demande de Hugo (aucune installation n'a été effectuée)
-- [ ] Compte GitHub de Hugo + dépôt privé `comhugo-gestion-web` + clé d'accès limitée à ce dépôt
-- [ ] Création des lunes production et préproduction sur o2switch
-- [ ] Accès SSH (IP autorisée + clé SSH) et vérification du serveur : version Node.js, PostgreSQL ou MariaDB, cron
-- [ ] Squelette Next.js + charte graphique + page de santé `/api/sante`
-- [ ] Premier déploiement en préproduction, puis en production (page d'accueil vide sécurisée)
+- [x] Dépôt privé GitHub `Hugo-xyz41/comhugo-gestion-web` + clé d'accès limitée à ce dépôt
+- [x] Lune de préproduction `sc3lmay3747` (serveur `travers.o2switch.net`, adresse `sc3lmay3747.universe.wf`)
+- [x] Lune de production `sc4lmay3747` (même serveur), accès SSH activé
+- [x] Accès SSH à la préproduction (IP de Hugo autorisée, port 22, clé `comhugo_o2switch`) et inventaire du serveur (11/12/2026)
+- [x] Base MariaDB `sc3lmay3747_gestion` + configuration secrète générée sur le serveur (`shared/.env`, droits 600)
+- [x] Squelette Next.js + charte graphique + page de santé `/api/sante` (3 tests)
+- [x] Application Node.js déclarée dans cPanel ; préproduction en ligne : https://sc3lmay3747.universe.wf (santé : ok, base : ok)
+- [x] Clé GitHub en lecture seule créée sur la préproduction
+- [x] Clé déclarée dans GitHub (lecture seule) ; circuit complet validé le 11/12/2026 : récupération GitHub → tests → compilation → activation → contrôle de version → retour arrière
+- [ ] Certificat SSL de la préproduction : l'adresse `*.universe.wf` reste en certificat auto-signé (accepté pour la préproduction, usage personnel)
+- [x] ~~Sous-domaine `gestionsiteweb.comhugo.xyz`~~ : abandonné — o2switch refuse un sous-domaine d'un domaine appartenant à un autre compte (« comhugo.xyz appartient déjà à un autre utilisateur »)
+- [x] Domaine dédié **`gestor.wf`** acheté par Hugo (Scaleway, 11/12/2026), serveurs DNS `ns1/ns2.o2switch.net`, déclaré sur la lune de production
+- [x] Production : base `sc4lmay3747_gestion`, configuration secrète, clé GitHub en lecture seule (port 443), scripts installés
+- [x] Certificat SSL Let's Encrypt valide pour `gestor.wf`
+- [x] Clé GitHub de la production déclarée par Hugo (lecture seule), accès vérifié
+- [x] Application Node.js déclarée sur `gestor.wf` ; page « Aucune version n'est encore publiée » tant que Hugo n'a rien publié
+- [x] Cron production : `surveiller-publications.sh` toutes les 5 min (essai manuel : ok)
+- [x] Sauvegarde nocturne 3 h 15 sur les deux lunes (`sauvegarder.sh`, essai ok) + sauvegarde avant chaque mise en ligne
+- [x] Script de copie hors serveur vers NextCloud installé sur les deux lunes
+- [x] Copie hors serveur active en production (NextCloud `s04.swdrive.fr`, dossier `comhugo-sauvegardes/sc4lmay3747/`) : premier envoi vérifié le 12/12/2026 (tailles identiques). Préproduction volontairement sans copie (données de test).
+- [x] Mode maintenance (`maintenance.sh`) testé en préproduction ; aucune mise en ligne automatique pendant une maintenance
+- [x] Restauration (`restaurer.sh`) testée en préproduction le 11/12/2026 : base et pièces jointes revenues exactement à l'état sauvegardé (le premier essai a révélé qu'une table créée après la sauvegarde subsistait : corrigé, la base est désormais vidée avant restauration)
+- [x] Vérification de santé : certificat contrôlé, sauf pour l'adresse technique `*.universe.wf` de la préproduction
+- [ ] Validation des fondations par Hugo → fusion de `fonction/fondations` dans `main` → publication de `v0.1.0`
 
 ## Décisions techniques
 
@@ -34,15 +53,23 @@ Dernière mise à jour : 11 décembre 2026
 |---|---|---|
 | 11/12/2026 | Hébergement sur l'offre **o2switch Cloud** (2 lunes : production, préproduction) au lieu de Vercel + Supabase | Déjà payé, hébergeur français, tout centralisé, aucun coût supplémentaire |
 | 11/12/2026 | **Next.js (TypeScript)** en mode « standalone » exécuté par l'outil Node.js de cPanel | Interface et serveur dans un seul projet, très documenté, réversible |
-| 11/12/2026 | Construction de l'application par **GitHub Actions**, puis envoi par SSH | Ne pas consommer les ressources de la lune pendant la compilation |
-| 11/12/2026 | Production déclenchée **uniquement manuellement** par Hugo | Exigence : aucune mise en production sans accord explicite |
+| 11/12/2026 | **Mise en ligne tirée par le serveur** : la lune récupère le code sur GitHub (clé en lecture seule), le teste et le compile ; GitHub Actions ne fait que vérifier | o2switch limite le SSH à 5 IP, incompatible avec les IP changeantes de GitHub (validé par Hugo) |
+| 11/12/2026 | Production déclenchée **uniquement** par la publication d'une version `vX.Y.Z` par Hugo sur GitHub | Exigence : aucune mise en production sans accord explicite |
 | 11/12/2026 | Modèle **prestation + périodes annuelles** (`services` / `service_periods`) | Historique par contrat, duplication annuelle, deux dates distinctes (signature / échéance) |
 | 11/12/2026 | Tâches planifiées : cron cPanel toutes les 15 min + verrou en base ; heure de référence **Europe/Paris** calculée dans le code | Fiable lors des changements d'heure, sans double exécution |
 | 11/12/2026 | Aucun mot de passe WordPress/FTP/hébergement stocké : seulement une référence vers le gestionnaire de mots de passe | Exigence de sécurité |
+| 11/12/2026 | Adresse de production : domaine dédié **gestor.wf** | Un sous-domaine de comhugo.xyz est impossible (domaine rattaché à un autre compte o2switch) |
 | 11/12/2026 | **Aucune installation sur le Mac de Hugo** : compilation et tests sur GitHub Actions, essais en préproduction ; seuls `git` et `ssh` (fournis par macOS) sont utilisés | Demande de Hugo (sécurité) |
-| En attente | PostgreSQL (préféré) ou MariaDB | Dépend de la disponibilité sur l'offre o2switch — à vérifier par SSH |
+| 11/12/2026 | Base de données **MariaDB 11.4** (et non PostgreSQL) | Le PostgreSQL proposé par o2switch est en version 9.6, plus maintenue depuis 2021 ; MariaDB 11.4 est une version maintenue à long terme |
 
 ## Problèmes connus / points à vérifier
 
-- Disponibilité de PostgreSQL sur la lune, versions Node.js proposées par cPanel, commande exacte de redémarrage de l'application : à vérifier lors du premier accès SSH.
+- Inventaire préproduction (11/12/2026) : CloudLinux 8, fuseau du serveur Europe/Paris, Node.js 6 à 24 (22.24.0 retenu), MariaDB 11.4, PostgreSQL 9.6 (obsolète, écarté), git, curl, crontab, `cloudlinux-selector` disponibles.
+- Rattachement d'un sous-domaine personnalisé à une lune : à valider avant la production.
+- Compilation sur la lune : limite de fils d'exécution → compilation sur 1 processeur (`experimental.cpus: 1`, `UV_THREADPOOL_SIZE=2`). Fonctionne (essai du 11/12/2026).
+- L'adresse `*.universe.wf` présente un certificat provisoire (auto-signé) : le navigateur affiche un avertissement. Demande AutoSSL lancée ; sinon, utiliser un sous-domaine personnel.
+- Redémarrage : `touch app/tmp/restart.txt` (Passenger).
+- Le port 22 sortant est fermé chez o2switch : le serveur joint GitHub par `ssh.github.com`, port 443 (`~/.ssh/config` de la lune).
+- CloudLinux mémorise le chemin réel du dossier d'application : dossier fixe `app/` + `lanceur.js` qui suit le lien `courante` (corrigé le 11/12/2026, après un faux « ok » de la vérification de santé).
+- Les contrôles GitHub Actions (onglet *Actions*) n'ont pas encore été consultés : Claude n'y a pas accès sans outil supplémentaire sur le Mac.
 - Sans GitHub Pro (≈ 4 $/mois), la protection de la branche `main` d'un dépôt privé ne peut pas être imposée techniquement : la règle « pas de modification directe de `main` » est respectée par procédure. Facultatif.
