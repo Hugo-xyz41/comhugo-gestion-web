@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | 1. o2switch | Toute la lune (fichiers + bases) | Quotidienne (outil de sauvegarde cPanel o2switch) | Selon o2switch — à vérifier | Infrastructure o2switch |
 | 2. Application | Copie complète de la base (`mysqldump`, compressée, vérifiée) + pièces jointes — script `bin/sauvegarder.sh` | Chaque nuit à 3 h 15 (cron) | 30 jours | `~/comhugo-gestion/shared/sauvegardes/` |
-| 3. Hors serveur | Copie de la sauvegarde de la nuit | Chaque nuit | Sans limite (à purger manuellement) | NextCloud o2switch inclus — **actif dès que Hugo a créé `shared/.nextcloud`** |
+| 3. Hors serveur | Copie de la sauvegarde de la nuit | Chaque nuit | Sans limite (à purger manuellement) | NextCloud o2switch inclus — **actif en production depuis le 12/12/2026** (préproduction : non, données de test) |
 
 Une copie est aussi faite **automatiquement avant chaque mise en ligne** (`deployer.sh`).
 
@@ -53,3 +53,5 @@ NEXTCLOUD_MOT_DE_PASSE_APPLI=mot de passe d'application dédié
 ```
 
 Les copies arrivent dans le dossier NextCloud `comhugo-sauvegardes/<lune>/`. Le mot de passe d'application peut être révoqué à tout moment depuis NextCloud (Paramètres → Sécurité).
+
+En cas d'erreur « HTTP 401 » dans `journaux/sauvegardes.log` : le mot de passe d'application est invalide ou révoqué. Un mot de passe d'application NextCloud compte 29 caractères (5 groupes de 5 séparés par des tirets) ; en recréer un et le recoller dans `shared/.nextcloud`.
