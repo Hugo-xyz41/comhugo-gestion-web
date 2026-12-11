@@ -30,7 +30,7 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Squelette Next.js + charte graphique + page de santé `/api/sante` (3 tests)
 - [x] Application Node.js déclarée dans cPanel ; préproduction en ligne : https://sc3lmay3747.universe.wf (santé : ok, base : ok)
 - [x] Clé GitHub en lecture seule créée sur la préproduction
-- [ ] Hugo déclare cette clé dans GitHub (*Deploy keys*, lecture seule) → première mise en ligne via `deployer.sh`
+- [x] Clé déclarée dans GitHub (lecture seule) ; circuit complet validé le 11/12/2026 : récupération GitHub → tests → compilation → activation → contrôle de version → retour arrière
 - [ ] Certificat SSL valide pour la préproduction (actuellement certificat provisoire)
 - [ ] Lune de production + sous-domaine + cron de surveillance des publications
 - [ ] Sauvegarde nocturne (`mysqldump`) et script de maintenance
@@ -56,4 +56,7 @@ Dernière mise à jour : 11 décembre 2026
 - Compilation sur la lune : limite de fils d'exécution → compilation sur 1 processeur (`experimental.cpus: 1`, `UV_THREADPOOL_SIZE=2`). Fonctionne (essai du 11/12/2026).
 - L'adresse `*.universe.wf` présente un certificat provisoire (auto-signé) : le navigateur affiche un avertissement. Demande AutoSSL lancée ; sinon, utiliser un sous-domaine personnel.
 - Redémarrage : `touch app/tmp/restart.txt` (Passenger).
+- Le port 22 sortant est fermé chez o2switch : le serveur joint GitHub par `ssh.github.com`, port 443 (`~/.ssh/config` de la lune).
+- CloudLinux mémorise le chemin réel du dossier d'application : dossier fixe `app/` + `lanceur.js` qui suit le lien `courante` (corrigé le 11/12/2026, après un faux « ok » de la vérification de santé).
+- Les contrôles GitHub Actions (onglet *Actions*) n'ont pas encore été consultés : Claude n'y a pas accès sans outil supplémentaire sur le Mac.
 - Sans GitHub Pro (≈ 4 $/mois), la protection de la branche `main` d'un dépôt privé ne peut pas être imposée techniquement : la règle « pas de modification directe de `main` » est respectée par procédure. Facultatif.
