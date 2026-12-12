@@ -33,11 +33,11 @@ activity_log → journal des opérations sensibles
 | 1b | `clients` | Nom (et clé simplifiée `name_key` contre les doublons), statut (actif, prospect, inactif, ancien client), notes, archivage |
 | 1b | `contacts` | Prénom, nom, fonction, e-mails principal/secondaire, téléphone, adresse, code postal, ville, pays, notes, archivage |
 | 1b | `sites` | Nom, adresse (et clé `url_key` **unique** : un site = une fiche), contact principal, date (`DATE`) et type (création/reprise), notes, archivage |
-| 1 | `maintenance_plans` | Catalogue des 6 formules (vitrine/e-commerce × niveau 1-3), **contenu saisi par Hugo** |
-| 1 | `services` | Prestation : type (hébergement ; hébergement + domaine ; hébergement + domaine + maintenance ; maintenance ; autre), description, formule, statut |
-| 1 | `service_periods` | Période annuelle : début, **date d'échéance technique**, **date limite de signature du devis**, HT, taux TVA, TTC, étape (en cours, à préparer, devis envoyé, devis signé, confirmé, résilié, expiré) |
-| 1 | `quotes` | Devis : numéro, montant, envoyé le, signé le, pièce jointe |
-| 1 | `attachments` | Fichiers stockés hors du dossier public |
+| 1c | `maintenance_plans` | Catalogue des 6 formules (vitrine/e-commerce × niveau 1-3) : noms fixés par la migration, **description, tarif annuel HT, prestations incluses et conditions saisis par Hugo** |
+| 1c | `services` | Prestation d'un site : type (hébergement ; hébergement + domaine ; hébergement + domaine + maintenance ; maintenance ; autre), intitulé, formule, détail de l'offre, début du contrat, statut (active, suspendue, résiliée), commentaires, archivage |
+| 1c | `service_periods` | Période annuelle : début, **échéance technique** (`ends_on`), **date limite de signature du devis** (`quote_deadline`, 30 jours avant par défaut), HT en centimes, TVA en points de base (2000 = 20 %), TTC, étape (en cours, à préparer, devis envoyé, devis signé, confirmé, résilié) ; « expiré » est **calculé** (échéance passée sans confirmation). Unicité (prestation, début) et contrôle anti-chevauchement |
+| 1c | `quotes` | Devis d'une période : numéro (unique), montant HT, envoyé le, signé le (saisie manuelle), PDF signé ; l'étape de la période suit sans jamais reculer |
+| 1c | `attachments` | PDF (10 Mo max., signature `%PDF-` vérifiée) stockés sous un nom aléatoire dans `shared/fichiers` (droits 600, compris dans les sauvegardes), empreinte SHA-256, servis par `/fichiers/[id]` après contrôle de session |
 | 2 | `reminder_rules` | Délais de rappel (60, 45, 30, 15, 7, 1 jours), modifiables |
 | 2 | `reminders` | Rappel calculé — **clé unique (période, date limite de signature, délai)** |
 | 2 | `job_runs` | Exécutions des tâches planifiées (verrou, anti double exécution) |
