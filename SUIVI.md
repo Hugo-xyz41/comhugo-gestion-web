@@ -59,6 +59,7 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Mise en ligne en préproduction (version `e933af3`) : pages, redirections et en-têtes vérifiés
 - [ ] Test par Hugo dans son navigateur : création du compte, connexion, page Sécurité
 - [ ] Contrôle de l'adresse IP enregistrée (vérifier que la limite par IP vise bien le visiteur)
+- [ ] **Avant toute publication de `v0.2.0`** : installer le nouveau `deployer.sh` (avec migrations) sur la lune de production, avec l'accord de Hugo
 
 ### 1b · Clients, contacts, sites — ⚪ après validation de 1a
 ### 1c · Prestations, périodes, devis, formules — ⚪ après validation de 1b
