@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BadgeEnvironnement } from "@/components/badge-environnement";
+import { Navigation } from "@/components/navigation";
 import { exigerSession } from "@/lib/auth/requete";
 import { actionDeconnexion } from "./actions";
 
@@ -19,13 +20,8 @@ export default async function MiseEnPageApplication({ children }: { children: Re
             </Link>
             <BadgeEnvironnement />
           </div>
-          <nav className="flex items-center gap-1 text-sm">
-            <Link href="/" className="rounded-md px-3 py-2 font-medium text-encre-70 hover:bg-fond hover:text-encre">
-              Accueil
-            </Link>
-            <Link href="/securite" className="rounded-md px-3 py-2 font-medium text-encre-70 hover:bg-fond hover:text-encre">
-              Sécurité
-            </Link>
+          <nav className="flex flex-wrap items-center gap-1 text-sm">
+            <Navigation />
             <form action={actionDeconnexion}>
               <button
                 type="submit"

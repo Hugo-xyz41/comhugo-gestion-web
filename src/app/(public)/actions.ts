@@ -23,7 +23,7 @@ export async function actionConnexion(_: EtatFormulaire, donnees: FormData): Pro
     texte(donnees, "mot_de_passe"),
     await contexteRequete(),
   );
-  if (!resultat.ok) return { erreur: resultat.erreur };
+  if (!resultat.ok) return { erreur: resultat.erreur, valeurs: { email: texte(donnees, "email") }, tentative: Date.now() };
   await poserCookieSession(resultat.jetonSession, "second_factor");
   redirect("/connexion/code");
 }

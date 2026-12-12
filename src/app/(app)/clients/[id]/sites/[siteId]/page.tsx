@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { FormulaireSite } from "@/components/fiches/formulaire-site";
+import { Carte, TitrePage } from "@/components/page";
+import { exigerSession } from "@/lib/auth/requete";
+import { db } from "@/lib/db";
+import { lireClient } from "@/lib/metier/clients";
+import { listerContactsClient } from "@/lib/metier/contacts";
+import { lireSite } from "@/lib/metier/sites";
+import { actionModifierSite } from "../../../actions";
+import { optionsContacts } from "../options-contacts";
+
+export const metadata: Metadata = { title: "Modifier le site — COM'HUGO GESTION WEB" };
+
+export default async function PageModifierSite({ params }: { params: Promise<{ id: string; siteId: string }> }) {
+  await exigerSession();
+  const { id, siteId } = await params;
+  const [client, site] = await Promise.all([lireClient(db(), id), lireSite(db(), siteId)]);
+  if (!client || !site || site.clientId !== id) notFound();
+  if (client.archiveLe || site.archiveLe) redirect(`/clients/${id}#sites`);
+  const contacts = optionsContacts(await listerContactsClient(db(), id), site.contact_principal);
+  return (
+    <div className="max-w-3xl">
+      <TitrePage titre={`Modifier ${site.nom}`} fil={[{ href: "/clients", libelle: "Clients" }, { href: `/clients/${id}`, libelle: client.nom }]} />
+      <Carte>
+        <FormulaireSite
+          action={actionModifierSite.bind(null, siteId)}
+          initial={{
+            nom: site.nom,
+            url: site.url,
+            contact_principal: site.contact_principal ?? "",
+            date_debut: site.date_debut ?? "",
+            type_debut: site.type_debut ?? "",
+            notes: site.notes ?? "",
+          }}
+          annuler={`/clients/${id}#sites`}
+          bouton="Enregistrer"
+          contacts={contacts}
+        />
+      </Carte>
+    </div>
+  );
+}

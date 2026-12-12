@@ -60,12 +60,26 @@ export async function noterTentative(
 
 export async function journaliser(
   base: Requetable,
-  entree: { userId?: string | null; action: string; contexte?: Contexte; details?: Record<string, unknown> },
+  entree: {
+    userId?: string | null;
+    action: string;
+    contexte?: Contexte;
+    entite?: { type: string; id: string };
+    details?: Record<string, unknown>;
+  },
 ): Promise<void> {
   await executer(
     base,
-    "INSERT INTO activity_log (user_id, action, details, ip, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3))",
-    [entree.userId ?? null, entree.action, entree.details ? JSON.stringify(entree.details) : null, entree.contexte?.ip ?? null],
+    `INSERT INTO activity_log (user_id, action, entity_type, entity_id, details, ip, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
+    [
+      entree.userId ?? null,
+      entree.action,
+      entree.entite?.type ?? null,
+      entree.entite?.id ?? null,
+      entree.details ? JSON.stringify(entree.details) : null,
+      entree.contexte?.ip ?? null,
+    ],
   );
 }
 

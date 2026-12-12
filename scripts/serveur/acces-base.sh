@@ -11,4 +11,4 @@ printf '[client]\nuser=%s\npassword=%s\nhost=%s\n' \
   "$(printf '%s' "$_URL_BASE" | sed -E 's#^mysql://[^:]+:([^@]+)@.*#\1#')" \
   "$(printf '%s' "$_URL_BASE" | sed -E 's#^mysql://[^@]+@([^:/]+).*#\1#')" > "$IDENT"
 unset _URL_BASE
-sql() { mariadb --defaults-extra-file="$IDENT" --batch --skip-column-names "$BASE" "$@"; }
+sql() { mariadb --defaults-extra-file="$IDENT" --default-character-set=utf8mb4 --batch --skip-column-names "$BASE" "$@"; }
