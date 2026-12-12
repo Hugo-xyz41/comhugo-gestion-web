@@ -57,8 +57,9 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Page Sécurité : changement de mot de passe, nouveaux codes de secours, fermeture des autres sessions
 - [x] 41 tests réussis le 12/12/2026, dont 12 sur une vraie base MariaDB (base de test séparée `sc3lmay3747_test`)
 - [x] Mise en ligne en préproduction (version `e933af3`) : pages, redirections et en-têtes vérifiés
-- [ ] Test par Hugo dans son navigateur : création du compte, connexion, page Sécurité
-- [ ] Contrôle de l'adresse IP enregistrée (vérifier que la limite par IP vise bien le visiteur)
+- [x] Test par Hugo le 12/12/2026 : création du compte par lien unique, QR code, connexion en deux étapes réussies (journal : `compte_cree`, `connexion` par code)
+- [ ] Page Sécurité essayée par Hugo et validation de 1a
+- [x] Adresse IP enregistrée = celle du visiteur (et non celle du serveur o2switch) : la limite par IP est efficace (12/12/2026)
 - [ ] **Avant toute publication de `v0.2.0`** : installer le nouveau `deployer.sh` (avec migrations) sur la lune de production, avec l'accord de Hugo
 
 ### 1b · Clients, contacts, sites — ⚪ après validation de 1a
