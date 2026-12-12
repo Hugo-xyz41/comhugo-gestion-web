@@ -41,3 +41,11 @@ export function formaterTaux(points: number): string {
 }
 
 export const tauxSaisie = (points: number) => (points / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2, useGrouping: false });
+
+/** Écart entre le prix du client et le tarif catalogue : « Remise de 16,7 % (120,00 €) ». null si identique. */
+export function ecartCatalogue(prixClient: number, prixCatalogue: number | null): string | null {
+  if (prixCatalogue === null || prixClient === prixCatalogue) return null;
+  const ecart = prixCatalogue - prixClient;
+  const pourcentage = prixCatalogue > 0 ? ` de ${(Math.abs(ecart) * 100 / prixCatalogue).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "";
+  return `${ecart > 0 ? "Remise" : "Majoration"}${pourcentage} (${formaterMontant(Math.abs(ecart))} HT)`;
+}

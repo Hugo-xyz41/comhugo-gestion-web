@@ -90,8 +90,8 @@ SET @v1 = UUID(), @v2 = UUID(), @v3 = UUID(), @v4 = UUID(), @v5 = UUID();
 SET @auj = CURDATE();
 SET @e1 = @auj + INTERVAL 40 DAY, @e2 = @auj + INTERVAL 95 DAY, @e3 = @auj + INTERVAL 200 DAY,
     @e4 = @auj - INTERVAL 7 DAY, @e5 = @auj + INTERVAL 20 DAY;
-SET @f_vitrine = (SELECT id FROM maintenance_plans WHERE code = 'vitrine_2'),
-    @f_ecommerce = (SELECT id FROM maintenance_plans WHERE code = 'ecommerce_1');
+SET @f_vitrine = (SELECT id FROM maintenance_plans WHERE code = 'vitrine_standard_2'),
+    @f_ecommerce = (SELECT id FROM maintenance_plans WHERE code = 'ecommerce_petite_1');
 
 INSERT INTO services (id, site_id, kind, label, plan_id, description, started_on, status, notes, archived_at, created_at, updated_at) VALUES
   (@v1, @s1, 'hebergement_domaine', 'boulangerie-martin.example', NULL, 'Hébergement mutualisé et nom de domaine.',
@@ -104,7 +104,7 @@ INSERT INTO services (id, site_id, kind, label, plan_id, description, started_on
 
 INSERT INTO service_periods (id, service_id, starts_on, ends_on, quote_deadline, price_ht_cents, vat_rate_bp, price_ttc_cents, stage, notes, created_at, updated_at) VALUES
   (UUID(), @v1, @e1 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e1, @e1 - INTERVAL 45 DAY, 18000, 2000, 21600, 'devis_envoye', NULL, @t, @t),
-  (UUID(), @v2, @e2 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e2, @e2 - INTERVAL 30 DAY, 48000, 2000, 57600, 'en_cours', NULL, @t, @t),
+  (UUID(), @v2, @e2 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e2, @e2 - INTERVAL 30 DAY, 60000, 2000, 72000, 'en_cours', 'Démonstration : remise client (catalogue 720 €).', @t, @t),
   (UUID(), @v3, @e3 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e3, @e3 - INTERVAL 30 DAY, 15000, 2000, 18000, 'en_cours', NULL, @t, @t),
   (UUID(), @v4, @e4 - INTERVAL 2 YEAR + INTERVAL 1 DAY, @e4 - INTERVAL 1 YEAR, @e4 - INTERVAL 1 YEAR - INTERVAL 30 DAY, 90000, 2000, 108000, 'confirme', NULL, @t, @t),
   (UUID(), @v4, @e4 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e4, @e4 - INTERVAL 30 DAY, 96000, 2000, 115200, 'en_cours', NULL, @t, @t),

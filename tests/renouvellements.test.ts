@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lireAncre, plage, semainesDuMois } from "@/lib/metier/calendrier";
 import { ajouterJours, ajouterMois, aujourdhuiParis, echeanceParDefaut, joursEntre, jourSemaine } from "@/lib/metier/dates";
-import { calculerTtc, formaterMontant, formaterTaux, montantSaisie, parserMontant, parserTaux } from "@/lib/metier/montants";
+import { calculerTtc, ecartCatalogue, formaterMontant, formaterTaux, montantSaisie, parserMontant, parserTaux } from "@/lib/metier/montants";
 import { delaiTexte, etatPeriode } from "@/lib/metier/renouvellements";
 
 describe("dates d'échéance", () => {
@@ -62,6 +62,13 @@ describe("montants et TVA", () => {
     expect(montantSaisie(123405)).toBe("1234,05");
     expect(formaterTaux(2000)).toBe("20 %");
     expect(formaterTaux(550)).toBe("5,5 %");
+  });
+  it("indique la remise d'un client par rapport au catalogue", () => {
+    expect(ecartCatalogue(60000, 72000)).toBe("Remise de 16,7 % (120,00 € HT)");
+    expect(ecartCatalogue(0, 36000)).toBe("Remise de 100 % (360,00 € HT)");
+    expect(ecartCatalogue(80000, 72000)).toBe("Majoration de 11,1 % (80,00 € HT)");
+    expect(ecartCatalogue(72000, 72000)).toBeNull();
+    expect(ecartCatalogue(72000, null)).toBeNull();
   });
 });
 

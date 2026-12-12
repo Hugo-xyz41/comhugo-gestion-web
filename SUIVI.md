@@ -7,7 +7,7 @@ Dernière mise à jour : 11 décembre 2026
 | Étape | Contenu | État |
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
-| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 1a, 1b et 1c validées — publication `v0.2.0` à faire par Hugo |
+| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ✅ Terminée — `v0.2.0` en production le 12/12/2026 |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
@@ -88,7 +88,8 @@ Dernière mise à jour : 11 décembre 2026
 - [x] 5 prestations TEST en préproduction (dates calculées à partir du jour)
 - [x] Test et validation par Hugo (12/12/2026)
 - [x] Fiches TEST effacées de la préproduction (12/12/2026)
-- [ ] Avant `v0.2.0` : installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
+- [x] 12/12/2026 : nouveau `deployer.sh` installé en production avec l'accord de Hugo (ancien conservé : `bin/deployer.sh.ancien`) ; 1a + 1b + 1c fusionnées dans `main` (PR #2)
+- [x] `v0.2.0` publiée par Hugo le 12/12/2026, en ligne à 13 h 27 (sauvegarde, migrations 001 à 004) ; compte de production créé par Hugo, double authentification active, 10 codes de secours. Restait avant `v0.2.0` (fait) : installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
 
 ## Décisions techniques
 
@@ -109,6 +110,8 @@ Dernière mise à jour : 11 décembre 2026
 | 12/12/2026 | **TVA 20 %** par défaut, taux modifiable par période ; montants en centimes | Hugo est assujetti à la TVA |
 | 12/12/2026 | Données de test marquées « TEST » autorisées **en préproduction uniquement**, effacées après les essais ; production vide | Choix de Hugo |
 | 12/12/2026 | Contenu des 6 formules de maintenance **saisi par Hugo** dans l'application | Aucune donnée inventée |
+| 12/12/2026 | Catalogue de **12 formules** (4 tailles × 3 niveaux) au lieu de 6, tarifs et textes de Hugo ; textes « vitrine » communs aux deux tailles ; textes e-commerce à fournir | Grille tarifaire de Hugo ; validé en préproduction le 12/12/2026, à publier en `v0.3.0` |
+| 12/12/2026 | Prix **par client** sur chaque prestation (maintenance et hébergement), l'écart au catalogue est affiché (remise / majoration) | Remises spéciales de certains clients |
 | 12/12/2026 | Date limite de signature proposée **30 jours avant l'échéance** (modifiable à chaque période) | Choix de Hugo |
 | 12/12/2026 | Pièces jointes : PDF uniquement, 10 Mo maximum | Devis signés et contrats ; limite le risque de fichiers malveillants |
 | 12/12/2026 | Calendrier des renouvellements avancé de l'étape 2 à la partie **1c** ; placé sur la **date d'échéance** | Demande de Hugo (visibilité des mois à venir) ; il n'affiche que de vraies prestations, donc après leur création |
