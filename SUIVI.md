@@ -61,6 +61,11 @@ Dernière mise à jour : 11 décembre 2026
 | 11/12/2026 | Adresse de production : domaine dédié **gestor.wf** | Un sous-domaine de comhugo.xyz est impossible (domaine rattaché à un autre compte o2switch) |
 | 11/12/2026 | **Aucune installation sur le Mac de Hugo** : compilation et tests sur GitHub Actions, essais en préproduction ; seuls `git` et `ssh` (fournis par macOS) sont utilisés | Demande de Hugo (sécurité) |
 | 11/12/2026 | Base de données **MariaDB 11.4** (et non PostgreSQL) | Le PostgreSQL proposé par o2switch est en version 9.6, plus maintenue depuis 2021 ; MariaDB 11.4 est une version maintenue à long terme |
+| 12/12/2026 | Étape 1 livrée en 3 parties testables en préproduction : **1a** connexion + double authentification, **1b** clients/contacts/sites, **1c** prestations/périodes/devis/formules | Validation progressive par Hugo |
+| 12/12/2026 | Premier compte administrateur créé par un **lien à usage unique (30 min)** généré sur le serveur ; Hugo choisit lui-même son mot de passe | Claude ne voit jamais le mot de passe (choix de Hugo) |
+| 12/12/2026 | **TVA 20 %** par défaut, taux modifiable par période ; montants en centimes | Hugo est assujetti à la TVA |
+| 12/12/2026 | Données de test marquées « TEST » autorisées **en préproduction uniquement**, effacées après les essais ; production vide | Choix de Hugo |
+| 12/12/2026 | Contenu des 6 formules de maintenance **saisi par Hugo** dans l'application | Aucune donnée inventée |
 
 ## Problèmes connus / points à vérifier
 
