@@ -74,7 +74,11 @@ git -C "$RACINE/depot" archive "$SHA" | tar -x -C "$TRAVAIL"
 cd "$TRAVAIL"
 if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 npm run typecheck
+# Base de test distincte (préproduction uniquement, nom terminé par _test) : active les tests sur base réelle.
+TEST_DATABASE_URL="$(grep -E '^TEST_DATABASE_URL=' "$RACINE/shared/.env" | cut -d= -f2- || true)"
+export TEST_DATABASE_URL
 npm test
+unset TEST_DATABASE_URL
 npm run build
 
 # 3. Assemblage de la version autonome
@@ -84,10 +88,21 @@ cp -a .next/standalone/. "$CIBLE/"
 cp -a .next/static "$CIBLE/.next/static"
 [ -d public ] && cp -a public "$CIBLE/public"
 cp scripts/serveur/demarrage.js "$CIBLE/demarrage.js"
+[ -d migrations ] && cp -a migrations "$CIBLE/migrations"
 echo "$REF $VERSION" > "$CIBLE/VERSION"
 
-# 4. Sauvegarde de la base, puis activation, vérification, retour arrière automatique si besoin
+# 4. Outils serveur de cette version (sauf ce script, mis à jour à la main pour ne pas se modifier en cours d'exécution)
+for outil in scripts/serveur/*.sh; do
+  [ "$(basename "$outil")" = "deployer.sh" ] && continue
+  install -m 700 "$outil" "$RACINE/bin/$(basename "$outil")"
+done
+
+# 5. Sauvegarde de la base, migrations, puis activation, vérification, retour arrière automatique si besoin
 [ -x "$RACINE/bin/sauvegarder.sh" ] && "$RACINE/bin/sauvegarder.sh" avant-deploiement
+if [ -d "$CIBLE/migrations" ]; then
+  "$RACINE/bin/migrer.sh" "$CIBLE/migrations" \
+    || { journal "ÉCHEC des migrations : la version active n'a pas changé (sauvegarde faite juste avant)."; exit 1; }
+fi
 PRECEDENTE="$(readlink "$RACINE/courante" 2>/dev/null || true)"
 cp "$TRAVAIL/scripts/serveur/lanceur.js" "$RACINE/app/lanceur.js"
 activer "$CIBLE"
@@ -100,6 +115,6 @@ else
   exit 1
 fi
 
-# 5. Nettoyage : ne conserver que les dernières versions
+# 6. Nettoyage : ne conserver que les dernières versions
 { ls -1d "$RACINE"/releases/*/ | sed 's:/$::' | sort | head -n -"$GARDER" | grep -vx "$CIBLE" || true; } | xargs -r rm -rf
 journal "Terminé."
