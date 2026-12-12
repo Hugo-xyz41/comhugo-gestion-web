@@ -7,7 +7,7 @@ Dernière mise à jour : 11 décembre 2026
 | Étape | Contenu | État |
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
-| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 En cours — 1a et 1b validées, 1c en préproduction |
+| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 1a, 1b et 1c validées — publication `v0.2.0` à faire par Hugo |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
@@ -73,7 +73,7 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Test et validation par Hugo (12/12/2026) : « tout le reste est ok »
 - [x] Complément demandé : type de site Vitrine (bleu léger) / E-commerce (violet léger) / Autre (gris), migration `003_type_site`, filtre, légende, répartition sur l'accueil (en préproduction le 12/12/2026)
 - [ ] Coup d'œil de Hugo sur le code couleur
-### 1c · Prestations, périodes, devis, formules, calendrier — 🟡 en préproduction, test de Hugo attendu (branche `fonction/etape-1c-prestations`)
+### 1c · Prestations, périodes, devis, formules, calendrier — ✅ validée par Hugo le 12/12/2026 (branche `fonction/etape-1c-prestations`)
 - [x] Migration `004_prestations` (formules, prestations, périodes, devis, pièces jointes), appliquée en préproduction le 12/12/2026
 - [x] 6 formules créées **vides** (noms du cahier des charges) ; page « Formules » pour que Hugo saisisse description, tarif, prestations incluses, conditions
 - [x] Prestations par site (plusieurs par site, chacune indépendante) ; doublon refusé (même type et même intitulé sur un site) ; formule limitée au type du site
@@ -86,8 +86,9 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Page « Prestations » (filtres type, état), compteurs sur l'accueil, historique par contrat
 - [x] 82 tests réussis le 12/12/2026 (dont dates Paris/UTC, heure d'été, 29 février, TVA, doublons, renouvellements, PDF)
 - [x] 5 prestations TEST en préproduction (dates calculées à partir du jour)
-- [ ] Test par Hugo et validation de 1c
-- [ ] Avant `v0.2.0` : effacer les fiches TEST, installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
+- [x] Test et validation par Hugo (12/12/2026)
+- [x] Fiches TEST effacées de la préproduction (12/12/2026)
+- [ ] Avant `v0.2.0` : installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
 
 ## Décisions techniques
 
