@@ -30,9 +30,9 @@ activity_log → journal des opérations sensibles
 | 1a | `setup_tokens` | Liens à usage unique de création / réinitialisation du compte |
 | 1a | `login_attempts` | Tentatives de connexion (limitation, purge après 30 jours) |
 | 1a | `schema_migrations` | Migrations appliquées (créée par `bin/migrer.sh`) |
-| 1 | `clients` | Entreprise, statut (actif, inactif, prospect, ancien client), notes |
-| 1 | `contacts` | Nom, prénom, e-mails principal/secondaire, téléphone, adresse |
-| 1 | `sites` | Nom, URL, date de création/reprise, notes, archivage |
+| 1b | `clients` | Nom (et clé simplifiée `name_key` contre les doublons), statut (actif, prospect, inactif, ancien client), notes, archivage |
+| 1b | `contacts` | Prénom, nom, fonction, e-mails principal/secondaire, téléphone, adresse, code postal, ville, pays, notes, archivage |
+| 1b | `sites` | Nom, adresse (et clé `url_key` **unique** : un site = une fiche), contact principal, date (`DATE`) et type (création/reprise), notes, archivage |
 | 1 | `maintenance_plans` | Catalogue des 6 formules (vitrine/e-commerce × niveau 1-3), **contenu saisi par Hugo** |
 | 1 | `services` | Prestation : type (hébergement ; hébergement + domaine ; hébergement + domaine + maintenance ; maintenance ; autre), description, formule, statut |
 | 1 | `service_periods` | Période annuelle : début, **date d'échéance technique**, **date limite de signature du devis**, HT, taux TVA, TTC, étape (en cours, à préparer, devis envoyé, devis signé, confirmé, résilié, expiré) |

@@ -7,7 +7,7 @@ Dernière mise à jour : 11 décembre 2026
 | Étape | Contenu | État |
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
-| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 En cours — 1a validée, 1b en cours |
+| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 En cours — 1a validée, 1b en préproduction |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
@@ -62,7 +62,15 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Adresse IP enregistrée = celle du visiteur (et non celle du serveur o2switch) : la limite par IP est efficace (12/12/2026)
 - [ ] **Avant toute publication de `v0.2.0`** : installer le nouveau `deployer.sh` (avec migrations) sur la lune de production, avec l'accord de Hugo
 
-### 1b · Clients, contacts, sites — 🟡 en cours (branche `fonction/etape-1b-clients`)
+### 1b · Clients, contacts, sites — 🟡 en préproduction, test de Hugo attendu (branche `fonction/etape-1b-clients`)
+- [x] Tables `clients`, `contacts`, `sites` (migration `002_clients_contacts_sites`, appliquée en préproduction le 12/12/2026)
+- [x] Fiches : création, modification, archivage / restauration (rien n'est supprimé), historique par client
+- [x] Contrôles en français ; doublons refusés : nom de client (accents, majuscules, « & » ignorés), e-mail au sein d'un client, adresse de site (avec ou sans https / www)
+- [x] Listes Clients (recherche nom, contact, e-mail, site ; filtre statut ; archivés) et Sites ; chiffres sur l'accueil
+- [x] Dates de création/reprise en type `date`, affichées sans décalage de fuseau ; horodatages affichés à l'heure de Paris
+- [x] 58 tests réussis le 12/12/2026 (dont 9 sur base réelle pour les fiches)
+- [x] 4 fiches « TEST · … » créées en préproduction (`bin/donnees-test.sh`)
+- [ ] Test par Hugo et validation de 1b
 ### 1c · Prestations, périodes, devis, formules — ⚪ après validation de 1b
 
 ## Décisions techniques
