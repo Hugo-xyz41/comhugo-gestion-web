@@ -7,7 +7,7 @@ Dernière mise à jour : 11 décembre 2026
 | Étape | Contenu | État |
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
-| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 En cours — 1a validée, 1b en préproduction |
+| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 En cours — 1a et 1b validées, 1c à démarrer |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
@@ -62,7 +62,7 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Adresse IP enregistrée = celle du visiteur (et non celle du serveur o2switch) : la limite par IP est efficace (12/12/2026)
 - [ ] **Avant toute publication de `v0.2.0`** : installer le nouveau `deployer.sh` (avec migrations) sur la lune de production, avec l'accord de Hugo
 
-### 1b · Clients, contacts, sites — 🟡 en préproduction, test de Hugo attendu (branche `fonction/etape-1b-clients`)
+### 1b · Clients, contacts, sites — ✅ validée par Hugo le 12/12/2026, avec le complément « type de site » (branche `fonction/etape-1b-clients`)
 - [x] Tables `clients`, `contacts`, `sites` (migration `002_clients_contacts_sites`, appliquée en préproduction le 12/12/2026)
 - [x] Fiches : création, modification, archivage / restauration (rien n'est supprimé), historique par client
 - [x] Contrôles en français ; doublons refusés : nom de client (accents, majuscules, « & » ignorés), e-mail au sein d'un client, adresse de site (avec ou sans https / www)
@@ -70,8 +70,13 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Dates de création/reprise en type `date`, affichées sans décalage de fuseau ; horodatages affichés à l'heure de Paris
 - [x] 58 tests réussis le 12/12/2026 (dont 9 sur base réelle pour les fiches)
 - [x] 4 fiches « TEST · … » créées en préproduction (`bin/donnees-test.sh`)
-- [ ] Test par Hugo et validation de 1b
-### 1c · Prestations, périodes, devis, formules — ⚪ après validation de 1b
+- [x] Test et validation par Hugo (12/12/2026) : « tout le reste est ok »
+- [x] Complément demandé : type de site Vitrine (bleu léger) / E-commerce (violet léger) / Autre (gris), migration `003_type_site`, filtre, légende, répartition sur l'accueil (en préproduction le 12/12/2026)
+- [ ] Coup d'œil de Hugo sur le code couleur
+### 1c · Prestations, périodes, devis, formules, calendrier — ⚪ à démarrer avec l'accord de Hugo
+- Prestations, périodes annuelles (échéance technique ≠ date limite de signature du devis), devis, 6 formules saisies par Hugo
+- **Calendrier des renouvellements** (demande de Hugo du 12/12/2026) : onglet « Calendrier », vues mensuelle, trimestrielle et annuelle ; chaque renouvellement placé à sa **date d'échéance**, la date limite de signature indiquée dans le détail
+- Code couleur dans le calendrier : couleur du type de site (bleu vitrine, violet e-commerce, gris autre) + **repère vert** quand la prestation comprend l'hébergement ou le nom de domaine
 
 ## Décisions techniques
 
@@ -92,6 +97,8 @@ Dernière mise à jour : 11 décembre 2026
 | 12/12/2026 | **TVA 20 %** par défaut, taux modifiable par période ; montants en centimes | Hugo est assujetti à la TVA |
 | 12/12/2026 | Données de test marquées « TEST » autorisées **en préproduction uniquement**, effacées après les essais ; production vide | Choix de Hugo |
 | 12/12/2026 | Contenu des 6 formules de maintenance **saisi par Hugo** dans l'application | Aucune donnée inventée |
+| 12/12/2026 | Calendrier des renouvellements avancé de l'étape 2 à la partie **1c** ; placé sur la **date d'échéance** | Demande de Hugo (visibilité des mois à venir) ; il n'affiche que de vraies prestations, donc après leur création |
+| 12/12/2026 | Type de site : Vitrine, E-commerce, Autre ; les sites saisis avant restent « à préciser » | Choix de Hugo ; aucune donnée inventée |
 | 12/12/2026 | Authentification écrite avec la cryptographie intégrée à Node.js plutôt qu'avec Better Auth ; mysql2 + SQL versionné plutôt que Drizzle | Moins de dépendances externes (sécurité), parcours sur mesure (lien unique, compte unique), entièrement testé sur base réelle |
 
 ## Problèmes connus / points à vérifier
