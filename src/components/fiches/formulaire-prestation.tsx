@@ -35,7 +35,7 @@ export function ChampsPeriode({ valeur, erreur, etape = false, aideTarif }: Lect
       </Grille>
       <Grille>
         <Champ libelle="Tarif annuel HT (€)" name="ht" inputMode="decimal" defaultValue={valeur("ht")} erreur={erreur("ht")}
-          placeholder="480,00" autoComplete="off" aide={aideTarif ?? "Le TTC est calculé automatiquement."} />
+          placeholder="480,00" autoComplete="off" aide={aideTarif ?? "Prix de ce client (remise possible). Le TTC est calculé automatiquement."} />
         <Champ libelle="TVA (%)" name="tva" inputMode="decimal" defaultValue={valeur("tva") || "20"} erreur={erreur("tva")} required
           aide="20 % par défaut ; 0 si non applicable." />
       </Grille>
@@ -88,7 +88,8 @@ export function FormulairePrestation(props: {
           {creation && (
             <fieldset className="space-y-5 rounded-xl border border-filet p-4 sm:p-5">
               <legend className="px-2 text-sm font-semibold">Première période</legend>
-              <ChampsPeriode valeur={valeur} erreur={erreur} etape aideTarif="Vide : tarif de la formule choisie. Le TTC est calculé automatiquement." />
+              <ChampsPeriode valeur={valeur} erreur={erreur} etape
+                aideTarif="Prix de CE client (remise possible). Vide : tarif catalogue de la formule. Le TTC est calculé automatiquement." />
             </fieldset>
           )}
           <ZoneTexte libelle="Commentaires internes" name="notes" defaultValue={valeur("notes")} erreur={erreur("notes")} maxLength={5000} rows={3} />
@@ -143,12 +144,12 @@ export function FormulaireFormule(props: { action: ActionFormulaire; initial: Re
           <ZoneTexte libelle="Description" name="description" defaultValue={valeur("description")} erreur={erreur("description")} maxLength={5000} rows={3} />
           <Grille>
             <Champ libelle="Tarif annuel HT (€)" name="prix" inputMode="decimal" defaultValue={valeur("prix")} erreur={erreur("prix")}
-              autoComplete="off" aide="Proposé par défaut quand la formule est choisie pour une prestation." />
+              autoComplete="off" aide="Tarif catalogue, proposé par défaut. Chaque prestation garde son propre prix (remises par client)." />
             <div />
           </Grille>
           <ZoneTexte libelle="Prestations incluses" name="inclus" defaultValue={valeur("inclus")} erreur={erreur("inclus")} maxLength={10000} rows={8}
             aide="Une prestation par ligne, par exemple." />
-          <ZoneTexte libelle="Conditions" name="conditions" defaultValue={valeur("conditions")} erreur={erreur("conditions")} maxLength={10000} rows={5} />
+          <ZoneTexte libelle="Non inclus et conditions" name="conditions" defaultValue={valeur("conditions")} erreur={erreur("conditions")} maxLength={10000} rows={5} />
         </>
       )}
     </CadreFormulaire>

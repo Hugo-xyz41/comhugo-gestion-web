@@ -9,7 +9,8 @@ import { aujourdhuiParis, joursEntre } from "@/lib/metier/dates";
 import { listerDevisPrestation } from "@/lib/metier/devis";
 import { historiquePrestation } from "@/lib/metier/historique";
 import { STATUTS_PRESTATION, TYPES_PRESTATION } from "@/lib/metier/libelles";
-import { formaterMontant, formaterTaux } from "@/lib/metier/montants";
+import { lireFormule } from "@/lib/metier/formules";
+import { ecartCatalogue, formaterMontant, formaterTaux } from "@/lib/metier/montants";
 import { comprendHebergement, listerPeriodes } from "@/lib/metier/prestations";
 import { delaiTexte, etatPeriode } from "@/lib/metier/renouvellements";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
@@ -22,11 +23,13 @@ const lien = "underline decoration-filet underline-offset-4 hover:decoration-enc
 
 export default async function PagePrestation({ params }: { params: Promise<{ id: string }> }) {
   const { prestation: p, fil, modifiable } = await chargerPrestation(params);
-  const [periodes, devis, historique] = await Promise.all([
+  const [periodes, devis, historique, formule] = await Promise.all([
     listerPeriodes(db(), p.id),
     listerDevisPrestation(db(), p.id),
     historiquePrestation(db(), p.id),
+    p.formuleId ? lireFormule(db(), p.formuleId) : null,
   ]);
+  const ecart = p.periode && formule ? ecartCatalogue(p.periode.ht, formule.prix) : null;
   const aujourdhui = aujourdhuiParis();
   const actuelle = p.periode;
   const etat = p.etat;
@@ -93,6 +96,11 @@ export default async function PagePrestation({ params }: { params: Promise<{ id:
               <p className="text-sm text-encre-70">
                 {formaterMontant(actuelle.ht)} HT · TVA {formaterTaux(actuelle.taux)}
               </p>
+              {formule?.prix != null && (
+                <p className="mt-1 text-[13px] text-encre-45">
+                  Catalogue : {formaterMontant(formule.prix)} HT{ecart && <span className="font-semibold text-encre-70"> · {ecart}</span>}
+                </p>
+              )}
             </div>
           </div>
           <p className="mt-3 text-sm text-encre-45">

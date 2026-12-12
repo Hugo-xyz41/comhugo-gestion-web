@@ -44,3 +44,13 @@ export type EtapePeriode = keyof typeof ETAPES_PERIODE;
 
 /** Délai par défaut entre la date limite de signature du devis et l'échéance (choix de Hugo). */
 export const DELAI_DEVIS_JOURS = 30;
+
+/** Tailles de site du catalogue de maintenance (grille de Hugo). */
+export const TAILLES_FORMULE = {
+  standard: { typeSite: "vitrine", libelle: "Vitrine standard", detail: "≤ 15 pages" },
+  importante: { typeSite: "vitrine", libelle: "Vitrine importante", detail: "> 15 pages, multilingue" },
+  petite: { typeSite: "ecommerce", libelle: "Petite boutique", detail: "< 100 produits, < 50 commandes/mois" },
+  grosse: { typeSite: "ecommerce", libelle: "Grosse boutique", detail: "au-delà" },
+} as const;
+export type TailleFormule = keyof typeof TAILLES_FORMULE;
+export const NIVEAUX_FORMULE = { 1: "Essentielle", 2: "Classique", 3: "Premium" } as const;

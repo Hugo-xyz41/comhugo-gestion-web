@@ -110,6 +110,8 @@ Dernière mise à jour : 11 décembre 2026
 | 12/12/2026 | **TVA 20 %** par défaut, taux modifiable par période ; montants en centimes | Hugo est assujetti à la TVA |
 | 12/12/2026 | Données de test marquées « TEST » autorisées **en préproduction uniquement**, effacées après les essais ; production vide | Choix de Hugo |
 | 12/12/2026 | Contenu des 6 formules de maintenance **saisi par Hugo** dans l'application | Aucune donnée inventée |
+| 12/12/2026 | Catalogue de **12 formules** (4 tailles × 3 niveaux) au lieu de 6, tarifs et textes de Hugo ; textes « vitrine » communs aux deux tailles ; textes e-commerce à fournir | Grille tarifaire de Hugo |
+| 12/12/2026 | Prix **par client** sur chaque prestation (maintenance et hébergement), l'écart au catalogue est affiché (remise / majoration) | Remises spéciales de certains clients |
 | 12/12/2026 | Date limite de signature proposée **30 jours avant l'échéance** (modifiable à chaque période) | Choix de Hugo |
 | 12/12/2026 | Pièces jointes : PDF uniquement, 10 Mo maximum | Devis signés et contrats ; limite le risque de fichiers malveillants |
 | 12/12/2026 | Calendrier des renouvellements avancé de l'étape 2 à la partie **1c** ; placé sur la **date d'échéance** | Demande de Hugo (visibilité des mois à venir) ; il n'affiche que de vraies prestations, donc après leur création |

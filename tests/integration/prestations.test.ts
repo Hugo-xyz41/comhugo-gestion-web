@@ -82,23 +82,28 @@ describe.skipIf(!URL_TEST)("prestations et renouvellements sur base réelle", ()
     if (dossier) rmSync(dossier, { recursive: true, force: true });
   });
 
-  it("propose les six formules du cahier des charges, vides, et permet de les remplir", async () => {
+  it("propose les 12 formules de la grille de Hugo, avec ses tarifs, et permet de les modifier", async () => {
     const liste = await listerFormules(pool);
-    expect(liste.map((f) => f.nom)).toEqual([
-      "Maintenance vitrine niveau 1",
-      "Maintenance vitrine niveau 2",
-      "Maintenance vitrine niveau 3",
-      "Maintenance e-commerce niveau 1",
-      "Maintenance e-commerce niveau 2",
-      "Maintenance e-commerce niveau 3",
+    expect(liste).toHaveLength(12);
+    expect(liste.slice(0, 3).map((f) => [f.nom, f.prix])).toEqual([
+      ["Maintenance Essentielle – Vitrine standard", 36000],
+      ["Maintenance Classique – Vitrine standard", 72000],
+      ["Maintenance Premium – Vitrine standard", 144000],
     ]);
-    expect(liste.every((f) => f.aCompleter && f.prix === null)).toBe(true);
-    expect(await modifierFormule(pool, formules.vitrine_1, { description: "", prix: "abc", inclus: "", conditions: "" }, auteur)).toMatchObject({
+    expect(liste.map((f) => f.prix)).toEqual([36000, 72000, 144000, 48000, 96000, 180000, 84000, 144000, 264000, 108000, 192000, 360000]);
+    expect(liste.map((f) => f.taille)).toEqual([...Array(3).fill("standard"), ...Array(3).fill("importante"), ...Array(3).fill("petite"), ...Array(3).fill("grosse")]);
+    // Textes « vitrine » de Hugo sur les deux tailles de vitrine ; e-commerce encore vides (non fournis).
+    expect(liste[0].description).toContain("Offerte la 1ʳᵉ année pour tout site créé par Com'Hugo");
+    expect(liste[3].inclus).toBe(liste[0].inclus);
+    expect(liste[5].inclus).toContain("Limite d'intervention : 4h/mois");
+    expect(liste[2].conditions).toContain("Gestion de boutique en ligne");
+    expect(liste.slice(6).every((f) => f.description === null && f.inclus === null)).toBe(true);
+    expect(await modifierFormule(pool, formules.vitrine_standard_1, { description: "", prix: "abc", inclus: "", conditions: "" }, auteur)).toMatchObject({
       ok: false,
       champs: { prix: expect.stringContaining("Montant invalide") },
     });
-    expect(await modifierFormule(pool, formules.vitrine_1, { description: "Essentiel", prix: "480", inclus: "Mises à jour", conditions: "" }, auteur)).toEqual({ ok: true });
-    expect((await listerFormules(pool))[0]).toMatchObject({ prix: 48000, aCompleter: false });
+    expect(await modifierFormule(pool, formules.vitrine_standard_1, { description: "Essentiel", prix: "480", inclus: "Mises à jour", conditions: "" }, auteur)).toEqual({ ok: true });
+    expect((await listerFormules(pool))[0]).toMatchObject({ prix: 48000, description: "Essentiel", conditions: null });
   });
 
   it("crée une prestation avec sa première période, dates et TTC calculés", async () => {
@@ -150,20 +155,27 @@ describe.skipIf(!URL_TEST)("prestations et renouvellements sur base réelle", ()
     ).toMatchObject({ ok: false, champs: { intitule: expect.stringContaining("déjà cette prestation") } });
     // Une formule e-commerce ne va pas sur un site vitrine ; une formule n'a pas de sens sans maintenance.
     expect(
-      await creerPrestation(pool, vitrine, prestation({ type: "maintenance", formule: formules.ecommerce_1, debut: "2026-01-01", ht: "10" }), auteur),
+      await creerPrestation(pool, vitrine, prestation({ type: "maintenance", formule: formules.ecommerce_petite_1, debut: "2026-01-01", ht: "10" }), auteur),
     ).toMatchObject({ ok: false, champs: { formule: "Cette formule est prévue pour les sites e-commerce." } });
     expect(
-      await creerPrestation(pool, vitrine, prestation({ type: "hebergement", formule: formules.vitrine_1, debut: "2026-01-01", ht: "10" }), auteur),
+      await creerPrestation(pool, vitrine, prestation({ type: "hebergement", formule: formules.vitrine_standard_1, debut: "2026-01-01", ht: "10" }), auteur),
     ).toMatchObject({ ok: false, champs: { formule: expect.stringContaining("maintenance") } });
   });
 
   it("reprend le tarif de la formule quand il n'est pas saisi", async () => {
     maintenance = idDe(
-      await creerPrestation(pool, vitrine, prestation({ type: "maintenance", formule: formules.vitrine_1, debut: "2026-09-01", etape: "a_preparer" }), auteur),
+      await creerPrestation(pool, vitrine, prestation({ type: "maintenance", formule: formules.vitrine_standard_1, debut: "2026-09-01", etape: "a_preparer" }), auteur),
     );
     const p = await lirePrestation(pool, maintenance);
-    expect(p).toMatchObject({ formuleNom: "Maintenance vitrine niveau 1" });
+    expect(p).toMatchObject({ formuleNom: "Maintenance Essentielle – Vitrine standard" });
     expect(p?.periode).toMatchObject({ ht: 48000, ttc: 57600, echeance: "2027-08-31", etape: "a_preparer" });
+    // Remise client : le prix saisi prime sur le catalogue (1 440 €) ; changer le catalogue ne touche pas la prestation.
+    const remise = idDe(
+      await creerPrestation(pool, boutique, prestation({ type: "maintenance", formule: formules.ecommerce_petite_2, debut: "2026-09-01", ht: "1000" }), auteur),
+    );
+    await modifierFormule(pool, formules.ecommerce_petite_2, { description: "", prix: "1500", inclus: "", conditions: "" }, auteur);
+    expect((await lirePrestation(pool, remise))?.periode).toMatchObject({ ht: 100000, ttc: 120000 });
+    await archiverPrestation(pool, remise, auteur);
   });
 
   it("suit les étapes du renouvellement avec les devis, sans jamais reculer", async () => {

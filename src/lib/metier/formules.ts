@@ -1,15 +1,17 @@
 import { z } from "zod";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, type Requetable } from "@/lib/db";
+import type { TailleFormule } from "./libelles";
 import { parserMontant } from "./montants";
 import { analyser, champsModifies, echec, estUuid, texteLibre, type Auteur, type ResultatMetier } from "./validation";
 
-/** Catalogue des six formules de maintenance : noms fixes, contenu saisi par Hugo. */
+/** Catalogue des formules de maintenance : 4 tailles de site × 3 niveaux, noms fixes, contenu modifiable par Hugo. */
 
 export type Formule = {
   id: string;
   code: string;
   typeSite: "vitrine" | "ecommerce";
+  taille: TailleFormule;
   niveau: number;
   nom: string;
   description: string | null;
@@ -25,6 +27,7 @@ type Ligne = {
   id: string;
   code: string;
   site_type: "vitrine" | "ecommerce";
+  size: TailleFormule;
   level: number;
   name: string;
   description: string | null;
@@ -39,6 +42,7 @@ const versFormule = (l: Ligne): Formule => ({
   id: l.id,
   code: l.code,
   typeSite: l.site_type,
+  taille: l.size,
   niveau: Number(l.level),
   nom: l.name,
   description: l.description,
@@ -50,7 +54,7 @@ const versFormule = (l: Ligne): Formule => ({
 });
 
 export async function listerFormules(base: Requetable): Promise<Formule[]> {
-  const resultat = await lignes<Ligne>(base, "SELECT * FROM maintenance_plans ORDER BY site_type = 'ecommerce', level");
+  const resultat = await lignes<Ligne>(base, "SELECT * FROM maintenance_plans ORDER BY FIELD(size, 'standard', 'importante', 'petite', 'grosse'), level");
   return resultat.map(versFormule);
 }
 
