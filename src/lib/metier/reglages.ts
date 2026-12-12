@@ -1,0 +1,145 @@
+import { z } from "zod";
+import { journaliser } from "@/lib/auth/commun";
+import { executer, lignes, type Requetable } from "@/lib/db";
+import { ARRETS, RATTRAPAGES, type Arret, type Rattrapage } from "./libelles";
+import { parserTaux } from "./montants";
+import { analyser, type Auteur, type ResultatMetier } from "./validation";
+
+/**
+ * Réglages modifiables par Hugo depuis la page « Règles ». Une valeur jamais modifiée garde sa valeur par défaut.
+ * Chaque modification est inscrite au journal.
+ */
+
+export { ARRETS, RATTRAPAGES, type Arret, type Rattrapage } from "./libelles";
+
+export type Reglages = {
+  /** Délais des rappels, en jours avant la date limite de signature, du plus grand au plus petit. */
+  delaisRappels: number[];
+  rattrapage: Rattrapage;
+  arret: Arret;
+  /** Heure de Paris du calcul du matin (0–23). */
+  heureCalcul: number;
+  /** Jours entre la date limite de signature proposée et l'échéance. */
+  delaiDevisJours: number;
+  /** TVA proposée, en points de base (2000 = 20 %). */
+  tvaDefaut: number;
+};
+
+export const REGLAGES_DEFAUT: Reglages = {
+  delaisRappels: [60, 45, 30, 15, 7, 1],
+  rattrapage: "dernier",
+  arret: "devis_signe",
+  heureCalcul: 7,
+  delaiDevisJours: 30,
+  tvaDefaut: 2000,
+};
+
+const CLES: Record<keyof Reglages, string> = {
+  delaisRappels: "rappels.delais",
+  rattrapage: "rappels.rattrapage",
+  arret: "rappels.arret",
+  heureCalcul: "rappels.heure",
+  delaiDevisJours: "devis.delai_jours",
+  tvaDefaut: "tva.defaut",
+};
+
+/** « 60, 45, 30 » → [60, 45, 30] (triés, sans doublon). null si la saisie est invalide. */
+export function lireDelais(saisie: string): number[] | null {
+  const morceaux = saisie.split(/[\s,;]+/).map((m) => m.replace(/^j-?/i, "")).filter(Boolean);
+  if (morceaux.length === 0 || morceaux.length > 12 || morceaux.some((m) => !/^\d{1,3}$/.test(m))) return null;
+  const nombres = [...new Set(morceaux.map(Number))];
+  if (nombres.some((n) => n < 1 || n > 365)) return null;
+  return nombres.sort((a, b) => b - a);
+}
+
+export async function lireReglages(base: Requetable): Promise<Reglages> {
+  const resultat = await lignes<{ setting_key: string; value: string }>(base, "SELECT setting_key, value FROM app_settings");
+  const valeurs = new Map(resultat.map((l) => [l.setting_key, l.value]));
+  const r = { ...REGLAGES_DEFAUT };
+  const delais = valeurs.get(CLES.delaisRappels);
+  if (delais) r.delaisRappels = lireDelais(delais) ?? r.delaisRappels;
+  const rattrapage = valeurs.get(CLES.rattrapage);
+  if (rattrapage && rattrapage in RATTRAPAGES) r.rattrapage = rattrapage as Rattrapage;
+  const arret = valeurs.get(CLES.arret);
+  if (arret && arret in ARRETS) r.arret = arret as Arret;
+  const heure = Number(valeurs.get(CLES.heureCalcul));
+  if (valeurs.has(CLES.heureCalcul) && Number.isInteger(heure) && heure >= 0 && heure <= 23) r.heureCalcul = heure;
+  const delaiDevis = Number(valeurs.get(CLES.delaiDevisJours));
+  if (valeurs.has(CLES.delaiDevisJours) && Number.isInteger(delaiDevis) && delaiDevis >= 0 && delaiDevis <= 180) r.delaiDevisJours = delaiDevis;
+  const tva = Number(valeurs.get(CLES.tvaDefaut));
+  if (valeurs.has(CLES.tvaDefaut) && Number.isInteger(tva) && tva >= 0 && tva <= 10000) r.tvaDefaut = tva;
+  return r;
+}
+
+const entier = (min: number, max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => /^\d{1,3}$/.test(v) && Number(v) >= min && Number(v) <= max, message)
+    .transform(Number);
+
+const schemaRappels = z.object({
+  delais: z
+    .string()
+    .refine((v) => lireDelais(v) !== null, "Indiquez de 1 à 12 nombres de jours entre 1 et 365, séparés par des virgules.")
+    .transform((v) => lireDelais(v)!),
+  rattrapage: z.enum(Object.keys(RATTRAPAGES) as [Rattrapage, ...Rattrapage[]], { message: "Choix invalide." }),
+  arret: z.enum(Object.keys(ARRETS) as [Arret, ...Arret[]], { message: "Choix invalide." }),
+  heure: entier(0, 23, "Heure invalide."),
+});
+
+const schemaDevis = z.object({
+  delai_devis: entier(0, 180, "Indiquez un nombre de jours entre 0 et 180."),
+  tva: z
+    .string()
+    .trim()
+    .refine((v) => parserTaux(v) !== null, "Taux invalide (exemple : 20 ou 5,5).")
+    .transform((v) => parserTaux(v)!),
+});
+
+async function enregistrer(base: Requetable, changements: Partial<Reglages>, auteur: Auteur, groupe: string): Promise<string[]> {
+  const avant = await lireReglages(base);
+  const modifies = (Object.keys(changements) as (keyof Reglages)[]).filter(
+    (cle) => JSON.stringify(changements[cle]) !== JSON.stringify(avant[cle]),
+  );
+  for (const cle of modifies) {
+    const valeur = changements[cle]!;
+    await executer(
+      base,
+      `INSERT INTO app_settings (setting_key, value, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(3))
+       ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)`,
+      [CLES[cle], Array.isArray(valeur) ? valeur.join(",") : String(valeur), auteur.userId],
+    );
+  }
+  if (modifies.length)
+    await journaliser(base, {
+      ...auteur,
+      action: "reglages_modifies",
+      entite: { type: "reglages", id: groupe },
+      details: { champs: modifies, avant: Object.fromEntries(modifies.map((c) => [c, avant[c]])), apres: Object.fromEntries(modifies.map((c) => [c, changements[c]])) },
+    });
+  return modifies;
+}
+
+export async function modifierReglagesRappels(
+  base: Requetable,
+  donnees: Record<string, unknown>,
+  auteur: Auteur,
+): Promise<ResultatMetier<{ modifies: string[] }>> {
+  const analyse = analyser(schemaRappels, donnees);
+  if (!analyse.ok) return analyse;
+  const v = analyse.valeurs;
+  const modifies = await enregistrer(base, { delaisRappels: v.delais, rattrapage: v.rattrapage, arret: v.arret, heureCalcul: v.heure }, auteur, "rappels");
+  return { ok: true, modifies };
+}
+
+export async function modifierReglagesDevis(
+  base: Requetable,
+  donnees: Record<string, unknown>,
+  auteur: Auteur,
+): Promise<ResultatMetier<{ modifies: string[] }>> {
+  const analyse = analyser(schemaDevis, donnees);
+  if (!analyse.ok) return analyse;
+  const modifies = await enregistrer(base, { delaiDevisJours: analyse.valeurs.delai_devis, tvaDefaut: analyse.valeurs.tva }, auteur, "devis");
+  return { ok: true, modifies };
+}

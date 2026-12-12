@@ -8,7 +8,7 @@ Dernière mise à jour : 11 décembre 2026
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ✅ Terminée — `v0.2.0` en production le 12/12/2026 |
-| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
+| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | 🟡 En préproduction, à valider par Hugo |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
@@ -91,6 +91,20 @@ Dernière mise à jour : 11 décembre 2026
 - [x] 12/12/2026 : nouveau `deployer.sh` installé en production avec l'accord de Hugo (ancien conservé : `bin/deployer.sh.ancien`) ; 1a + 1b + 1c fusionnées dans `main` (PR #2)
 - [x] `v0.2.0` publiée par Hugo le 12/12/2026, en ligne à 13 h 27 (sauvegarde, migrations 001 à 004) ; compte de production créé par Hugo, double authentification active, 10 codes de secours. Restait avant `v0.2.0` (fait) : installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
 
+## Étape 2 — détail (branche `fonction/etape-2-rappels`)
+
+- [x] Migration `006_rappels` : `app_settings`, `reminders` (clé unique période + date limite + délai), `job_runs`, `service_periods.deadline_set_on`
+- [x] Calcul à partir de la **date limite de signature du devis**, délais J-60, 45, 30, 15, 7, 1 (réglables)
+- [x] Choix de Hugo : rattrapage **seul le plus récent**, arrêt **dès le devis signé**, calcul **à 7 h** (Paris) — tous réglables
+- [x] Recalcul immédiat après modification d'une période, d'une étape, d'un devis, du statut ou de l'archivage d'une prestation
+- [x] Tâche planifiée : `bin/taches.sh` toutes les 15 min → `POST /api/taches` (secret `CRON_SECRET`), une fois par jour, verrou anti double exécution, journal des exécutions ; bouton « Lancer le calcul maintenant »
+- [x] Page **« Rappels »** (à traiter / historique, « Traité » ou « Ignorer » avec note), rappels sur la fiche prestation, compteur sur l'accueil
+- [x] Page **« Règles »** (demande de Hugo) : récapitulatif de toutes les règles, réglages modifiables (rappels, date limite proposée, TVA proposée), dernières exécutions et modifications
+- [x] **Aucun e-mail** : la préparation des messages arrive à l'étape 3
+- [x] 101 tests réussis le 12/12/2026 (doublons, rattrapage, date modifiée, arrêt, heure d'été/hiver, verrou, réglages)
+- [ ] Préproduction : migration, cron `taches.sh`, fiches TEST, essai par Hugo
+- [ ] Production : après validation et publication de la version par Hugo, ajouter le cron `taches.sh` (accord de Hugo)
+
 ## Décisions techniques
 
 | Date | Décision | Raison |
@@ -113,6 +127,8 @@ Dernière mise à jour : 11 décembre 2026
 | 12/12/2026 | Catalogue de **12 formules** (4 tailles × 3 niveaux) au lieu de 6, tarifs et textes de Hugo ; textes « vitrine » communs aux deux tailles ; textes e-commerce à fournir | Grille tarifaire de Hugo ; validé en préproduction le 12/12/2026, à publier en `v0.3.0` |
 | 12/12/2026 | Prix **par client** sur chaque prestation (maintenance et hébergement), l'écart au catalogue est affiché (remise / majoration) | Remises spéciales de certains clients |
 | 12/12/2026 | Date limite de signature proposée **30 jours avant l'échéance** (modifiable à chaque période) | Choix de Hugo |
+| 12/12/2026 | Rappels : rattrapage « seul le plus récent », arrêt « dès le devis signé », calcul à 7 h ; un seul rappel à traiter par prestation | Choix de Hugo (étape 2) |
+| 12/12/2026 | Page « Règles » : récapitulatif des règles ; réglables = rappels, date limite proposée, TVA proposée ; le reste est fixe (sécurité, anti-doublon) | Demande de Hugo |
 | 12/12/2026 | Pièces jointes : PDF uniquement, 10 Mo maximum | Devis signés et contrats ; limite le risque de fichiers malveillants |
 | 12/12/2026 | Calendrier des renouvellements avancé de l'étape 2 à la partie **1c** ; placé sur la **date d'échéance** | Demande de Hugo (visibilité des mois à venir) ; il n'affiche que de vraies prestations, donc après leur création |
 | 12/12/2026 | Type de site : Vitrine, E-commerce, Autre ; les sites saisis avant restent « à préciser » | Choix de Hugo ; aucune donnée inventée |

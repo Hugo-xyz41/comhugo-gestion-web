@@ -38,13 +38,14 @@ activity_log → journal des opérations sensibles
 | 1c | `service_periods` | Période annuelle : début, **échéance technique** (`ends_on`), **date limite de signature du devis** (`quote_deadline`, 30 jours avant par défaut), HT en centimes, TVA en points de base (2000 = 20 %), TTC, étape (en cours, à préparer, devis envoyé, devis signé, confirmé, résilié) ; « expiré » est **calculé** (échéance passée sans confirmation). Unicité (prestation, début) et contrôle anti-chevauchement |
 | 1c | `quotes` | Devis d'une période : numéro (unique), montant HT, envoyé le, signé le (saisie manuelle), PDF signé ; l'étape de la période suit sans jamais reculer |
 | 1c | `attachments` | PDF (10 Mo max., signature `%PDF-` vérifiée) stockés sous un nom aléatoire dans `shared/fichiers` (droits 600, compris dans les sauvegardes), empreinte SHA-256, servis par `/fichiers/[id]` après contrôle de session |
-| 2 | `reminder_rules` | Délais de rappel (60, 45, 30, 15, 7, 1 jours), modifiables |
-| 2 | `reminders` | Rappel calculé — **clé unique (période, date limite de signature, délai)** |
-| 2 | `job_runs` | Exécutions des tâches planifiées (verrou, anti double exécution) |
+| 2 | `app_settings` | Réglages modifiables par Hugo (page « Règles ») : délais des rappels, rattrapage, arrêt, heure du calcul, délai de la date limite proposée, TVA proposée. Absent = valeur par défaut ; chaque changement est journalisé |
+| 2 | `service_periods.deadline_set_on` | Jour (Paris) où la date limite de signature actuelle a été fixée — sert au réglage « aucun rattrapage » |
+| 2 | `reminders` | Rappel calculé — **clé unique (période, date limite de signature, délai)** ; statut : à traiter, traité, ignoré, remplacé (un plus récent existe), obsolète (date limite modifiée), sans objet (devis signé, prestation arrêtée) ; note et date de traitement |
+| 2 | `job_runs` | Exécutions des tâches planifiées (jour de Paris, automatique ou manuel, réussi / échec, bilan) ; le verrou `GET_LOCK` empêche deux calculs simultanés |
 | 3 | `email_templates` | Modèles HTML (type, délai, objet, contenu, variables) |
 | 3 | `outbound_emails` | Brouillon → à valider → envoi en cours → envoyé / erreur / **à vérifier** / reporté / annulé ; copie du message, destinataire, date, résultat |
 | 3 | `smtp_settings` | Configuration SMTP, mot de passe **chiffré** |
-| 3 | `app_settings` | Coordonnées Com'Hugo, adresse des rapports, limites d'envoi |
+| 3 | `app_settings` (créée en 2) | + coordonnées Com'Hugo, adresse des rapports, limites d'envoi |
 | 4 | `prospects` | Entreprise, contact, site, type, technologie, statut commercial, **provenance, date de collecte, base légale, opposition** |
 | 4 | `prospect_followups` | Relances programmées (J+7, J+15…) |
 | 4 | `suppression_list` | Oppositions et désinscriptions |
@@ -57,6 +58,7 @@ activity_log → journal des opérations sensibles
 
 ## Règles anti-doublon (rappel des exigences)
 
-- Contrainte d'unicité en base sur `reminders (service_period_id, quote_deadline, offset_days)`.
-- Si la date limite de signature change : les rappels **non envoyés** de l'ancienne date passent à « obsolète » et de nouveaux sont calculés ; les rappels **envoyés** restent dans l'historique.
+- Contrainte d'unicité en base sur `reminders (period_id, quote_deadline, offset_days)` (étape 2, testée) ; insertion par `INSERT IGNORE`.
+- Si la date limite de signature change : les rappels **en attente** de l'ancienne date passent à « obsolète » immédiatement et de nouveaux sont calculés ; les rappels **traités** (et plus tard envoyés) restent dans l'historique.
+- Un rappel traité, ignoré ou remplacé n'est jamais recréé ; un seul rappel « à traiter » par période (le plus récent).
 - Un e-mail passe à « envoi en cours » avant l'appel SMTP. Sans confirmation du serveur SMTP : statut « à vérifier », **aucune nouvelle tentative automatique**.

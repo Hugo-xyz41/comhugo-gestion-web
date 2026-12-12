@@ -42,8 +42,6 @@ export const ETAPES_PERIODE = {
 } as const;
 export type EtapePeriode = keyof typeof ETAPES_PERIODE;
 
-/** Délai par défaut entre la date limite de signature du devis et l'échéance (choix de Hugo). */
-export const DELAI_DEVIS_JOURS = 30;
 
 /** Tailles de site du catalogue de maintenance (grille de Hugo). */
 export const TAILLES_FORMULE = {
@@ -54,3 +52,18 @@ export const TAILLES_FORMULE = {
 } as const;
 export type TailleFormule = keyof typeof TAILLES_FORMULE;
 export const NIVEAUX_FORMULE = { 1: "Essentielle", 2: "Classique", 3: "Premium" } as const;
+
+/** Règle de rattrapage des rappels déjà passés (page « Règles »). */
+export const RATTRAPAGES = {
+  dernier: "Seul le rappel le plus récent",
+  aucun: "Aucun rattrapage",
+  tous: "Tous les rappels manqués",
+} as const;
+export type Rattrapage = keyof typeof RATTRAPAGES;
+
+/** Moment où les rappels d'une période s'arrêtent (page « Règles »). */
+export const ARRETS = {
+  devis_signe: "Dès le devis signé",
+  devis_envoye: "Dès le devis envoyé",
+} as const;
+export type Arret = keyof typeof ARRETS;

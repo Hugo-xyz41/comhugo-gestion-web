@@ -12,9 +12,18 @@ const options = (o: Record<string, string>, vide?: string): Option[] => [
 ];
 
 type Lecteurs = { valeur: (champ: string) => string; erreur: (champ: string) => string | undefined };
+/** Valeurs par défaut issues de la page « Règles ». */
+export type Defauts = { delaiDevis: number; tva: string };
+const DEFAUTS: Defauts = { delaiDevis: 30, tva: "20" };
 
 /** Champs d'une période : début, échéance, date limite de signature, tarif, TVA. */
-export function ChampsPeriode({ valeur, erreur, etape = false, aideTarif }: Lecteurs & { etape?: boolean; aideTarif?: string }) {
+export function ChampsPeriode({
+  valeur,
+  erreur,
+  etape = false,
+  aideTarif,
+  defauts = DEFAUTS,
+}: Lecteurs & { etape?: boolean; aideTarif?: string; defauts?: Defauts }) {
   return (
     <>
       <Grille>
@@ -26,7 +35,7 @@ export function ChampsPeriode({ valeur, erreur, etape = false, aideTarif }: Lect
       <Grille>
         <Champ libelle="Date limite de signature du devis" name="limite_devis" type="date" min="1990-01-01" max="2100-12-31"
           defaultValue={valeur("limite_devis")} erreur={erreur("limite_devis")}
-          aide="Vide : 30 jours avant l'échéance. Les rappels partiront de cette date." />
+          aide={`Vide : ${defauts.delaiDevis} jours avant l'échéance. Les rappels partent de cette date.`} />
         {etape ? (
           <Liste libelle="Étape" name="etape" defaultValue={valeur("etape") || "en_cours"} erreur={erreur("etape")} options={options(ETAPES_PERIODE)} />
         ) : (
@@ -36,8 +45,8 @@ export function ChampsPeriode({ valeur, erreur, etape = false, aideTarif }: Lect
       <Grille>
         <Champ libelle="Tarif annuel HT (€)" name="ht" inputMode="decimal" defaultValue={valeur("ht")} erreur={erreur("ht")}
           placeholder="480,00" autoComplete="off" aide={aideTarif ?? "Prix de ce client (remise possible). Le TTC est calculé automatiquement."} />
-        <Champ libelle="TVA (%)" name="tva" inputMode="decimal" defaultValue={valeur("tva") || "20"} erreur={erreur("tva")} required
-          aide="20 % par défaut ; 0 si non applicable." />
+        <Champ libelle="TVA (%)" name="tva" inputMode="decimal" defaultValue={valeur("tva") || defauts.tva} erreur={erreur("tva")} required
+          aide={`${defauts.tva} % par défaut ; 0 si non applicable.`} />
       </Grille>
       <ZoneTexte libelle="Notes de la période" name="notes_periode" defaultValue={valeur("notes_periode")} erreur={erreur("notes_periode")}
         maxLength={5000} rows={2} />
@@ -53,8 +62,9 @@ export function FormulairePrestation(props: {
   formules: Option[];
   /** Création : la première période est saisie en même temps. */
   creation: boolean;
+  defauts?: Defauts;
 }) {
-  const { formules, creation, ...cadre } = props;
+  const { formules, creation, defauts, ...cadre } = props;
   return (
     <CadreFormulaire {...cadre}>
       {(valeur, erreur) => (
@@ -88,7 +98,7 @@ export function FormulairePrestation(props: {
           {creation && (
             <fieldset className="space-y-5 rounded-xl border border-filet p-4 sm:p-5">
               <legend className="px-2 text-sm font-semibold">Première période</legend>
-              <ChampsPeriode valeur={valeur} erreur={erreur} etape
+              <ChampsPeriode valeur={valeur} erreur={erreur} etape defauts={defauts}
                 aideTarif="Prix de CE client (remise possible). Vide : tarif catalogue de la formule. Le TTC est calculé automatiquement." />
             </fieldset>
           )}
@@ -99,8 +109,15 @@ export function FormulairePrestation(props: {
   );
 }
 
-export function FormulairePeriode(props: { action: ActionFormulaire; initial: Record<string, string>; annuler: string; bouton: string }) {
-  return <CadreFormulaire {...props}>{(valeur, erreur) => <ChampsPeriode valeur={valeur} erreur={erreur} />}</CadreFormulaire>;
+export function FormulairePeriode(props: {
+  action: ActionFormulaire;
+  initial: Record<string, string>;
+  annuler: string;
+  bouton: string;
+  defauts?: Defauts;
+}) {
+  const { defauts, ...cadre } = props;
+  return <CadreFormulaire {...cadre}>{(valeur, erreur) => <ChampsPeriode valeur={valeur} erreur={erreur} defauts={defauts} />}</CadreFormulaire>;
 }
 
 export function FormulaireDevis(props: {

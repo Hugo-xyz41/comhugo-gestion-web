@@ -5,6 +5,7 @@ import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { compterFiches } from "@/lib/metier/clients";
 import { compterRenouvellements } from "@/lib/metier/prestations";
+import { compterRappelsATraiter } from "@/lib/metier/rappels";
 
 function Chiffre({
   valeur,
@@ -52,7 +53,12 @@ function Repartition({ vitrines, ecommerce, autres }: { vitrines: number; ecomme
 
 export default async function Accueil() {
   const session = await exigerSession();
-  const [compte, fiches, renouvellements] = await Promise.all([etatCompte(db(), session), compterFiches(db()), compterRenouvellements(db())]);
+  const [compte, fiches, renouvellements, rappels] = await Promise.all([
+    etatCompte(db(), session),
+    compterFiches(db()),
+    compterRenouvellements(db()),
+    compterRappelsATraiter(db()),
+  ]);
   const pluriel = (n: number) => (n > 1 ? "s" : "");
   return (
     <div className="space-y-10">
@@ -61,7 +67,14 @@ export default async function Accueil() {
           <span className="mb-6 block h-1 w-12 bg-signal" aria-hidden="true" />
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Bonjour.</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-encre-70">
-            Les prestations, devis et formules de maintenance arriveront avec la partie 1c.
+            {rappels > 0 ? (
+              <>
+                {rappels} rappel{pluriel(rappels)} de renouvellement à traiter aujourd&apos;hui.{" "}
+                <Link href="/rappels" className="font-semibold text-encre underline decoration-signal underline-offset-4">Voir les rappels</Link>
+              </>
+            ) : (
+              "Aucun rappel de renouvellement à traiter."
+            )}
           </p>
         </div>
         <LienBouton href="/clients/nouveau">Nouveau client</LienBouton>
@@ -82,7 +95,8 @@ export default async function Accueil() {
             Ouvrir le calendrier
           </Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Chiffre valeur={rappels} libelle={`rappel${pluriel(rappels)} à traiter`} href="/rappels" alerte />
           <Chiffre valeur={renouvellements.aVenir60} libelle="échéances dans les 60 jours" href="/prestations?etat=ouvert" />
           <Chiffre valeur={renouvellements.devisEnAttente} libelle="devis en attente de signature" href="/prestations?etat=devis_envoye" />
           <Chiffre valeur={renouvellements.signatureDepassee} libelle="dates limites de signature dépassées" href="/prestations?etat=ouvert" alerte />

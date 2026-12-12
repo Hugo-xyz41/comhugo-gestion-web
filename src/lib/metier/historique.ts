@@ -24,6 +24,9 @@ const LIBELLES: Record<string, string> = {
   etape_modifiee: "Étape du renouvellement modifiée",
   devis_cree: "Devis enregistré",
   devis_modifie: "Devis modifié",
+  rappel_traite: "Rappel traité",
+  rappel_ignore: "Rappel ignoré",
+  reglages_modifies: "Règles modifiées",
 };
 
 const CHAMPS: Record<string, string> = {
@@ -59,6 +62,12 @@ const CHAMPS: Record<string, string> = {
   envoye_le: "date d'envoi",
   signe_le: "date de signature",
   piece: "devis signé (PDF)",
+  delaisRappels: "délais des rappels",
+  rattrapage: "rattrapage",
+  arret: "arrêt des rappels",
+  heureCalcul: "heure du calcul",
+  delaiDevisJours: "date limite proposée",
+  tvaDefaut: "TVA proposée",
 };
 
 export type EvenementHistorique = { id: number; quand: Date; texte: string };
@@ -76,7 +85,7 @@ export async function historiqueClient(base: Requetable, clientId: string, limit
   return lire(
     base,
     `(entity_type = 'client' AND entity_id = ?)
-      OR (entity_type IN ('contact', 'site', 'prestation', 'periode', 'devis') AND JSON_VALUE(details, '$.client_id') = ?)`,
+      OR (entity_type IN ('contact', 'site', 'prestation', 'periode', 'devis', 'rappel') AND JSON_VALUE(details, '$.client_id') = ?)`,
     [clientId, clientId],
     limite,
   );
@@ -87,10 +96,15 @@ export async function historiquePrestation(base: Requetable, prestationId: strin
   return lire(
     base,
     `(entity_type = 'prestation' AND entity_id = ?)
-      OR (entity_type IN ('periode', 'devis') AND JSON_VALUE(details, '$.service_id') = ?)`,
+      OR (entity_type IN ('periode', 'devis', 'rappel') AND JSON_VALUE(details, '$.service_id') = ?)`,
     [prestationId, prestationId],
     limite,
   );
+}
+
+/** Modifications des règles (page « Règles »). */
+export async function historiqueReglages(base: Requetable, limite = 10): Promise<EvenementHistorique[]> {
+  return lire(base, "entity_type = 'reglages'", [], limite);
 }
 
 async function lire(base: Requetable, condition: string, valeurs: string[], limite: number): Promise<EvenementHistorique[]> {
@@ -104,13 +118,15 @@ async function lire(base: Requetable, condition: string, valeurs: string[], limi
     const details = (typeof l.details === "string" ? JSON.parse(l.details) : l.details) as {
       libelle?: string;
       champs?: string[];
-      avant?: string;
-      apres?: string;
+      avant?: unknown;
+      apres?: unknown;
     } | null;
     let texte = LIBELLES[l.action] ?? l.action;
     if (details?.libelle && !l.action.startsWith("client_")) texte += ` : ${details.libelle}`;
+    if (l.action.startsWith("rappel_") && typeof (details as { note?: unknown } | null)?.note === "string")
+      texte += ` — « ${(details as { note: string }).note} »`;
     if (details?.champs?.length) texte += ` (${details.champs.map((c) => CHAMPS[c] ?? c).join(", ")})`;
-    if (details?.avant && details.apres) texte += ` : ${ETAPES[details.avant] ?? details.avant} → ${ETAPES[details.apres] ?? details.apres}`;
+    if (typeof details?.avant === "string" && typeof details.apres === "string") texte += ` : ${ETAPES[details.avant] ?? details.avant} → ${ETAPES[details.apres] ?? details.apres}`;
     return { id: Number(l.id), quand: l.created_at, texte };
   });
 }

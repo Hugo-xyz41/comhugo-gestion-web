@@ -5,6 +5,8 @@ import { BadgeTypeSite, Carte, TitrePage } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { listerFormules } from "@/lib/metier/formules";
+import { tauxSaisie } from "@/lib/metier/montants";
+import { lireReglages } from "@/lib/metier/reglages";
 import { lireSite } from "@/lib/metier/sites";
 import { actionCreerPrestation } from "../actions";
 import { optionsFormules } from "../options";
@@ -18,6 +20,8 @@ export default async function PageNouvellePrestation({ searchParams }: { searchP
   if (!site) notFound();
   if (site.archiveLe || site.clientArchive) redirect(`/clients/${site.clientId}#sites`);
   const formules = optionsFormules(await listerFormules(db()), site.type_site);
+  const reglages = await lireReglages(db());
+  const defauts = { delaiDevis: reglages.delaiDevisJours, tva: tauxSaisie(reglages.tvaDefaut) };
   return (
     <div className="max-w-3xl">
       <TitrePage
@@ -34,7 +38,8 @@ export default async function PageNouvellePrestation({ searchParams }: { searchP
       <Carte>
         <FormulairePrestation
           action={actionCreerPrestation.bind(null, site.id)}
-          initial={{ tva: "20", etape: "en_cours" }}
+          initial={{ tva: defauts.tva, etape: "en_cours" }}
+          defauts={defauts}
           annuler={`/clients/${site.clientId}#sites`}
           bouton="Ajouter la prestation"
           formules={formules}

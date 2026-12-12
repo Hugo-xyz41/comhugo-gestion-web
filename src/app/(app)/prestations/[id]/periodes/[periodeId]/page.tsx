@@ -5,6 +5,7 @@ import { Carte, TitrePage } from "@/components/page";
 import { db } from "@/lib/db";
 import { montantSaisie, tauxSaisie } from "@/lib/metier/montants";
 import { lirePeriode } from "@/lib/metier/prestations";
+import { lireReglages } from "@/lib/metier/reglages";
 import { actionModifierPeriode } from "../../../actions";
 import { chargerPrestation } from "../../chargement";
 
@@ -16,10 +17,11 @@ export default async function PageModifierPeriode({ params }: { params: Promise<
   const periode = await lirePeriode(db(), periodeId);
   if (!periode || periode.prestationId !== p.id) notFound();
   if (!modifiable) redirect(`/prestations/${p.id}`);
+  const reglages = await lireReglages(db());
   return (
     <div className="max-w-3xl">
       <TitrePage titre="Modifier la période" fil={fil}>
-        Si la date limite de signature change, les rappels de l&apos;étape 2 seront recalculés à partir de la nouvelle date.
+        Si la date limite de signature change, les rappels en attente sont recalculés tout de suite à partir de la nouvelle date.
       </TitrePage>
       <Carte>
         <FormulairePeriode
@@ -34,6 +36,7 @@ export default async function PageModifierPeriode({ params }: { params: Promise<
           }}
           annuler={`/prestations/${p.id}#periodes`}
           bouton="Enregistrer"
+          defauts={{ delaiDevis: reglages.delaiDevisJours, tva: tauxSaisie(reglages.tvaDefaut) }}
         />
       </Carte>
     </div>

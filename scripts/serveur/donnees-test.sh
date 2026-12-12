@@ -34,6 +34,7 @@ DELETE FROM activity_log WHERE entity_id IN (SELECT id FROM t_entites)
    OR JSON_VALUE(details, '\$.client_id') IN (SELECT id FROM t_clients);
 DELETE FROM quotes WHERE id IN (SELECT id FROM t_devis);
 DELETE FROM attachments WHERE entity_type = 'devis' AND entity_id IN (SELECT id FROM t_devis);
+DELETE FROM reminders WHERE period_id IN (SELECT id FROM t_periodes);
 DELETE FROM service_periods WHERE id IN (SELECT id FROM t_periodes);
 DELETE FROM services WHERE id IN (SELECT id FROM t_services);
 DELETE FROM sites WHERE client_id IN (SELECT id FROM t_clients);
@@ -86,10 +87,10 @@ INSERT INTO sites (id, client_id, name, url, url_key, site_type, main_contact_id
    'autre', @k2, '2025-11-20', 'creation', 'Page unique, ouverte en décembre.', NULL, @t, @t);
 
 -- Prestations (tarifs fictifs de démonstration). Dates calculées à partir d'aujourd'hui (heure de Paris).
-SET @v1 = UUID(), @v2 = UUID(), @v3 = UUID(), @v4 = UUID(), @v5 = UUID();
+SET @v1 = UUID(), @v2 = UUID(), @v3 = UUID(), @v4 = UUID(), @v5 = UUID(), @v6 = UUID();
 SET @auj = CURDATE();
-SET @e1 = @auj + INTERVAL 40 DAY, @e2 = @auj + INTERVAL 95 DAY, @e3 = @auj + INTERVAL 200 DAY,
-    @e4 = @auj - INTERVAL 7 DAY, @e5 = @auj + INTERVAL 20 DAY;
+SET @e1 = @auj + INTERVAL 40 DAY, @e2 = @auj + INTERVAL 80 DAY, @e3 = @auj + INTERVAL 200 DAY,
+    @e4 = @auj - INTERVAL 7 DAY, @e5 = @auj + INTERVAL 20 DAY, @e6 = @auj + INTERVAL 38 DAY;
 SET @f_vitrine = (SELECT id FROM maintenance_plans WHERE code = 'vitrine_standard_2'),
     @f_ecommerce = (SELECT id FROM maintenance_plans WHERE code = 'ecommerce_petite_1');
 
@@ -100,15 +101,18 @@ INSERT INTO services (id, site_id, kind, label, plan_id, description, started_on
   (@v3, @s4, 'autre', 'Mise à jour saisonnière', NULL, 'Ouverture des commandes de fin d''année.', '2025-11-20', 'actif', NULL, NULL, @t, @t),
   (@v4, @s2, 'hebergement_domaine_maintenance', NULL, @f_ecommerce, 'Offre complète boutique.', '2021-09-15', 'actif',
    'Démonstration : échéance dépassée sans renouvellement.', NULL, @t, @t),
-  (@v5, @s2, 'hebergement', 'Ancien hébergement', NULL, NULL, '2021-09-15', 'resilie', 'Démonstration : prestation résiliée.', NULL, @t, @t);
+  (@v5, @s2, 'hebergement', 'Ancien hébergement', NULL, NULL, '2021-09-15', 'resilie', 'Démonstration : prestation résiliée.', NULL, @t, @t),
+  (@v6, @s4, 'hebergement', NULL, NULL, NULL, '2024-01-10', 'actif', 'Démonstration : rappel J-15 à traiter.', NULL, @t, @t);
 
-INSERT INTO service_periods (id, service_id, starts_on, ends_on, quote_deadline, price_ht_cents, vat_rate_bp, price_ttc_cents, stage, notes, created_at, updated_at) VALUES
-  (UUID(), @v1, @e1 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e1, @e1 - INTERVAL 45 DAY, 18000, 2000, 21600, 'devis_envoye', NULL, @t, @t),
-  (UUID(), @v2, @e2 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e2, @e2 - INTERVAL 30 DAY, 60000, 2000, 72000, 'en_cours', 'Démonstration : remise client (catalogue 720 €).', @t, @t),
-  (UUID(), @v3, @e3 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e3, @e3 - INTERVAL 30 DAY, 15000, 2000, 18000, 'en_cours', NULL, @t, @t),
-  (UUID(), @v4, @e4 - INTERVAL 2 YEAR + INTERVAL 1 DAY, @e4 - INTERVAL 1 YEAR, @e4 - INTERVAL 1 YEAR - INTERVAL 30 DAY, 90000, 2000, 108000, 'confirme', NULL, @t, @t),
-  (UUID(), @v4, @e4 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e4, @e4 - INTERVAL 30 DAY, 96000, 2000, 115200, 'en_cours', NULL, @t, @t),
-  (UUID(), @v5, @e5 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e5, @e5 - INTERVAL 30 DAY, 9000, 2000, 10800, 'resilie', NULL, @t, @t);
+-- Rappels attendus au prochain calcul : J-60 (maintenance vitrine) et J-15 (hébergement).
+INSERT INTO service_periods (id, service_id, starts_on, ends_on, quote_deadline, deadline_set_on, price_ht_cents, vat_rate_bp, price_ttc_cents, stage, notes, created_at, updated_at) VALUES
+  (UUID(), @v1, @e1 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e1, @e1 - INTERVAL 45 DAY, @auj, 18000, 2000, 21600, 'devis_envoye', NULL, @t, @t),
+  (UUID(), @v2, @e2 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e2, @e2 - INTERVAL 30 DAY, @auj, 60000, 2000, 72000, 'en_cours', 'Démonstration : remise client (catalogue 720 €).', @t, @t),
+  (UUID(), @v3, @e3 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e3, @e3 - INTERVAL 30 DAY, @auj, 15000, 2000, 18000, 'en_cours', NULL, @t, @t),
+  (UUID(), @v4, @e4 - INTERVAL 2 YEAR + INTERVAL 1 DAY, @e4 - INTERVAL 1 YEAR, @e4 - INTERVAL 1 YEAR - INTERVAL 30 DAY, @auj, 90000, 2000, 108000, 'confirme', NULL, @t, @t),
+  (UUID(), @v4, @e4 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e4, @e4 - INTERVAL 30 DAY, @auj, 96000, 2000, 115200, 'en_cours', NULL, @t, @t),
+  (UUID(), @v5, @e5 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e5, @e5 - INTERVAL 30 DAY, @auj, 9000, 2000, 10800, 'resilie', NULL, @t, @t),
+  (UUID(), @v6, @e6 - INTERVAL 1 YEAR + INTERVAL 1 DAY, @e6, @e6 - INTERVAL 30 DAY, @auj, 12000, 2000, 14400, 'en_cours', NULL, @t, @t);
 
 INSERT INTO quotes (id, period_id, number, price_ht_cents, sent_on, signed_on, attachment_id, notes, created_at, updated_at)
   SELECT UUID(), id, 'TEST-D-001', 18000, @auj - INTERVAL 5 DAY, NULL, NULL, 'Devis de démonstration.', @t, @t
