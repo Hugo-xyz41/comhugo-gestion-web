@@ -65,6 +65,8 @@ export type Site = Omit<ValeursSite, "type_site"> & {
   clientArchive: boolean;
   contactNom: string | null;
   contactArchive: boolean;
+  /** Une prestation active comprend l'hébergement ou le nom de domaine (repère vert). */
+  heberge: boolean;
   archiveLe: Date | null;
   creeLe: Date;
   modifieLe: Date;
@@ -82,6 +84,7 @@ type LigneSite = {
   contact_first_name: string | null;
   contact_last_name: string | null;
   contact_archived: number | null;
+  hosted: number;
   started_on: string | null;
   start_kind: TypeDebut | null;
   notes: string | null;
@@ -93,7 +96,9 @@ type LigneSite = {
 const SELECTION = `
   SELECT s.*, c.name AS client_name, c.archived_at IS NOT NULL AS client_archived,
          k.first_name AS contact_first_name, k.last_name AS contact_last_name,
-         k.archived_at IS NOT NULL AS contact_archived
+         k.archived_at IS NOT NULL AS contact_archived,
+         EXISTS (SELECT 1 FROM services sv WHERE sv.site_id = s.id AND sv.archived_at IS NULL
+                    AND sv.status <> 'resilie' AND sv.kind LIKE 'hebergement%') AS hosted
     FROM sites s
     JOIN clients c ON c.id = s.client_id
     LEFT JOIN contacts k ON k.id = s.main_contact_id`;
@@ -109,6 +114,7 @@ const versSite = (l: LigneSite): Site => ({
   contact_principal: l.main_contact_id,
   contactNom: l.contact_last_name ? nomComplet({ prenom: l.contact_first_name, nom: l.contact_last_name }) : null,
   contactArchive: Boolean(l.contact_archived),
+  heberge: Boolean(l.hosted),
   date_debut: l.started_on,
   type_debut: l.start_kind,
   notes: l.notes,

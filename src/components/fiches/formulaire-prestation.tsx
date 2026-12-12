@@ -1,0 +1,172 @@
+"use client";
+
+import { useActionState } from "react";
+import { Alerte, BoutonEnvoi, Champ, ETAT_INITIAL, Liste, ZoneTexte } from "@/components/formulaire";
+import { ETAPES_PERIODE, STATUTS_PRESTATION, TYPES_PRESTATION } from "@/lib/metier/libelles";
+import { CadreFormulaire, Grille, type ActionFormulaire } from "./commun";
+
+type Option = { valeur: string; libelle: string };
+const options = (o: Record<string, string>, vide?: string): Option[] => [
+  ...(vide !== undefined ? [{ valeur: "", libelle: vide }] : []),
+  ...Object.entries(o).map(([valeur, libelle]) => ({ valeur, libelle })),
+];
+
+type Lecteurs = { valeur: (champ: string) => string; erreur: (champ: string) => string | undefined };
+
+/** Champs d'une période : début, échéance, date limite de signature, tarif, TVA. */
+export function ChampsPeriode({ valeur, erreur, etape = false, aideTarif }: Lecteurs & { etape?: boolean; aideTarif?: string }) {
+  return (
+    <>
+      <Grille>
+        <Champ libelle="Début de la période" name="debut" type="date" min="1990-01-01" max="2100-12-31" defaultValue={valeur("debut")}
+          erreur={erreur("debut")} required />
+        <Champ libelle="Échéance technique" name="echeance" type="date" min="1990-01-01" max="2100-12-31" defaultValue={valeur("echeance")}
+          erreur={erreur("echeance")} aide="Date réelle d'expiration. Vide : un an après le début." />
+      </Grille>
+      <Grille>
+        <Champ libelle="Date limite de signature du devis" name="limite_devis" type="date" min="1990-01-01" max="2100-12-31"
+          defaultValue={valeur("limite_devis")} erreur={erreur("limite_devis")}
+          aide="Vide : 30 jours avant l'échéance. Les rappels partiront de cette date." />
+        {etape ? (
+          <Liste libelle="Étape" name="etape" defaultValue={valeur("etape") || "en_cours"} erreur={erreur("etape")} options={options(ETAPES_PERIODE)} />
+        ) : (
+          <div />
+        )}
+      </Grille>
+      <Grille>
+        <Champ libelle="Tarif annuel HT (€)" name="ht" inputMode="decimal" defaultValue={valeur("ht")} erreur={erreur("ht")}
+          placeholder="480,00" autoComplete="off" aide={aideTarif ?? "Le TTC est calculé automatiquement."} />
+        <Champ libelle="TVA (%)" name="tva" inputMode="decimal" defaultValue={valeur("tva") || "20"} erreur={erreur("tva")} required
+          aide="20 % par défaut ; 0 si non applicable." />
+      </Grille>
+      <ZoneTexte libelle="Notes de la période" name="notes_periode" defaultValue={valeur("notes_periode")} erreur={erreur("notes_periode")}
+        maxLength={5000} rows={2} />
+    </>
+  );
+}
+
+export function FormulairePrestation(props: {
+  action: ActionFormulaire;
+  initial: Record<string, string>;
+  annuler: string;
+  bouton: string;
+  formules: Option[];
+  /** Création : la première période est saisie en même temps. */
+  creation: boolean;
+}) {
+  const { formules, creation, ...cadre } = props;
+  return (
+    <CadreFormulaire {...cadre}>
+      {(valeur, erreur) => (
+        <>
+          <Grille>
+            <Liste libelle="Type de prestation" name="type" defaultValue={valeur("type")} erreur={erreur("type")}
+              options={options(TYPES_PRESTATION, "Choisir…")} required />
+            <Champ libelle="Intitulé" name="intitule" defaultValue={valeur("intitule")} erreur={erreur("intitule")} maxLength={200}
+              aide="Obligatoire pour « Autre prestation ». Exemple : boulangerie-martin.fr, option sauvegarde…" />
+          </Grille>
+          <Grille>
+            <Liste libelle="Formule de maintenance" name="formule" defaultValue={valeur("formule")} erreur={erreur("formule")}
+              options={[{ valeur: "", libelle: "Aucune" }, ...formules]} aide="Seulement pour les prestations avec maintenance." />
+            {creation ? (
+              <Champ libelle="Début du contrat" name="debut_contrat" type="date" min="1990-01-01" max="2100-12-31"
+                defaultValue={valeur("debut_contrat")} erreur={erreur("debut_contrat")} aide="Vide : début de la première période." />
+            ) : (
+              <Liste libelle="Statut" name="statut" defaultValue={valeur("statut")} erreur={erreur("statut")} options={options(STATUTS_PRESTATION)} required
+                aide="Une prestation résiliée ou suspendue disparaît du calendrier." />
+            )}
+          </Grille>
+          {!creation && (
+            <Grille>
+              <Champ libelle="Début du contrat" name="debut_contrat" type="date" min="1990-01-01" max="2100-12-31"
+                defaultValue={valeur("debut_contrat")} erreur={erreur("debut_contrat")} />
+              <div />
+            </Grille>
+          )}
+          <ZoneTexte libelle="Détail de l'offre souscrite" name="description" defaultValue={valeur("description")} erreur={erreur("description")}
+            maxLength={10000} aide="Ce qui a réellement été vendu à ce client (peut différer de la formule)." />
+          {creation && (
+            <fieldset className="space-y-5 rounded-xl border border-filet p-4 sm:p-5">
+              <legend className="px-2 text-sm font-semibold">Première période</legend>
+              <ChampsPeriode valeur={valeur} erreur={erreur} etape aideTarif="Vide : tarif de la formule choisie. Le TTC est calculé automatiquement." />
+            </fieldset>
+          )}
+          <ZoneTexte libelle="Commentaires internes" name="notes" defaultValue={valeur("notes")} erreur={erreur("notes")} maxLength={5000} rows={3} />
+        </>
+      )}
+    </CadreFormulaire>
+  );
+}
+
+export function FormulairePeriode(props: { action: ActionFormulaire; initial: Record<string, string>; annuler: string; bouton: string }) {
+  return <CadreFormulaire {...props}>{(valeur, erreur) => <ChampsPeriode valeur={valeur} erreur={erreur} />}</CadreFormulaire>;
+}
+
+export function FormulaireDevis(props: {
+  action: ActionFormulaire;
+  initial: Record<string, string>;
+  annuler: string;
+  bouton: string;
+  pieceActuelle: string | null;
+}) {
+  const { pieceActuelle, ...cadre } = props;
+  return (
+    <CadreFormulaire {...cadre}>
+      {(valeur, erreur) => (
+        <>
+          <Grille>
+            <Champ libelle="Numéro du devis" name="numero" defaultValue={valeur("numero")} erreur={erreur("numero")} maxLength={50} required
+              autoComplete="off" />
+            <Champ libelle="Montant HT (€)" name="ht" inputMode="decimal" defaultValue={valeur("ht")} erreur={erreur("ht")} autoComplete="off" />
+          </Grille>
+          <Grille>
+            <Champ libelle="Envoyé le" name="envoye_le" type="date" min="1990-01-01" max="2100-12-31" defaultValue={valeur("envoye_le")}
+              erreur={erreur("envoye_le")} aide="L'étape passe à « Devis envoyé »." />
+            <Champ libelle="Signé le" name="signe_le" type="date" min="1990-01-01" max="2100-12-31" defaultValue={valeur("signe_le")}
+              erreur={erreur("signe_le")} aide="L'étape passe à « Devis signé »." />
+          </Grille>
+          <Champ libelle={pieceActuelle ? "Remplacer le devis signé (PDF)" : "Devis signé (PDF)"} name="piece" type="file" accept="application/pdf,.pdf"
+            erreur={erreur("piece")} className="py-2"
+            aide={pieceActuelle ? `Fichier actuel : ${pieceActuelle}. L'ancien fichier est conservé.` : "Facultatif. PDF de 10 Mo au maximum."} />
+          <ZoneTexte libelle="Notes" name="notes" defaultValue={valeur("notes")} erreur={erreur("notes")} maxLength={5000} rows={2} />
+        </>
+      )}
+    </CadreFormulaire>
+  );
+}
+
+export function FormulaireFormule(props: { action: ActionFormulaire; initial: Record<string, string>; annuler: string; bouton: string }) {
+  return (
+    <CadreFormulaire {...props}>
+      {(valeur, erreur) => (
+        <>
+          <ZoneTexte libelle="Description" name="description" defaultValue={valeur("description")} erreur={erreur("description")} maxLength={5000} rows={3} />
+          <Grille>
+            <Champ libelle="Tarif annuel HT (€)" name="prix" inputMode="decimal" defaultValue={valeur("prix")} erreur={erreur("prix")}
+              autoComplete="off" aide="Proposé par défaut quand la formule est choisie pour une prestation." />
+            <div />
+          </Grille>
+          <ZoneTexte libelle="Prestations incluses" name="inclus" defaultValue={valeur("inclus")} erreur={erreur("inclus")} maxLength={10000} rows={8}
+            aide="Une prestation par ligne, par exemple." />
+          <ZoneTexte libelle="Conditions" name="conditions" defaultValue={valeur("conditions")} erreur={erreur("conditions")} maxLength={10000} rows={5} />
+        </>
+      )}
+    </CadreFormulaire>
+  );
+}
+
+/** Changement rapide de l'étape du renouvellement. */
+export function FormulaireEtape({ action, etape }: { action: ActionFormulaire; etape: string }) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  return (
+    <form action={envoyer} key={etat.tentative ?? 0} className="flex flex-wrap items-end gap-2">
+      <div className="min-w-56 flex-1">
+        <Liste libelle="Étape du renouvellement" name="etape" defaultValue={etat.valeurs?.etape ?? etape} options={options(ETAPES_PERIODE)} />
+      </div>
+      <BoutonEnvoi enCours="Enregistrement…" variante="secondaire">
+        Mettre à jour
+      </BoutonEnvoi>
+      {etat.erreur && <div className="w-full"><Alerte>{etat.erreur}</Alerte></div>}
+    </form>
+  );
+}

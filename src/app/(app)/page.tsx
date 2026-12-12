@@ -4,11 +4,25 @@ import { etatCompte } from "@/lib/auth/compte";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { compterFiches } from "@/lib/metier/clients";
+import { compterRenouvellements } from "@/lib/metier/prestations";
 
-function Chiffre({ valeur, libelle, href, children }: { valeur: number; libelle: string; href: string; children?: React.ReactNode }) {
+function Chiffre({
+  valeur,
+  libelle,
+  href,
+  children,
+  alerte = false,
+}: {
+  valeur: number;
+  libelle: string;
+  href: string;
+  children?: React.ReactNode;
+  alerte?: boolean;
+}) {
+  const rouge = alerte && valeur > 0;
   return (
-    <Link href={href} className="rounded-2xl border border-filet bg-surface p-5 transition hover:border-encre/30">
-      <p className="text-3xl font-semibold tracking-tight">{valeur}</p>
+    <Link href={href} className={`rounded-2xl border bg-surface p-5 transition hover:border-encre/30 ${rouge ? "border-signal" : "border-filet"}`}>
+      <p className={`text-3xl font-semibold tracking-tight ${rouge ? "text-signal" : ""}`}>{valeur}</p>
       <p className="mt-1 text-sm text-encre-70">{libelle}</p>
       {children}
     </Link>
@@ -38,7 +52,7 @@ function Repartition({ vitrines, ecommerce, autres }: { vitrines: number; ecomme
 
 export default async function Accueil() {
   const session = await exigerSession();
-  const [compte, fiches] = await Promise.all([etatCompte(db(), session), compterFiches(db())]);
+  const [compte, fiches, renouvellements] = await Promise.all([etatCompte(db(), session), compterFiches(db()), compterRenouvellements(db())]);
   const pluriel = (n: number) => (n > 1 ? "s" : "");
   return (
     <div className="space-y-10">
@@ -59,6 +73,21 @@ export default async function Accueil() {
         <Chiffre valeur={fiches.sites} libelle={`site${pluriel(fiches.sites)} suivi${pluriel(fiches.sites)}`} href="/sites">
           <Repartition vitrines={fiches.vitrines} ecommerce={fiches.ecommerce} autres={fiches.autres} />
         </Chiffre>
+      </section>
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold tracking-tight">Renouvellements</h2>
+          <Link href="/calendrier" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
+            Ouvrir le calendrier
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Chiffre valeur={renouvellements.aVenir60} libelle="échéances dans les 60 jours" href="/prestations?etat=ouvert" />
+          <Chiffre valeur={renouvellements.devisEnAttente} libelle="devis en attente de signature" href="/prestations?etat=devis_envoye" />
+          <Chiffre valeur={renouvellements.signatureDepassee} libelle="dates limites de signature dépassées" href="/prestations?etat=ouvert" alerte />
+          <Chiffre valeur={renouvellements.expires} libelle={`contrat${pluriel(renouvellements.expires)} expiré${pluriel(renouvellements.expires)}`} href="/prestations?etat=expire" alerte />
+        </div>
       </section>
 
       <section className="max-w-2xl rounded-2xl border border-filet bg-surface p-6 sm:p-7">

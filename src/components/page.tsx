@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { STATUTS_CLIENT, TYPES_SITE, type StatutClient, type TypeSite } from "@/lib/metier/libelles";
+import type { EtatPeriode } from "@/lib/metier/renouvellements";
 
 /** Briques de mise en page de l'espace connecté. */
 
@@ -124,9 +125,48 @@ export function LegendeSites() {
           {TYPES_SITE[t]}
         </span>
       ))}
-      <span className="text-encre-45">· Repère vert « hébergement / domaine compris » : avec les prestations (partie 1c)</span>
+      <span className="flex items-center gap-1.5">
+        <span className="size-2.5 rounded-full bg-heberge" aria-hidden="true" />
+        Hébergement ou domaine compris
+      </span>
     </p>
   );
+}
+
+/** Repère vert : hébergement ou nom de domaine compris dans une prestation active. */
+export function RepereHeberge({ compact = false }: { compact?: boolean }) {
+  if (compact)
+    return <span className="inline-block size-2.5 shrink-0 rounded-full bg-heberge" title="Hébergement ou domaine compris" aria-label="Hébergement ou domaine compris" />;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-heberge-fond px-2.5 py-0.5 text-xs font-semibold text-heberge">
+      <span className="size-1.5 rounded-full bg-heberge" aria-hidden="true" />
+      Hébergement / domaine
+    </span>
+  );
+}
+
+const STYLES_ETAT: Record<EtatPeriode["code"], string> = {
+  en_cours: "bg-fond text-encre-70",
+  a_preparer: "border border-signal/60 text-signal",
+  devis_envoye: "border border-encre/40 text-encre",
+  devis_signe: "bg-encre/80 text-white",
+  confirme: "bg-encre text-white",
+  resilie: "border border-dashed border-encre/30 text-encre-45",
+  expire: "bg-signal text-white",
+};
+
+/** Étape du renouvellement (avec « Expiré » calculé d'après la date). */
+export function BadgeEtat({ etat }: { etat: EtatPeriode }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLES_ETAT[etat.code]}`}>
+      {etat.code === "confirme" && <span aria-hidden="true" className="mr-1">✓</span>}
+      {etat.libelle}
+    </span>
+  );
+}
+
+export function Alarme({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex items-center gap-1 text-xs font-semibold text-signal">▲ {children}</span>;
 }
 
 export function BadgeArchive({ texte = "Archivé" }: { texte?: string }) {

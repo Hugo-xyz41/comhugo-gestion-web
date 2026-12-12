@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeArchive, BadgeTypeSite, COULEURS_SITE, LegendeSites, TitrePage, Vide } from "@/components/page";
+import { BadgeArchive, BadgeTypeSite, COULEURS_SITE, LegendeSites, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { TYPES_DEBUT, TYPES_SITE } from "@/lib/metier/libelles";
@@ -67,6 +67,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
                   <p className="flex flex-wrap items-center gap-2">
                     <span className={`font-semibold ${archive ? "text-encre-45" : ""}`}>{s.nom}</span>
                     <BadgeTypeSite type={s.type_site} />
+                    {s.heberge && <RepereHeberge />}
                     {s.archiveLe && <BadgeArchive />}
                     {!s.archiveLe && s.clientArchive && <BadgeArchive texte="Client archivé" />}
                   </p>

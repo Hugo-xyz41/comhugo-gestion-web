@@ -7,6 +7,9 @@ const LIENS = [
   { href: "/", libelle: "Accueil" },
   { href: "/clients", libelle: "Clients" },
   { href: "/sites", libelle: "Sites" },
+  { href: "/prestations", libelle: "Prestations" },
+  { href: "/calendrier", libelle: "Calendrier" },
+  { href: "/formules", libelle: "Formules" },
   { href: "/securite", libelle: "Sécurité" },
 ];
 
