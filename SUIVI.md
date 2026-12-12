@@ -88,7 +88,8 @@ Dernière mise à jour : 11 décembre 2026
 - [x] 5 prestations TEST en préproduction (dates calculées à partir du jour)
 - [x] Test et validation par Hugo (12/12/2026)
 - [x] Fiches TEST effacées de la préproduction (12/12/2026)
-- [ ] Avant `v0.2.0` : installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
+- [x] 12/12/2026 : nouveau `deployer.sh` installé en production avec l'accord de Hugo (ancien conservé : `bin/deployer.sh.ancien`) ; 1a + 1b + 1c fusionnées dans `main` (PR #2)
+- [ ] Publication `v0.2.0` par Hugo, puis création de son compte en production. Restait avant `v0.2.0` : installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
 
 ## Décisions techniques
 
