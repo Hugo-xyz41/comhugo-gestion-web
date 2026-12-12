@@ -13,6 +13,12 @@ Aucun logiciel n'est installé sur le Mac de Hugo (voir [07-installation-poste.m
 
 Les trois environnements ne partagent **aucune** base, aucun mot de passe, aucune clé.
 
+## Données de démonstration (préproduction uniquement)
+
+`~/comhugo-gestion/bin/donnees-test.sh` crée 4 clients « TEST · … » avec contacts et sites (domaines réservés `.example`, numéros réservés à la fiction 01 99 00 …) ; `--effacer` les supprime avec leur historique. Le script refuse de fonctionner si `APP_ENV` n'est pas `preproduction` : la production reste vide.
+
+Les tests sur base réelle utilisent une **troisième** base, `sc3lmay3747_test`, entièrement vidée à chaque série de tests.
+
 ## Variable `APP_ENV`
 
 Chaque environnement déclare son nom : `development`, `preproduction` ou `production`.

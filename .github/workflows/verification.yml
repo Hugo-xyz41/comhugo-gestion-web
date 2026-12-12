@@ -9,6 +9,17 @@ on:
 jobs:
   verifier:
     runs-on: ubuntu-latest
+    # Base MariaDB jetable pour les tests sur base réelle (le nom doit se terminer par _test).
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: gestion_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,6 +29,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+        env:
+          TEST_DATABASE_URL: mysql://root:test@127.0.0.1:3306/gestion_test
       - run: npm run build
         env:
           APP_ENV: development

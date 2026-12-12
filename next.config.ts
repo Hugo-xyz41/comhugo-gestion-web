@@ -14,7 +14,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Les lunes o2switch limitent le nombre de processus et de fils d'exécution :
   // la compilation doit se faire sur un seul processeur.
-  experimental: { cpus: 1, workerThreads: false },
+  // Devis signés en PDF (10 Mo au maximum, contrôlé ensuite côté serveur).
+  experimental: { cpus: 1, workerThreads: false, serverActions: { bodySizeLimit: "11mb" } },
   async headers() {
     return [{ source: "/:path*", headers: enTetesSecurite }];
   },

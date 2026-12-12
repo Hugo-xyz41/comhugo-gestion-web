@@ -1,0 +1,116 @@
+import { lignes, type Requetable } from "@/lib/db";
+
+/** Historique lisible d'une fiche client (client, ses contacts et ses sites), à partir du journal. */
+
+const LIBELLES: Record<string, string> = {
+  client_cree: "Client créé",
+  client_modifie: "Fiche client modifiée",
+  client_archive: "Client archivé",
+  client_restaure: "Client restauré",
+  contact_cree: "Contact ajouté",
+  contact_modifie: "Contact modifié",
+  contact_archive: "Contact archivé",
+  contact_restaure: "Contact restauré",
+  site_cree: "Site ajouté",
+  site_modifie: "Site modifié",
+  site_archive: "Site archivé",
+  site_restaure: "Site restauré",
+  prestation_creee: "Prestation ajoutée",
+  prestation_modifiee: "Prestation modifiée",
+  prestation_archivee: "Prestation archivée",
+  prestation_restauree: "Prestation restaurée",
+  prestation_renouvelee: "Renouvellement enregistré",
+  periode_modifiee: "Période modifiée",
+  etape_modifiee: "Étape du renouvellement modifiée",
+  devis_cree: "Devis enregistré",
+  devis_modifie: "Devis modifié",
+};
+
+const CHAMPS: Record<string, string> = {
+  nom: "nom",
+  statut: "statut",
+  notes: "notes",
+  prenom: "prénom",
+  fonction: "fonction",
+  email: "e-mail",
+  email_secondaire: "e-mail secondaire",
+  telephone: "téléphone",
+  adresse: "adresse",
+  code_postal: "code postal",
+  ville: "ville",
+  pays: "pays",
+  url: "adresse du site",
+  type_site: "type de site",
+  contact_principal: "contact principal",
+  date_debut: "date",
+  type_debut: "création ou reprise",
+  type: "type",
+  intitule: "intitulé",
+  formule: "formule",
+  description: "détail de l'offre",
+  debut_contrat: "début du contrat",
+  debut: "début",
+  echeance: "échéance",
+  limite_devis: "date limite de signature",
+  ht: "tarif HT",
+  tva: "TVA",
+  notes_periode: "notes de la période",
+  numero: "numéro",
+  envoye_le: "date d'envoi",
+  signe_le: "date de signature",
+  piece: "devis signé (PDF)",
+};
+
+export type EvenementHistorique = { id: number; quand: Date; texte: string };
+
+const ETAPES: Record<string, string> = {
+  en_cours: "contrat en cours",
+  a_preparer: "à préparer",
+  devis_envoye: "devis envoyé",
+  devis_signe: "devis signé",
+  confirme: "confirmé",
+  resilie: "résilié",
+};
+
+export async function historiqueClient(base: Requetable, clientId: string, limite = 30): Promise<EvenementHistorique[]> {
+  return lire(
+    base,
+    `(entity_type = 'client' AND entity_id = ?)
+      OR (entity_type IN ('contact', 'site', 'prestation', 'periode', 'devis') AND JSON_VALUE(details, '$.client_id') = ?)`,
+    [clientId, clientId],
+    limite,
+  );
+}
+
+/** Historique d'un contrat : la prestation, ses périodes et ses devis. */
+export async function historiquePrestation(base: Requetable, prestationId: string, limite = 50): Promise<EvenementHistorique[]> {
+  return lire(
+    base,
+    `(entity_type = 'prestation' AND entity_id = ?)
+      OR (entity_type IN ('periode', 'devis') AND JSON_VALUE(details, '$.service_id') = ?)`,
+    [prestationId, prestationId],
+    limite,
+  );
+}
+
+async function lire(base: Requetable, condition: string, valeurs: string[], limite: number): Promise<EvenementHistorique[]> {
+  const resultat = await lignes<{ id: number; created_at: Date; action: string; details: unknown }>(
+    base,
+    `SELECT id, created_at, action, details FROM activity_log WHERE ${condition}
+      ORDER BY id DESC LIMIT ${Math.min(Math.max(Math.trunc(limite), 1), 200)}`,
+    valeurs,
+  );
+  return resultat.map((l) => {
+    const details = (typeof l.details === "string" ? JSON.parse(l.details) : l.details) as {
+      libelle?: string;
+      champs?: string[];
+      avant?: string;
+      apres?: string;
+    } | null;
+    let texte = LIBELLES[l.action] ?? l.action;
+    if (details?.libelle && !l.action.startsWith("client_")) texte += ` : ${details.libelle}`;
+    if (details?.champs?.length) texte += ` (${details.champs.map((c) => CHAMPS[c] ?? c).join(", ")})`;
+    if (details?.avant && details.apres) texte += ` : ${ETAPES[details.avant] ?? details.avant} → ${ETAPES[details.apres] ?? details.apres}`;
+    return { id: Number(l.id), quand: l.created_at, texte };
+  });
+}

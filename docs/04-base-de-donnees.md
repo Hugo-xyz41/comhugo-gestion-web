@@ -2,7 +2,7 @@
 
 Proposition validée à l'étape 0. Les colonnes exactes seront fixées dans les migrations de chaque phase ; ce document sera mis à jour en même temps.
 
-Conventions : identifiants UUID, dates d'échéance en type `date` (sans heure), horodatages en UTC, montants en centimes (entiers), suppression « douce » (`archived_at`) pour les fiches métier.
+Conventions : identifiants UUID, dates d'échéance en type `date` (sans heure), horodatages en UTC (la base étant à l'heure de Paris, le code utilise `UTC_TIMESTAMP()` et jamais `NOW()` ni de valeur par défaut), montants en centimes (entiers), suppression « douce » (`archived_at`) pour les fiches métier.
 
 ## Relations principales
 
@@ -24,15 +24,20 @@ activity_log → journal des opérations sensibles
 
 | Phase | Table | Rôle |
 |---|---|---|
-| 1 | `users`, `sessions`, `two_factor` | Compte administrateur, sessions, double authentification |
-| 1 | `clients` | Entreprise, statut (actif, inactif, prospect, ancien client), notes |
-| 1 | `contacts` | Nom, prénom, e-mails principal/secondaire, téléphone, adresse |
-| 1 | `sites` | Nom, URL, date de création/reprise, notes, archivage |
-| 1 | `maintenance_plans` | Catalogue des 6 formules (vitrine/e-commerce × niveau 1-3), **contenu saisi par Hugo** |
-| 1 | `services` | Prestation : type (hébergement ; hébergement + domaine ; hébergement + domaine + maintenance ; maintenance ; autre), description, formule, statut |
-| 1 | `service_periods` | Période annuelle : début, **date d'échéance technique**, **date limite de signature du devis**, HT, taux TVA, TTC, étape (en cours, à préparer, devis envoyé, devis signé, confirmé, résilié, expiré) |
-| 1 | `quotes` | Devis : numéro, montant, envoyé le, signé le, pièce jointe |
-| 1 | `attachments` | Fichiers stockés hors du dossier public |
+| 1a | `users` | Compte administrateur : e-mail, empreinte du mot de passe, secret TOTP **chiffré**, dernier code utilisé |
+| 1a | `recovery_codes` | Codes de secours (empreintes HMAC, date d'utilisation) |
+| 1a | `sessions` | Sessions (empreinte du jeton, étape, expiration, dernière activité) |
+| 1a | `setup_tokens` | Liens à usage unique de création / réinitialisation du compte |
+| 1a | `login_attempts` | Tentatives de connexion (limitation, purge après 30 jours) |
+| 1a | `schema_migrations` | Migrations appliquées (créée par `bin/migrer.sh`) |
+| 1b | `clients` | Nom (et clé simplifiée `name_key` contre les doublons), statut (actif, prospect, inactif, ancien client), notes, archivage |
+| 1b | `contacts` | Prénom, nom, fonction, e-mails principal/secondaire, téléphone, adresse, code postal, ville, pays, notes, archivage |
+| 1b | `sites` | Nom, adresse (et clé `url_key` **unique** : un site = une fiche), contact principal, date (`DATE`) et type (création/reprise), notes, archivage |
+| 1c | `maintenance_plans` | Catalogue des 6 formules (vitrine/e-commerce × niveau 1-3) : noms fixés par la migration, **description, tarif annuel HT, prestations incluses et conditions saisis par Hugo** |
+| 1c | `services` | Prestation d'un site : type (hébergement ; hébergement + domaine ; hébergement + domaine + maintenance ; maintenance ; autre), intitulé, formule, détail de l'offre, début du contrat, statut (active, suspendue, résiliée), commentaires, archivage |
+| 1c | `service_periods` | Période annuelle : début, **échéance technique** (`ends_on`), **date limite de signature du devis** (`quote_deadline`, 30 jours avant par défaut), HT en centimes, TVA en points de base (2000 = 20 %), TTC, étape (en cours, à préparer, devis envoyé, devis signé, confirmé, résilié) ; « expiré » est **calculé** (échéance passée sans confirmation). Unicité (prestation, début) et contrôle anti-chevauchement |
+| 1c | `quotes` | Devis d'une période : numéro (unique), montant HT, envoyé le, signé le (saisie manuelle), PDF signé ; l'étape de la période suit sans jamais reculer |
+| 1c | `attachments` | PDF (10 Mo max., signature `%PDF-` vérifiée) stockés sous un nom aléatoire dans `shared/fichiers` (droits 600, compris dans les sauvegardes), empreinte SHA-256, servis par `/fichiers/[id]` après contrôle de session |
 | 2 | `reminder_rules` | Délais de rappel (60, 45, 30, 15, 7, 1 jours), modifiables |
 | 2 | `reminders` | Rappel calculé — **clé unique (période, date limite de signature, délai)** |
 | 2 | `job_runs` | Exécutions des tâches planifiées (verrou, anti double exécution) |
@@ -48,7 +53,7 @@ activity_log → journal des opérations sensibles
 | 6 | `seo_audits`, `seo_audit_pages`, `seo_issues` | Audits, notes, problèmes (critique / à améliorer / correct / **non vérifié**) |
 | 7 | `daily_reports` | Rapport quotidien (un par jour) et historique |
 | 7 | `import_jobs` | Imports CSV/XLSX, correspondance des colonnes, doublons détectés |
-| Toutes | `activity_log` | Qui, quoi, quand, sur quelle fiche |
+| Toutes (créée en 1a) | `activity_log` | Qui, quoi, quand, sur quelle fiche |
 
 ## Règles anti-doublon (rappel des exigences)
 

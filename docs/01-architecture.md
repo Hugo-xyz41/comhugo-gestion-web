@@ -33,8 +33,8 @@
 | Application | Next.js (App Router), sortie `standalone` | Interface + serveur dans un seul projet ; tourne sur le Node.js de cPanel |
 | Style | Tailwind CSS + composants maison | Charte Com'Hugo (#110020, #E5293A, #F0F0F0), pas de thème générique |
 | Base de données | MariaDB 11.4 (fournie par o2switch) | Relationnelle, standard, exportable ; PostgreSQL o2switch trop ancien (9.6) |
-| Accès aux données | Drizzle ORM + migrations SQL versionnées | Requêtes paramétrées (pas d'injection SQL), schéma lisible |
-| Authentification | Better Auth : e-mail + mot de passe, double authentification TOTP obligatoire, inscriptions fermées | Compte administrateur unique, sessions en base |
+| Accès aux données | mysql2 (requêtes paramétrées) + migrations SQL versionnées (`migrations/`, appliquées par `bin/migrer.sh`) | Pas d'injection SQL, SQL lisible, aucune dépendance superflue |
+| Authentification | Module interne s'appuyant sur la cryptographie intégrée à Node.js (scrypt, HMAC, AES-256-GCM) : e-mail + mot de passe, double authentification TOTP obligatoire, inscriptions fermées | Compte administrateur unique, sessions en base ; un seul paquet ajouté (`uqr`, QR code, sans dépendance) |
 | Validation | Zod, côté serveur systématiquement | Aucune donnée non vérifiée n'entre en base |
 | E-mails | Nodemailer via le SMTP de Com'Hugo | Utilise l'adresse professionnelle existante |
 | Dates | Stockage en `date` (sans heure) pour les échéances ; calculs en fuseau Europe/Paris | Évite les décalages d'un jour |

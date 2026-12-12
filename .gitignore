@@ -13,7 +13,7 @@ dist/
 next-env.d.ts
 
 # Données locales
-fichiers/
+/fichiers/
 sauvegardes/
 *.dump
 *.sql.gz

@@ -1,0 +1,46 @@
+/** Libellés partagés entre le serveur et les formulaires (aucune dépendance serveur ici). */
+
+export const STATUTS_CLIENT = {
+  actif: "Actif",
+  prospect: "Prospect",
+  inactif: "Inactif",
+  ancien: "Ancien client",
+} as const;
+export type StatutClient = keyof typeof STATUTS_CLIENT;
+
+export const TYPES_DEBUT = { creation: "Création", reprise: "Reprise" } as const;
+export type TypeDebut = keyof typeof TYPES_DEBUT;
+
+export const TYPES_SITE = { vitrine: "Vitrine", ecommerce: "E-commerce", autre: "Autre" } as const;
+export type TypeSite = keyof typeof TYPES_SITE;
+
+export const TYPES_PRESTATION = {
+  hebergement: "Hébergement",
+  hebergement_domaine: "Hébergement + nom de domaine",
+  hebergement_domaine_maintenance: "Hébergement + domaine + maintenance",
+  maintenance: "Maintenance",
+  autre: "Autre prestation",
+} as const;
+export type TypePrestation = keyof typeof TYPES_PRESTATION;
+
+/** Repère vert : la prestation comprend l'hébergement ou le nom de domaine. */
+export const inclutHebergement = (type: TypePrestation) => type.startsWith("hebergement");
+/** Une formule de maintenance peut être choisie. */
+export const inclutMaintenance = (type: TypePrestation) => type.endsWith("maintenance");
+
+export const STATUTS_PRESTATION = { actif: "Active", suspendu: "Suspendue", resilie: "Résiliée" } as const;
+export type StatutPrestation = keyof typeof STATUTS_PRESTATION;
+
+/** Étape du renouvellement d'une période (saisie par Hugo). « Expiré » est calculé, pas saisi. */
+export const ETAPES_PERIODE = {
+  en_cours: "Contrat en cours",
+  a_preparer: "Renouvellement à préparer",
+  devis_envoye: "Devis envoyé",
+  devis_signe: "Devis signé",
+  confirme: "Renouvellement confirmé",
+  resilie: "Résilié",
+} as const;
+export type EtapePeriode = keyof typeof ETAPES_PERIODE;
+
+/** Délai par défaut entre la date limite de signature du devis et l'échéance (choix de Hugo). */
+export const DELAI_DEVIS_JOURS = 30;

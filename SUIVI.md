@@ -7,7 +7,7 @@ Dernière mise à jour : 11 décembre 2026
 | Étape | Contenu | État |
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
-| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ⚪ À faire |
+| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 1a, 1b et 1c validées — publication `v0.2.0` à faire par Hugo |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
@@ -45,7 +45,50 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Mode maintenance (`maintenance.sh`) testé en préproduction ; aucune mise en ligne automatique pendant une maintenance
 - [x] Restauration (`restaurer.sh`) testée en préproduction le 11/12/2026 : base et pièces jointes revenues exactement à l'état sauvegardé (le premier essai a révélé qu'une table créée après la sauvegarde subsistait : corrigé, la base est désormais vidée avant restauration)
 - [x] Vérification de santé : certificat contrôlé, sauf pour l'adresse technique `*.universe.wf` de la préproduction
-- [ ] Validation des fondations par Hugo → fusion de `fonction/fondations` dans `main` → publication de `v0.1.0`
+- [x] Fondations validées par Hugo, fusionnées dans `main` et publiées en `v0.1.0` le 12/12/2026 : mise en ligne automatique sur https://gestor.wf à 00 h 17, santé « ok » (configuration, base), sauvegarde avant mise en ligne faite
+
+## Étape 1 — détail
+
+### 1a · Connexion et double authentification — ✅ validée par Hugo le 12/12/2026
+- [x] Tables `users`, `recovery_codes`, `sessions`, `setup_tokens`, `login_attempts`, `activity_log` (migration `001_authentification`)
+- [x] Migrations appliquées automatiquement par `deployer.sh` après la sauvegarde (testé en préproduction le 12/12/2026)
+- [x] Création du compte par lien à usage unique (`bin/creer-lien-admin.sh`), réinitialisation (`--reinitialiser`)
+- [x] Connexion e-mail + mot de passe puis code TOTP ou code de secours ; anti-rejeu ; limitation des tentatives
+- [x] Page Sécurité : changement de mot de passe, nouveaux codes de secours, fermeture des autres sessions
+- [x] 41 tests réussis le 12/12/2026, dont 12 sur une vraie base MariaDB (base de test séparée `sc3lmay3747_test`)
+- [x] Mise en ligne en préproduction (version `e933af3`) : pages, redirections et en-têtes vérifiés
+- [x] Test par Hugo le 12/12/2026 : création du compte par lien unique, QR code, connexion en deux étapes réussies (journal : `compte_cree`, `connexion` par code)
+- [x] Validation de 1a par Hugo (12/12/2026)
+- [x] Adresse IP enregistrée = celle du visiteur (et non celle du serveur o2switch) : la limite par IP est efficace (12/12/2026)
+- [ ] **Avant toute publication de `v0.2.0`** : installer le nouveau `deployer.sh` (avec migrations) sur la lune de production, avec l'accord de Hugo
+
+### 1b · Clients, contacts, sites — ✅ validée par Hugo le 12/12/2026, avec le complément « type de site » (branche `fonction/etape-1b-clients`)
+- [x] Tables `clients`, `contacts`, `sites` (migration `002_clients_contacts_sites`, appliquée en préproduction le 12/12/2026)
+- [x] Fiches : création, modification, archivage / restauration (rien n'est supprimé), historique par client
+- [x] Contrôles en français ; doublons refusés : nom de client (accents, majuscules, « & » ignorés), e-mail au sein d'un client, adresse de site (avec ou sans https / www)
+- [x] Listes Clients (recherche nom, contact, e-mail, site ; filtre statut ; archivés) et Sites ; chiffres sur l'accueil
+- [x] Dates de création/reprise en type `date`, affichées sans décalage de fuseau ; horodatages affichés à l'heure de Paris
+- [x] 58 tests réussis le 12/12/2026 (dont 9 sur base réelle pour les fiches)
+- [x] 4 fiches « TEST · … » créées en préproduction (`bin/donnees-test.sh`)
+- [x] Test et validation par Hugo (12/12/2026) : « tout le reste est ok »
+- [x] Complément demandé : type de site Vitrine (bleu léger) / E-commerce (violet léger) / Autre (gris), migration `003_type_site`, filtre, légende, répartition sur l'accueil (en préproduction le 12/12/2026)
+- [ ] Coup d'œil de Hugo sur le code couleur
+### 1c · Prestations, périodes, devis, formules, calendrier — ✅ validée par Hugo le 12/12/2026 (branche `fonction/etape-1c-prestations`)
+- [x] Migration `004_prestations` (formules, prestations, périodes, devis, pièces jointes), appliquée en préproduction le 12/12/2026
+- [x] 6 formules créées **vides** (noms du cahier des charges) ; page « Formules » pour que Hugo saisisse description, tarif, prestations incluses, conditions
+- [x] Prestations par site (plusieurs par site, chacune indépendante) ; doublon refusé (même type et même intitulé sur un site) ; formule limitée au type du site
+- [x] Périodes annuelles : échéance technique et date limite de signature **distinctes** ; par défaut échéance = un an, date limite = 30 jours avant (choix de Hugo) ; TVA 20 % modifiable ; TTC calculé
+- [x] Étapes : contrat en cours, à préparer, devis envoyé, devis signé, confirmé, résilié ; « Expiré » calculé ; alertes « date limite de signature dépassée » / « échéance dépassée »
+- [x] Renouvellement annuel : période suivante dupliquée et modifiable, précédente marquée confirmée, double création impossible
+- [x] Devis : signature saisie à la main, PDF signé stocké hors du dossier public, téléchargement réservé à la session
+- [x] **Calendrier** (onglet « Calendrier ») : vues mois, trimestre, année + liste chronologique avec montants TTC à renouveler ; placé sur la **date d'échéance**
+- [x] Code couleur : type de site (bleu / violet / gris) + **repère vert** hébergement ou domaine (calendrier, listes, fiches)
+- [x] Page « Prestations » (filtres type, état), compteurs sur l'accueil, historique par contrat
+- [x] 82 tests réussis le 12/12/2026 (dont dates Paris/UTC, heure d'été, 29 février, TVA, doublons, renouvellements, PDF)
+- [x] 5 prestations TEST en préproduction (dates calculées à partir du jour)
+- [x] Test et validation par Hugo (12/12/2026)
+- [x] Fiches TEST effacées de la préproduction (12/12/2026)
+- [ ] Avant `v0.2.0` : installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
 
 ## Décisions techniques
 
@@ -61,6 +104,16 @@ Dernière mise à jour : 11 décembre 2026
 | 11/12/2026 | Adresse de production : domaine dédié **gestor.wf** | Un sous-domaine de comhugo.xyz est impossible (domaine rattaché à un autre compte o2switch) |
 | 11/12/2026 | **Aucune installation sur le Mac de Hugo** : compilation et tests sur GitHub Actions, essais en préproduction ; seuls `git` et `ssh` (fournis par macOS) sont utilisés | Demande de Hugo (sécurité) |
 | 11/12/2026 | Base de données **MariaDB 11.4** (et non PostgreSQL) | Le PostgreSQL proposé par o2switch est en version 9.6, plus maintenue depuis 2021 ; MariaDB 11.4 est une version maintenue à long terme |
+| 12/12/2026 | Étape 1 livrée en 3 parties testables en préproduction : **1a** connexion + double authentification, **1b** clients/contacts/sites, **1c** prestations/périodes/devis/formules | Validation progressive par Hugo |
+| 12/12/2026 | Premier compte administrateur créé par un **lien à usage unique (30 min)** généré sur le serveur ; Hugo choisit lui-même son mot de passe | Claude ne voit jamais le mot de passe (choix de Hugo) |
+| 12/12/2026 | **TVA 20 %** par défaut, taux modifiable par période ; montants en centimes | Hugo est assujetti à la TVA |
+| 12/12/2026 | Données de test marquées « TEST » autorisées **en préproduction uniquement**, effacées après les essais ; production vide | Choix de Hugo |
+| 12/12/2026 | Contenu des 6 formules de maintenance **saisi par Hugo** dans l'application | Aucune donnée inventée |
+| 12/12/2026 | Date limite de signature proposée **30 jours avant l'échéance** (modifiable à chaque période) | Choix de Hugo |
+| 12/12/2026 | Pièces jointes : PDF uniquement, 10 Mo maximum | Devis signés et contrats ; limite le risque de fichiers malveillants |
+| 12/12/2026 | Calendrier des renouvellements avancé de l'étape 2 à la partie **1c** ; placé sur la **date d'échéance** | Demande de Hugo (visibilité des mois à venir) ; il n'affiche que de vraies prestations, donc après leur création |
+| 12/12/2026 | Type de site : Vitrine, E-commerce, Autre ; les sites saisis avant restent « à préciser » | Choix de Hugo ; aucune donnée inventée |
+| 12/12/2026 | Authentification écrite avec la cryptographie intégrée à Node.js plutôt qu'avec Better Auth ; mysql2 + SQL versionné plutôt que Drizzle | Moins de dépendances externes (sécurité), parcours sur mesure (lien unique, compte unique), entièrement testé sur base réelle |
 
 ## Problèmes connus / points à vérifier
 
