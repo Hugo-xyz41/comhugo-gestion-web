@@ -2,7 +2,7 @@
 
 Proposition validée à l'étape 0. Les colonnes exactes seront fixées dans les migrations de chaque phase ; ce document sera mis à jour en même temps.
 
-Conventions : identifiants UUID, dates d'échéance en type `date` (sans heure), horodatages en UTC, montants en centimes (entiers), suppression « douce » (`archived_at`) pour les fiches métier.
+Conventions : identifiants UUID, dates d'échéance en type `date` (sans heure), horodatages en UTC (la base étant à l'heure de Paris, le code utilise `UTC_TIMESTAMP()` et jamais `NOW()` ni de valeur par défaut), montants en centimes (entiers), suppression « douce » (`archived_at`) pour les fiches métier.
 
 ## Relations principales
 
@@ -24,7 +24,12 @@ activity_log → journal des opérations sensibles
 
 | Phase | Table | Rôle |
 |---|---|---|
-| 1 | `users`, `sessions`, `two_factor` | Compte administrateur, sessions, double authentification |
+| 1a | `users` | Compte administrateur : e-mail, empreinte du mot de passe, secret TOTP **chiffré**, dernier code utilisé |
+| 1a | `recovery_codes` | Codes de secours (empreintes HMAC, date d'utilisation) |
+| 1a | `sessions` | Sessions (empreinte du jeton, étape, expiration, dernière activité) |
+| 1a | `setup_tokens` | Liens à usage unique de création / réinitialisation du compte |
+| 1a | `login_attempts` | Tentatives de connexion (limitation, purge après 30 jours) |
+| 1a | `schema_migrations` | Migrations appliquées (créée par `bin/migrer.sh`) |
 | 1 | `clients` | Entreprise, statut (actif, inactif, prospect, ancien client), notes |
 | 1 | `contacts` | Nom, prénom, e-mails principal/secondaire, téléphone, adresse |
 | 1 | `sites` | Nom, URL, date de création/reprise, notes, archivage |
@@ -48,7 +53,7 @@ activity_log → journal des opérations sensibles
 | 6 | `seo_audits`, `seo_audit_pages`, `seo_issues` | Audits, notes, problèmes (critique / à améliorer / correct / **non vérifié**) |
 | 7 | `daily_reports` | Rapport quotidien (un par jour) et historique |
 | 7 | `import_jobs` | Imports CSV/XLSX, correspondance des colonnes, doublons détectés |
-| Toutes | `activity_log` | Qui, quoi, quand, sur quelle fiche |
+| Toutes (créée en 1a) | `activity_log` | Qui, quoi, quand, sur quelle fiche |
 
 ## Règles anti-doublon (rappel des exigences)
 

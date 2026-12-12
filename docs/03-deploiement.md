@@ -26,10 +26,15 @@ Fichier : [`scripts/serveur/deployer.sh`](../scripts/serveur/deployer.sh), insta
 
 1. Récupère la branche ou l'étiquette demandée depuis GitHub.
 2. Installe les dépendances, vérifie les types, lance les tests, compile (un seul processeur, à cause des limites des lunes).
-3. Assemble une version autonome dans `releases/<date>-<code>`.
-4. Bascule le lien `courante` vers cette version et redémarre l'application (Passenger).
-5. Interroge `/api/sante` et vérifie que **la nouvelle version** répond : sinon, **retour automatique** à la version précédente.
-6. Conserve les 5 dernières versions.
+   En préproduction, les tests sur base réelle utilisent une base **séparée** (`sc3lmay3747_test`, variable `TEST_DATABASE_URL`) ; ils refusent toute base dont le nom ne se termine pas par `_test`. La production n'a pas cette variable.
+3. Assemble une version autonome dans `releases/<date>-<code>` (avec le dossier `migrations/`).
+4. Installe dans `bin/` les outils serveur de cette version (`migrer.sh`, `creer-lien-admin.sh`…), sauf `deployer.sh` lui-même, mis à jour à la main.
+5. **Sauvegarde la base**, puis applique les migrations SQL nouvelles (`bin/migrer.sh`, table `schema_migrations`). En cas d'échec, la version active ne change pas.
+6. Bascule le lien `courante` vers cette version et redémarre l'application (Passenger).
+7. Interroge `/api/sante` et vérifie que **la nouvelle version** répond : sinon, **retour automatique** à la version précédente.
+8. Conserve les 5 dernières versions.
+
+Règle des migrations : elles ne font qu'**ajouter** (tables, colonnes) pour que la version précédente reste utilisable en cas de retour arrière. Une suppression de colonne se fait en deux temps, sur deux versions.
 
 Organisation sur chaque lune :
 

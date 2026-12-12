@@ -7,7 +7,7 @@ Dernière mise à jour : 11 décembre 2026
 | Étape | Contenu | État |
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
-| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ⚪ À faire |
+| 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | 🟡 En cours — 1a en préproduction, à tester par Hugo |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
@@ -47,6 +47,22 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Vérification de santé : certificat contrôlé, sauf pour l'adresse technique `*.universe.wf` de la préproduction
 - [x] Fondations validées par Hugo, fusionnées dans `main` et publiées en `v0.1.0` le 12/12/2026 : mise en ligne automatique sur https://gestor.wf à 00 h 17, santé « ok » (configuration, base), sauvegarde avant mise en ligne faite
 
+## Étape 1 — détail
+
+### 1a · Connexion et double authentification — 🟡 en préproduction, test de Hugo attendu
+- [x] Tables `users`, `recovery_codes`, `sessions`, `setup_tokens`, `login_attempts`, `activity_log` (migration `001_authentification`)
+- [x] Migrations appliquées automatiquement par `deployer.sh` après la sauvegarde (testé en préproduction le 12/12/2026)
+- [x] Création du compte par lien à usage unique (`bin/creer-lien-admin.sh`), réinitialisation (`--reinitialiser`)
+- [x] Connexion e-mail + mot de passe puis code TOTP ou code de secours ; anti-rejeu ; limitation des tentatives
+- [x] Page Sécurité : changement de mot de passe, nouveaux codes de secours, fermeture des autres sessions
+- [x] 41 tests réussis le 12/12/2026, dont 12 sur une vraie base MariaDB (base de test séparée `sc3lmay3747_test`)
+- [x] Mise en ligne en préproduction (version `e933af3`) : pages, redirections et en-têtes vérifiés
+- [ ] Test par Hugo dans son navigateur : création du compte, connexion, page Sécurité
+- [ ] Contrôle de l'adresse IP enregistrée (vérifier que la limite par IP vise bien le visiteur)
+
+### 1b · Clients, contacts, sites — ⚪ après validation de 1a
+### 1c · Prestations, périodes, devis, formules — ⚪ après validation de 1b
+
 ## Décisions techniques
 
 | Date | Décision | Raison |
@@ -66,6 +82,7 @@ Dernière mise à jour : 11 décembre 2026
 | 12/12/2026 | **TVA 20 %** par défaut, taux modifiable par période ; montants en centimes | Hugo est assujetti à la TVA |
 | 12/12/2026 | Données de test marquées « TEST » autorisées **en préproduction uniquement**, effacées après les essais ; production vide | Choix de Hugo |
 | 12/12/2026 | Contenu des 6 formules de maintenance **saisi par Hugo** dans l'application | Aucune donnée inventée |
+| 12/12/2026 | Authentification écrite avec la cryptographie intégrée à Node.js plutôt qu'avec Better Auth ; mysql2 + SQL versionné plutôt que Drizzle | Moins de dépendances externes (sécurité), parcours sur mesure (lien unique, compte unique), entièrement testé sur base réelle |
 
 ## Problèmes connus / points à vérifier
 
