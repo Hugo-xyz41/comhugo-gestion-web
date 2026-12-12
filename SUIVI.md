@@ -45,7 +45,7 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Mode maintenance (`maintenance.sh`) testé en préproduction ; aucune mise en ligne automatique pendant une maintenance
 - [x] Restauration (`restaurer.sh`) testée en préproduction le 11/12/2026 : base et pièces jointes revenues exactement à l'état sauvegardé (le premier essai a révélé qu'une table créée après la sauvegarde subsistait : corrigé, la base est désormais vidée avant restauration)
 - [x] Vérification de santé : certificat contrôlé, sauf pour l'adresse technique `*.universe.wf` de la préproduction
-- [ ] Validation des fondations par Hugo → fusion de `fonction/fondations` dans `main` → publication de `v0.1.0`
+- [x] Fondations validées par Hugo, fusionnées dans `main` et publiées en `v0.1.0` le 12/12/2026 : mise en ligne automatique sur https://gestor.wf à 00 h 17, santé « ok » (configuration, base), sauvegarde avant mise en ligne faite
 
 ## Décisions techniques
 
