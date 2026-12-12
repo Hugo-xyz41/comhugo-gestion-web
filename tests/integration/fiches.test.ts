@@ -37,6 +37,7 @@ const contact = (c: Partial<Record<string, string>>) => ({
 const site = (s: Partial<Record<string, string>>) => ({
   nom: "",
   url: "",
+  type_site: "vitrine",
   contact_principal: "",
   date_debut: "",
   type_debut: "",
@@ -118,12 +119,14 @@ describe.skipIf(!URL_TEST)("fiches clients, contacts et sites sur base réelle",
   it("contrôle les sites, leurs adresses et leurs dates", async () => {
     const invalide = await creerSite(pool, martin, site({ nom: "Vitrine", url: "pas une adresse" }), auteur);
     expect(invalide).toMatchObject({ ok: false, champs: { url: expect.stringContaining("Adresse invalide") } });
+    const sansType = await creerSite(pool, martin, site({ nom: "Vitrine", url: "exemple.fr", type_site: "" }), auteur);
+    expect(sansType).toMatchObject({ ok: false, champs: { type_site: "Choisissez le type de site." } });
     const script = await creerSite(pool, martin, site({ nom: "Vitrine", url: "javascript:alert(1)" }), auteur);
     expect(script.ok).toBe(false);
     const fevrier = await creerSite(pool, martin, site({ nom: "Vitrine", url: "exemple.fr", date_debut: "2024-02-30", type_debut: "creation" }), auteur);
     expect(fevrier).toMatchObject({ ok: false, champs: { date_debut: "Date invalide." } });
-    const sansType = await creerSite(pool, martin, site({ nom: "Vitrine", url: "exemple.fr", date_debut: "2024-03-01" }), auteur);
-    expect(sansType).toMatchObject({ ok: false, champs: { type_debut: expect.any(String) } });
+    const sansDebut = await creerSite(pool, martin, site({ nom: "Vitrine", url: "exemple.fr", date_debut: "2024-03-01" }), auteur);
+    expect(sansDebut).toMatchObject({ ok: false, champs: { type_debut: expect.any(String) } });
 
     const [autreContact] = await lignes<{ id: string }>(pool, "SELECT id FROM contacts WHERE client_id = ?", [durand]);
     const mauvaisContact = await creerSite(pool, martin, site({ nom: "Vitrine", url: "exemple.fr", contact_principal: autreContact.id }), auteur);
@@ -133,7 +136,7 @@ describe.skipIf(!URL_TEST)("fiches clients, contacts et sites sur base réelle",
       await creerSite(pool, martin, site({ nom: "Vitrine", url: "WWW.Boulangerie-Martin.example/", contact_principal: claire, date_debut: "2024-03-01", type_debut: "creation" }), auteur),
     );
     const lu = await lireSite(pool, vitrine);
-    expect(lu).toMatchObject({ url: "https://www.boulangerie-martin.example", date_debut: "2024-03-01", type_debut: "creation", contactNom: "Claire Martin", clientNom: "Boulangerie Martin" });
+    expect(lu).toMatchObject({ type_site: "vitrine", url: "https://www.boulangerie-martin.example", date_debut: "2024-03-01", type_debut: "creation", contactNom: "Claire Martin", clientNom: "Boulangerie Martin" });
     // La date revient exactement telle quelle (type DATE, sans fuseau).
     const [brut] = await lignes<{ d: string }>(pool, "SELECT DATE_FORMAT(started_on, '%Y-%m-%d') AS d FROM sites WHERE id = ?", [vitrine]);
     expect(brut.d).toBe("2024-03-01");
@@ -185,9 +188,11 @@ describe.skipIf(!URL_TEST)("fiches clients, contacts et sites sur base réelle",
     expect((await listerClients(pool, { statut: "prospect" })).length).toBe(0);
     expect((await listerClients(pool, { statut: "ancien" })).map((c) => c.nom)).toEqual(["Atelier Lefèvre"]);
     expect((await listerSites(pool, { recherche: "martin" })).map((s) => s.nom)).toEqual(["Site vitrine"]);
+    expect((await listerSites(pool, { type: "vitrine" })).map((s) => s.nom)).toEqual(["Site vitrine"]);
+    expect(await listerSites(pool, { type: "ecommerce" })).toEqual([]);
   });
 
   it("compte les fiches de l'accueil", async () => {
-    expect(await compterFiches(pool)).toEqual({ actifs: 3, prospects: 0, clients: 5, sites: 1 });
+    expect(await compterFiches(pool)).toEqual({ actifs: 3, prospects: 0, clients: 5, sites: 1, vitrines: 1, ecommerce: 0, autres: 0 });
   });
 });

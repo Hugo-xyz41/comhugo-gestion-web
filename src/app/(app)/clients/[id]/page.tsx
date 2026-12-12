@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BoutonArchivage } from "@/components/fiches/commun";
-import { BadgeArchive, BadgeStatut, Carte, Info, LienBouton, TitrePage, Vide } from "@/components/page";
+import { BadgeArchive, BadgeStatut, BadgeTypeSite, Carte, COULEURS_SITE, Info, LienBouton, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { lireClient } from "@/lib/metier/clients";
@@ -106,12 +106,13 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
         {sites.length === 0 ? (
           <Vide>Aucun site.</Vide>
         ) : (
-          <ul className="divide-y divide-filet">
+          <ul className="space-y-3">
             {sites.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
+              <li key={s.id} className={`flex flex-wrap items-start justify-between gap-4 rounded-xl border border-filet border-l-4 p-4 ${COULEURS_SITE[s.type_site ?? "inconnu"].barre} ${s.archiveLe ? "opacity-60" : COULEURS_SITE[s.type_site ?? "inconnu"].fond}`}>
                 <div className="min-w-0 space-y-1">
                   <p className="flex flex-wrap items-center gap-2">
                     <span className={`font-semibold ${s.archiveLe ? "text-encre-45" : ""}`}>{s.nom}</span>
+                    <BadgeTypeSite type={s.type_site} />
                     {s.archiveLe && <BadgeArchive />}
                   </p>
                   <a href={s.url} target="_blank" rel="noopener noreferrer" className="block break-all text-sm text-encre-70 underline decoration-filet underline-offset-4 hover:decoration-signal">

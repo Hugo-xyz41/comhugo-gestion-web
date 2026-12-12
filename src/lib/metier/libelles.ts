@@ -10,3 +10,6 @@ export type StatutClient = keyof typeof STATUTS_CLIENT;
 
 export const TYPES_DEBUT = { creation: "Création", reprise: "Reprise" } as const;
 export type TypeDebut = keyof typeof TYPES_DEBUT;
+
+export const TYPES_SITE = { vitrine: "Vitrine", ecommerce: "E-commerce", autre: "Autre" } as const;
+export type TypeSite = keyof typeof TYPES_SITE;

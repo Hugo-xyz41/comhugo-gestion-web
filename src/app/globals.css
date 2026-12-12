@@ -9,6 +9,14 @@
   --color-encre-70: rgb(17 0 32 / 0.7);
   --color-encre-45: rgb(17 0 32 / 0.45);
   --color-filet: rgb(17 0 32 / 0.1);
+
+  /* Code couleur des sites (demande de Hugo) */
+  --color-vitrine: #2271b1;        /* bleu, à la manière de WordPress */
+  --color-vitrine-fond: #eaf2fa;
+  --color-ecommerce: #7f54b3;      /* violet, à la manière de WooCommerce */
+  --color-ecommerce-fond: #f4effa;
+  --color-heberge: #008a20;        /* vert : hébergement ou nom de domaine compris (partie 1c) */
+  --color-heberge-fond: #e7f6ea;
   --font-sans: var(--police-texte), ui-sans-serif, system-ui, sans-serif;
 }
 

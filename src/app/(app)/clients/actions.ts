@@ -26,7 +26,7 @@ const CHAMPS_CONTACT = [
   "pays",
   "notes",
 ];
-const CHAMPS_SITE = ["nom", "url", "contact_principal", "date_debut", "type_debut", "notes"];
+const CHAMPS_SITE = ["nom", "url", "type_site", "contact_principal", "date_debut", "type_debut", "notes"];
 
 async function auteur(): Promise<Auteur> {
   const session = await exigerSession();

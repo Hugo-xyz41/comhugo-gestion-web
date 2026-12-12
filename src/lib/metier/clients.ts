@@ -221,19 +221,28 @@ export async function listerClients(base: Requetable, filtres: FiltresClients = 
 }
 
 /** Chiffres de l'accueil (fiches non archivées). */
-export async function compterFiches(base: Requetable): Promise<{ actifs: number; prospects: number; clients: number; sites: number }> {
-  const [ligne] = await lignes<{ actifs: number; prospects: number; clients: number; sites: number }>(
+export type Comptes = {
+  actifs: number;
+  prospects: number;
+  clients: number;
+  sites: number;
+  vitrines: number;
+  ecommerce: number;
+  autres: number;
+};
+
+export async function compterFiches(base: Requetable): Promise<Comptes> {
+  const [ligne] = await lignes<Record<keyof Comptes, number>>(
     base,
     `SELECT (SELECT COUNT(*) FROM clients WHERE archived_at IS NULL AND status = 'actif') AS actifs,
             (SELECT COUNT(*) FROM clients WHERE archived_at IS NULL AND status = 'prospect') AS prospects,
             (SELECT COUNT(*) FROM clients WHERE archived_at IS NULL) AS clients,
-            (SELECT COUNT(*) FROM sites s JOIN clients c ON c.id = s.client_id
-              WHERE s.archived_at IS NULL AND c.archived_at IS NULL) AS sites`,
+            COUNT(*) AS sites,
+            SUM(s.site_type = 'vitrine') AS vitrines,
+            SUM(s.site_type = 'ecommerce') AS ecommerce,
+            SUM(s.site_type = 'autre') AS autres
+       FROM sites s JOIN clients c ON c.id = s.client_id
+      WHERE s.archived_at IS NULL AND c.archived_at IS NULL`,
   );
-  return {
-    actifs: Number(ligne.actifs),
-    prospects: Number(ligne.prospects),
-    clients: Number(ligne.clients),
-    sites: Number(ligne.sites),
-  };
+  return Object.fromEntries(Object.entries(ligne).map(([cle, valeur]) => [cle, Number(valeur ?? 0)])) as Comptes;
 }

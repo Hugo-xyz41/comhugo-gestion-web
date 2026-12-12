@@ -5,12 +5,34 @@ import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { compterFiches } from "@/lib/metier/clients";
 
-function Chiffre({ valeur, libelle, href }: { valeur: number; libelle: string; href: string }) {
+function Chiffre({ valeur, libelle, href, children }: { valeur: number; libelle: string; href: string; children?: React.ReactNode }) {
   return (
     <Link href={href} className="rounded-2xl border border-filet bg-surface p-5 transition hover:border-encre/30">
       <p className="text-3xl font-semibold tracking-tight">{valeur}</p>
       <p className="mt-1 text-sm text-encre-70">{libelle}</p>
+      {children}
     </Link>
+  );
+}
+
+/** Barre de répartition des sites par type (aux couleurs du code site). */
+function Repartition({ vitrines, ecommerce, autres }: { vitrines: number; ecommerce: number; autres: number }) {
+  const total = vitrines + ecommerce + autres;
+  if (total === 0) return null;
+  const parts = [
+    { n: vitrines, classe: "bg-vitrine", libelle: "vitrine" },
+    { n: ecommerce, classe: "bg-ecommerce", libelle: "e-commerce" },
+    { n: autres, classe: "bg-encre/25", libelle: "autre" },
+  ].filter((p) => p.n > 0);
+  return (
+    <div className="mt-3 space-y-1.5">
+      <div className="flex h-2 overflow-hidden rounded-full bg-fond" aria-hidden="true">
+        {parts.map((p) => (
+          <span key={p.libelle} className={p.classe} style={{ width: `${(p.n / total) * 100}%` }} />
+        ))}
+      </div>
+      <p className="text-[13px] text-encre-45">{parts.map((p) => `${p.n} ${p.libelle}`).join(" · ")}</p>
+    </div>
   );
 }
 
@@ -34,7 +56,9 @@ export default async function Accueil() {
       <section className="grid gap-4 sm:grid-cols-3">
         <Chiffre valeur={fiches.actifs} libelle={`client${pluriel(fiches.actifs)} actif${pluriel(fiches.actifs)}`} href="/clients?statut=actif" />
         <Chiffre valeur={fiches.prospects} libelle={`prospect${pluriel(fiches.prospects)}`} href="/clients?statut=prospect" />
-        <Chiffre valeur={fiches.sites} libelle={`site${pluriel(fiches.sites)} suivi${pluriel(fiches.sites)}`} href="/sites" />
+        <Chiffre valeur={fiches.sites} libelle={`site${pluriel(fiches.sites)} suivi${pluriel(fiches.sites)}`} href="/sites">
+          <Repartition vitrines={fiches.vitrines} ecommerce={fiches.ecommerce} autres={fiches.autres} />
+        </Chiffre>
       </section>
 
       <section className="max-w-2xl rounded-2xl border border-filet bg-surface p-6 sm:p-7">

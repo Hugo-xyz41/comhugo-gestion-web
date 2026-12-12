@@ -33,7 +33,7 @@ fi
 sql <<'SQL'
 SET @c1 = UUID(), @c2 = UUID(), @c3 = UUID(), @c4 = UUID();
 SET @k1 = UUID(), @k2 = UUID(), @k3 = UUID(), @k4 = UUID(), @k5 = UUID();
-SET @s1 = UUID(), @s2 = UUID(), @s3 = UUID();
+SET @s1 = UUID(), @s2 = UUID(), @s3 = UUID(), @s4 = UUID();
 SET @t = UTC_TIMESTAMP(3);
 
 INSERT INTO clients (id, name, name_key, status, notes, archived_at, created_at, updated_at) VALUES
@@ -57,13 +57,15 @@ INSERT INTO contacts (id, client_id, first_name, last_name, job_title, email, em
   (@k5, @c4, 'Nadia', 'Benali', 'Présidente', 'presidence@les-jardins.example', NULL, NULL,
    NULL, NULL, NULL, NULL, NULL, NULL, @t, @t);
 
-INSERT INTO sites (id, client_id, name, url, url_key, main_contact_id, started_on, start_kind, notes, archived_at, created_at, updated_at) VALUES
-  (@s1, @c1, 'Site vitrine', 'https://www.boulangerie-martin.example', 'boulangerie-martin.example', @k1, '2023-04-03', 'creation',
+INSERT INTO sites (id, client_id, name, url, url_key, site_type, main_contact_id, started_on, start_kind, notes, archived_at, created_at, updated_at) VALUES
+  (@s1, @c1, 'Site vitrine', 'https://www.boulangerie-martin.example', 'boulangerie-martin.example', 'vitrine', @k1, '2023-04-03', 'creation',
    'WordPress, thème sur mesure.', NULL, @t, @t),
-  (@s2, @c3, 'Boutique en ligne', 'https://boutique.atelier-lefevre.example', 'boutique.atelier-lefevre.example', @k4, '2021-09-15', 'reprise',
+  (@s2, @c3, 'Boutique en ligne', 'https://boutique.atelier-lefevre.example', 'boutique.atelier-lefevre.example', 'ecommerce', @k4, '2021-09-15', 'reprise',
    NULL, NULL, @t, @t),
-  (@s3, @c3, 'Ancien site', 'https://atelier-lefevre.example', 'atelier-lefevre.example', NULL, NULL, NULL,
-   'Remplacé par la boutique.', @t, @t, @t);
+  (@s3, @c3, 'Ancien site', 'https://atelier-lefevre.example', 'atelier-lefevre.example', 'vitrine', NULL, NULL, NULL,
+   'Remplacé par la boutique.', @t, @t, @t),
+  (@s4, @c1, 'Page de commande des bûches', 'https://commandes.boulangerie-martin.example', 'commandes.boulangerie-martin.example',
+   'autre', @k2, '2025-11-20', 'creation', 'Page unique, ouverte en décembre.', NULL, @t, @t);
 
 INSERT INTO activity_log (action, entity_type, entity_id, details, created_at) VALUES
   ('client_cree', 'client', @c1, JSON_OBJECT('libelle', 'TEST · Boulangerie Martin', 'source', 'donnees-test'), @t),

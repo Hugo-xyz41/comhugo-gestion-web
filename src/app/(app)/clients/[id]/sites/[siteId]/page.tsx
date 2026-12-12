@@ -28,6 +28,7 @@ export default async function PageModifierSite({ params }: { params: Promise<{ i
           initial={{
             nom: site.nom,
             url: site.url,
+            type_site: site.type_site ?? "",
             contact_principal: site.contact_principal ?? "",
             date_debut: site.date_debut ?? "",
             type_debut: site.type_debut ?? "",

@@ -18,9 +18,10 @@ import {
   type ResultatMetier,
 } from "./validation";
 
-import type { TypeDebut } from "./libelles";
+import { TYPES_SITE, type TypeDebut, type TypeSite } from "./libelles";
 
-export { TYPES_DEBUT, type TypeDebut } from "./libelles";
+export { TYPES_DEBUT, TYPES_SITE, type TypeDebut, type TypeSite } from "./libelles";
+const LISTE_TYPES_SITE = Object.keys(TYPES_SITE) as [TypeSite, ...TypeSite[]];
 
 const schemaSite = z.object({
   nom: texteObligatoire(200, "Indiquez le nom du site."),
@@ -37,6 +38,7 @@ const schemaSite = z.object({
       }
       return url;
     }),
+  type_site: z.enum(LISTE_TYPES_SITE, { message: "Choisissez le type de site." }),
   contact_principal: z
     .string()
     .trim()
@@ -54,7 +56,9 @@ const schemaSite = z.object({
 
 export type ValeursSite = z.output<typeof schemaSite>;
 
-export type Site = ValeursSite & {
+export type Site = Omit<ValeursSite, "type_site"> & {
+  /** null : site saisi avant l'ajout du type, à préciser. */
+  type_site: TypeSite | null;
   id: string;
   clientId: string;
   clientNom: string;
@@ -73,6 +77,7 @@ type LigneSite = {
   client_archived: number;
   name: string;
   url: string;
+  site_type: TypeSite | null;
   main_contact_id: string | null;
   contact_first_name: string | null;
   contact_last_name: string | null;
@@ -100,6 +105,7 @@ const versSite = (l: LigneSite): Site => ({
   clientArchive: Boolean(l.client_archived),
   nom: l.name,
   url: l.url,
+  type_site: l.site_type,
   contact_principal: l.main_contact_id,
   contactNom: l.contact_last_name ? nomComplet({ prenom: l.contact_first_name, nom: l.contact_last_name }) : null,
   contactArchive: Boolean(l.contact_archived),
@@ -127,17 +133,21 @@ export async function listerSitesClient(base: Requetable, clientId: string): Pro
 }
 
 /** Tous les sites ; ceux des clients archivés sont masqués sauf si `archives` est demandé. */
-export async function listerSites(base: Requetable, filtres: { recherche?: string; archives?: boolean } = {}): Promise<Site[]> {
+export async function listerSites(
+  base: Requetable,
+  filtres: { recherche?: string; archives?: boolean; type?: TypeSite | null } = {},
+): Promise<Site[]> {
   const recherche = (filtres.recherche ?? "").trim().slice(0, 100);
   const motif = motifRecherche(recherche);
   const resultat = await lignes<LigneSite>(
     base,
     `${SELECTION}
       WHERE (? = 1 OR (s.archived_at IS NULL AND c.archived_at IS NULL))
+        AND (? = '' OR s.site_type = ?)
         AND (? = '' OR s.name LIKE ? OR s.url LIKE ? OR c.name LIKE ?)
       ORDER BY (s.archived_at IS NOT NULL OR c.archived_at IS NOT NULL), s.name
       LIMIT 500`,
-    [filtres.archives ? 1 : 0, recherche, motif, motif, motif],
+    [filtres.archives ? 1 : 0, filtres.type ?? "", filtres.type ?? "", recherche, motif, motif, motif],
   );
   return resultat.map(versSite);
 }
@@ -165,7 +175,20 @@ async function controler(base: Requetable, clientId: string, v: ValeursSite, sau
   return champs;
 }
 
-const colonnes = (v: ValeursSite) => [v.nom, v.url, cleUrl(v.url), v.contact_principal, v.date_debut, v.type_debut, v.notes];
+const colonnes = (v: ValeursSite) => [
+  v.nom,
+  v.url,
+  cleUrl(v.url),
+  v.type_site,
+  v.contact_principal,
+  v.date_debut,
+  v.type_debut,
+  v.notes,
+];
+
+export function estTypeSite(valeur: unknown): valeur is TypeSite {
+  return typeof valeur === "string" && valeur in TYPES_SITE;
+}
 
 export async function creerSite(
   base: Requetable,
@@ -184,8 +207,9 @@ export async function creerSite(
   const id = randomUUID();
   await executer(
     base,
-    `INSERT INTO sites (id, client_id, name, url, url_key, main_contact_id, started_on, start_kind, notes, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+    `INSERT INTO sites (id, client_id, name, url, url_key, site_type, main_contact_id, started_on, start_kind, notes,
+                        created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
     [id, clientId, ...colonnes(v)],
   );
   await executer(base, "UPDATE clients SET updated_at = UTC_TIMESTAMP(3) WHERE id = ?", [clientId]);
@@ -226,7 +250,7 @@ export async function modifierSite(
   if (modifies.length === 0) return { ok: true };
   await executer(
     base,
-    `UPDATE sites SET name = ?, url = ?, url_key = ?, main_contact_id = ?, started_on = ?, start_kind = ?, notes = ?,
+    `UPDATE sites SET name = ?, url = ?, url_key = ?, site_type = ?, main_contact_id = ?, started_on = ?, start_kind = ?, notes = ?,
             updated_at = UTC_TIMESTAMP(3)
       WHERE id = ?`,
     [...colonnes(v), id],

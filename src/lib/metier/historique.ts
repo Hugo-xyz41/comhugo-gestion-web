@@ -31,6 +31,7 @@ const CHAMPS: Record<string, string> = {
   ville: "ville",
   pays: "pays",
   url: "adresse du site",
+  type_site: "type de site",
   contact_principal: "contact principal",
   date_debut: "date",
   type_debut: "création ou reprise",

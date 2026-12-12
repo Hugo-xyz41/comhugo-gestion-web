@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { STATUTS_CLIENT, type StatutClient } from "@/lib/metier/libelles";
+import { STATUTS_CLIENT, TYPES_SITE, type StatutClient, type TypeSite } from "@/lib/metier/libelles";
 
 /** Briques de mise en page de l'espace connecté. */
 
@@ -95,6 +95,37 @@ export function BadgeStatut({ statut }: { statut: StatutClient }) {
     <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLES_STATUT[statut]}`}>
       {STATUTS_CLIENT[statut]}
     </span>
+  );
+}
+
+/** Couleurs par type de site : barre latérale, fond léger et pastille. */
+export const COULEURS_SITE: Record<TypeSite | "inconnu", { barre: string; fond: string; pastille: string }> = {
+  vitrine: { barre: "border-l-vitrine", fond: "bg-vitrine-fond/60", pastille: "bg-vitrine-fond text-vitrine" },
+  ecommerce: { barre: "border-l-ecommerce", fond: "bg-ecommerce-fond/60", pastille: "bg-ecommerce-fond text-ecommerce" },
+  autre: { barre: "border-l-encre/25", fond: "bg-fond/60", pastille: "bg-fond text-encre-70" },
+  inconnu: { barre: "border-l-encre/10", fond: "", pastille: "border border-dashed border-encre/30 text-encre-45" },
+};
+
+export function BadgeTypeSite({ type }: { type: TypeSite | null }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${COULEURS_SITE[type ?? "inconnu"].pastille}`}>
+      {type ? TYPES_SITE[type] : "Type à préciser"}
+    </span>
+  );
+}
+
+/** Légende du code couleur. */
+export function LegendeSites() {
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-encre-70">
+      {(Object.keys(TYPES_SITE) as TypeSite[]).map((t) => (
+        <span key={t} className="flex items-center gap-1.5">
+          <span className={`size-3 rounded-sm ${COULEURS_SITE[t].pastille}`} aria-hidden="true" />
+          {TYPES_SITE[t]}
+        </span>
+      ))}
+      <span className="text-encre-45">· Repère vert « hébergement / domaine compris » : avec les prestations (partie 1c)</span>
+    </p>
   );
 }
 
