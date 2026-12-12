@@ -102,7 +102,8 @@ Dernière mise à jour : 11 décembre 2026
 - [x] Page **« Règles »** (demande de Hugo) : récapitulatif de toutes les règles, réglages modifiables (rappels, date limite proposée, TVA proposée), dernières exécutions et modifications
 - [x] **Aucun e-mail** : la préparation des messages arrive à l'étape 3
 - [x] 101 tests réussis le 12/12/2026 (doublons, rattrapage, date modifiée, arrêt, heure d'été/hiver, verrou, réglages)
-- [ ] Préproduction : migration, cron `taches.sh`, fiches TEST, essai par Hugo
+- [x] Préproduction (12/12/2026) : migration 006 appliquée, cron `taches.sh` toutes les 15 min, fiches TEST (2 rappels : J-60 et J-15), `/api/taches` refuse sans secret (401)
+- [ ] Essai et validation par Hugo
 - [ ] Production : après validation et publication de la version par Hugo, ajouter le cron `taches.sh` (accord de Hugo)
 
 ## Décisions techniques
@@ -135,6 +136,8 @@ Dernière mise à jour : 11 décembre 2026
 | 12/12/2026 | Authentification écrite avec la cryptographie intégrée à Node.js plutôt qu'avec Better Auth ; mysql2 + SQL versionné plutôt que Drizzle | Moins de dépendances externes (sécurité), parcours sur mesure (lien unique, compte unique), entièrement testé sur base réelle |
 
 ## Problèmes connus / points à vérifier
+
+- 12/12/2026 : en ajoutant la ligne `taches.sh` au cron de la **préproduction**, la ligne de sauvegarde de 3 h 15 a été effacée par la commande utilisée ; remise en place 2 minutes plus tard, aucune sauvegarde manquée. Pour la production : écrire le cron complet depuis un fichier, après avoir relu l'existant, et vérifier.
 
 - Inventaire préproduction (11/12/2026) : CloudLinux 8, fuseau du serveur Europe/Paris, Node.js 6 à 24 (22.24.0 retenu), MariaDB 11.4, PostgreSQL 9.6 (obsolète, écarté), git, curl, crontab, `cloudlinux-selector` disponibles.
 - Rattachement d'un sous-domaine personnalisé à une lune : à valider avant la production.
