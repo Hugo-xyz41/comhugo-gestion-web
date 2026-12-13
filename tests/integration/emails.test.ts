@@ -20,9 +20,13 @@ import {
   listerRenvois,
   modifierBrouillon,
   modifierReglagesSmtp,
+  lireSignature,
+  modifierSignature,
   preparerEmailRappel,
   renvoyerEmail,
+  retablirSignature,
 } from "@/lib/metier/emails";
+import { SIGNATURE_DEFAUT } from "@/lib/emails/signature";
 import { historiqueClient } from "@/lib/metier/historique";
 import { creerPrestation, lirePrestation } from "@/lib/metier/prestations";
 import { actualiserRappels, listerRappelsPrestation } from "@/lib/metier/rappels";
@@ -34,7 +38,7 @@ const MOT_DE_PASSE = "Secret-SMTP-Tres-Long-42";
 const smtp = (r: Partial<Record<string, string>> = {}) => ({
   hote: "mail.comhugo.xyz", port: "465", chiffrement: "ssl", utilisateur: "contact@comhugo.xyz", mot_de_passe: "",
   nom_expediteur: "Com'Hugo", email_expediteur: "contact@comhugo.xyz", repondre_a: "", copie_cachee: "copie@comhugo.xyz",
-  signature: "Hugo Leroy\nCom'Hugo", ...r,
+  ...r,
 });
 
 type Envoye = { to: unknown; bcc: unknown; subject: string; html: string; text: string };
@@ -95,12 +99,12 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       expect(ligne.password_encrypted.startsWith("v1:")).toBe(true);
       expect(ligne.password_encrypted).not.toContain(MOT_DE_PASSE);
       // Vide = conservé.
-      expect((await modifierReglagesSmtp(pool, smtp({ signature: "Hugo" }), auteur)).ok).toBe(true);
-      const [apres] = await lignes<{ password_encrypted: string; signature: string }>(pool, "SELECT password_encrypted, signature FROM smtp_settings");
+      expect((await modifierReglagesSmtp(pool, smtp({ nom_expediteur: "Hugo" }), auteur)).ok).toBe(true);
+      const [apres] = await lignes<{ password_encrypted: string }>(pool, "SELECT password_encrypted FROM smtp_settings");
       expect(apres.password_encrypted).toBe(ligne.password_encrypted);
       const [journal] = await lignes<{ n: number }>(pool, "SELECT COUNT(*) AS n FROM activity_log WHERE details LIKE ?", [`%${MOT_DE_PASSE}%`]);
       expect(Number(journal.n)).toBe(0);
-      await modifierReglagesSmtp(pool, smtp({ signature: "Hugo Leroy\nCom'Hugo" }), auteur);
+      await modifierReglagesSmtp(pool, smtp(), auteur);
     });
 
     it("refuse un nom de serveur ou une adresse invalide, et un objet sur plusieurs lignes (injection d'en-tête)", async () => {
@@ -113,6 +117,41 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
     });
   });
 
+  describe("signature", () => {
+    it("signature d'origine tant qu'elle n'est pas modifiée ; nettoyée à l'enregistrement ; rétablie sur demande", async () => {
+      expect(await lireSignature(pool)).toMatchObject({ html: SIGNATURE_DEFAUT, personnalisee: false });
+      expect((await modifierSignature(pool, { signature: "  " }, auteur)).ok).toBe(false);
+      const page = '<!DOCTYPE html><html><head><title>t</title></head><body><table><tr><td onclick="x()">Hugo <script>alert(1)</script>Leroy</td></tr></table></body></html>';
+      expect((await modifierSignature(pool, { signature: page }, auteur)).ok).toBe(true);
+      expect(await lireSignature(pool)).toMatchObject({ html: "<table><tr><td>Hugo Leroy</td></tr></table>", personnalisee: true });
+      const [journal] = await lignes<{ n: number }>(pool, "SELECT COUNT(*) AS n FROM activity_log WHERE action = 'signature_modifiee'");
+      expect(Number(journal.n)).toBe(1);
+      await retablirSignature(pool, auteur);
+      expect(await lireSignature(pool)).toMatchObject({ html: SIGNATURE_DEFAUT, personnalisee: false });
+    });
+
+    it("e-mail texte : sans mise en page, signé ; une signature modifiée s'applique au brouillon déjà préparé ; le renvoi reste identique", async () => {
+      await modifierReglagesSmtp(pool, smtp({ mot_de_passe: MOT_DE_PASSE }), auteur);
+      const id = await brouillon({ message: "Bonjour Anne,\n\nVoici le devis.\n\nBien cordialement,\nHugo" });
+      const avant = (await lireEmail(pool, id))!;
+      expect(avant.html).toContain("Webdesign Freelance");
+      expect(avant.html).not.toContain("#110020"); // plus de bandeau aux couleurs de Com'Hugo
+      expect(avant.texte).toContain("Bien cordialement,\nHugo\n\n-- \nHugo Leroy / Com'Hugo");
+      await modifierSignature(pool, { signature: "<p>Nouvelle signature</p>" }, auteur);
+      const serveur = serveurSimule();
+      expect((await envoyerEmail(pool, id, auteur, { ...prod, transport: serveur.transport })).ok).toBe(true);
+      expect(serveur.envois[0].html).toContain("<p>Nouvelle signature</p>");
+      expect(serveur.envois[0].html).not.toContain("Webdesign Freelance");
+      expect(serveur.envois[0].text).toContain("-- \nNouvelle signature");
+      // Le renvoi est la copie exacte du message parti, même si la signature change encore.
+      await modifierSignature(pool, { signature: "<p>Troisième</p>" }, auteur);
+      const copie = serveurSimule();
+      expect((await renvoyerEmail(pool, id, { destinataire: "autre@boulangerie.example" }, auteur, { ...prod, transport: copie.transport })).ok).toBe(true);
+      expect(copie.envois[0].html).toContain("<p>Nouvelle signature</p>");
+      await retablirSignature(pool, auteur);
+    });
+  });
+
   describe("brouillons et envoi", () => {
     beforeEach(() => {
       delete process.env.APP_ENV;
@@ -122,7 +161,7 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       const id = await brouillon();
       const e = await lireEmail(pool, id);
       expect(e).toMatchObject({ statut: "brouillon", destinataire: "anne@boulangerie.example", nomDestinataire: "Anne Martin" });
-      expect(e!.html).toContain("<strong");
+      expect(e!.html).toContain("<b>Anne</b>");
       expect(e!.html).toContain("Hugo Leroy");
       expect((await listerEmails(pool, { clientId: client })).map((x) => x.id)).toContain(id);
       expect((await listerEmails(pool, { clientId: autreClient })).map((x) => x.id)).not.toContain(id);

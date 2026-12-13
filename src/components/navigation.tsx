@@ -19,6 +19,7 @@ const GESTION = [
 /** Menu secondaire (barre du haut) : réglages de l'application et du compte. */
 const COMPTE = [
   { href: "/regles", libelle: "Règles" },
+  { href: "/emails/signature", libelle: "Signature e-mail" },
   { href: "/securite", libelle: "Sécurité" },
 ];
 

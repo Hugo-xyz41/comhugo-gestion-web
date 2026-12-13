@@ -15,8 +15,11 @@ import {
   modifierBrouillon,
   modifierReglagesSmtp,
   preparerEmailRappel,
+  modifierSignature,
   renvoyerEmail,
+  retablirSignature,
   TAILLE_MAX_HTML,
+  TAILLE_MAX_SIGNATURE,
 } from "@/lib/metier/emails";
 import { estUuid, type Auteur } from "@/lib/metier/validation";
 
@@ -111,7 +114,7 @@ export async function actionPreparerRappel(rappelId: string, _: EtatFormulaire, 
 
 export async function actionReglagesSmtp(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   const a = await auteur();
-  const champs = ["hote", "port", "chiffrement", "utilisateur", "nom_expediteur", "email_expediteur", "repondre_a", "copie_cachee", "signature"];
+  const champs = ["hote", "port", "chiffrement", "utilisateur", "nom_expediteur", "email_expediteur", "repondre_a", "copie_cachee"];
   const valeurs = lire(donnees, champs, 2100);
   // Le mot de passe n'est jamais renvoyé au navigateur, même après une erreur.
   const resultat = await modifierReglagesSmtp(db(), { ...valeurs, mot_de_passe: String(donnees.get("mot_de_passe") ?? "").slice(0, 500) }, a);
@@ -127,6 +130,23 @@ export async function actionEssai(_: EtatFormulaire, donnees: FormData): Promise
   revalidatePath("/emails/reglages");
   if (!resultat.ok) return { erreur: resultat.erreur, tentative: Date.now() };
   return { message: "Essai envoyé : vérifiez votre boîte de réception.", tentative: Date.now() };
+}
+
+export async function actionSignature(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const valeurs = lire(donnees, ["signature"], TAILLE_MAX_SIGNATURE + 1);
+  const resultat = await modifierSignature(db(), valeurs, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
+  revalidatePath("/emails/signature");
+  return { message: "Signature enregistrée : elle s'applique aux prochains e-mails et aux brouillons pas encore envoyés.", tentative: Date.now() };
+}
+
+export async function actionRetablirSignature(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  if (!confirme(donnees)) return { erreur: "Confirmez le retour à la signature d'origine.", tentative: Date.now() };
+  await retablirSignature(db(), a);
+  revalidatePath("/emails/signature");
+  return { message: "Signature d'origine rétablie.", tentative: Date.now() };
 }
 
 export async function actionModele(id: string | null, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {

@@ -72,7 +72,7 @@ describe.skipIf(!URL_TEST)("modèles HTML sur base réelle", () => {
     pool = await preparerBase();
     await modifierReglagesSmtp(pool, {
       hote: "mail.comhugo.xyz", port: "465", chiffrement: "ssl", utilisateur: "contact@comhugo.xyz", mot_de_passe: "secret-de-test",
-      nom_expediteur: "Com'Hugo", email_expediteur: "contact@comhugo.xyz", repondre_a: "", copie_cachee: "copie@comhugo.xyz", signature: "Signature texte",
+      nom_expediteur: "Com'Hugo", email_expediteur: "contact@comhugo.xyz", repondre_a: "", copie_cachee: "copie@comhugo.xyz",
     }, auteur);
     const client = idDe(await creerClient(pool, { nom: "Martin & <Fils>", statut: "actif", notes: "" }, auteur));
     const vide = { prenom: "", nom: "", fonction: "", email: "", email_secondaire: "", telephone: "", adresse: "", code_postal: "", ville: "", pays: "", notes: "" };
@@ -97,7 +97,7 @@ describe.skipIf(!URL_TEST)("modèles HTML sur base réelle", () => {
     expect(e).toMatchObject({ format: "html", type: "rappel", objet: "Suivi de maintenance de votre site web.", destinataire: "anne@martin.example" });
     expect(e.html).toContain(`Expiration ${delaiEcheance(jours)}`);
     expect(e.html).not.toContain("{{");
-    expect(e.html).not.toContain("Signature texte"); // pas de signature ni de gabarit Com'Hugo ajoutés
+    expect(e.html).not.toContain('class="signature"'); // la signature de l'application n'est pas ajoutée : le modèle a la sienne
     expect(e.texte).toContain("ME CONTACTER");
     expect(e.texte).not.toContain("<");
     // Le nombre de jours suit la date du jour : un brouillon préparé plus tôt est recalculé avant l'envoi.

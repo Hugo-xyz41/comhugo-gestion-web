@@ -30,6 +30,7 @@ export default async function PageEmails({ searchParams }: Proprietes) {
         actions={
           <>
             <LienBouton href="/emails/modeles" variante="discret">Modèles</LienBouton>
+            <LienBouton href="/emails/signature" variante="discret">Signature</LienBouton>
             <LienBouton href="/emails/reglages" variante="discret">Réglages d&apos;envoi</LienBouton>
             <LienBouton href="/emails/nouveau">Écrire un e-mail</LienBouton>
           </>

@@ -11,19 +11,21 @@ import {
   delaiEcheance,
   echapperHtml,
   htmlVersTexte,
+  fragmentHtml,
   nettoyerHtml,
   remplirVariables,
   rendreModeleHtml,
   variablesInconnues,
   type Variables,
 } from "@/lib/emails/format";
+import { SIGNATURE_DEFAUT } from "@/lib/emails/signature";
 import { chiffrer, dechiffrer } from "@/lib/securite/chiffrement";
 import { joursEntre, aujourdhuiParis } from "./dates";
 import { PHRASE_OPPOSITION, STATUTS_EMAIL, TYPES_EMAIL, TYPES_PRESTATION, type StatutEmail, type TypeEmail, type TypePrestation } from "./libelles";
 import { apresEnvoiProspect, lireProspect, nomContact, oppositionPour, prochaineRelance } from "./prospects";
 import { lireReglages } from "./reglages";
 import { formaterMontant } from "./montants";
-import { analyser, echec, estUuid, formaterDate, motifRecherche, texteLibre, type Auteur, type ResultatMetier } from "./validation";
+import { analyser, echec, estUuid, formaterDate, motifRecherche, type Auteur, type ResultatMetier } from "./validation";
 
 /**
  * E-mails envoyés depuis l'application.
@@ -47,7 +49,6 @@ export type ReglagesSmtp = {
   emailExpediteur: string;
   repondreA: string | null;
   copieCachee: string | null;
-  signature: string | null;
   modifieLe: Date;
 };
 
@@ -61,7 +62,6 @@ export const SMTP_PROPOSE = {
   email_expediteur: "contact@comhugo.xyz",
   repondre_a: "",
   copie_cachee: "contact@comhugo.xyz",
-  signature: "Hugo Leroy\nCom'Hugo",
 };
 
 type LigneSmtp = {
@@ -74,7 +74,6 @@ type LigneSmtp = {
   from_email: string;
   reply_to: string | null;
   bcc_email: string | null;
-  signature: string | null;
   updated_at: Date;
 };
 
@@ -96,7 +95,6 @@ export async function lireReglagesSmtp(base: Requetable): Promise<ReglagesSmtp |
     emailExpediteur: l.from_email,
     repondreA: l.reply_to,
     copieCachee: l.bcc_email,
-    signature: l.signature,
     modifieLe: l.updated_at,
   };
 }
@@ -124,7 +122,6 @@ const schemaSmtp = z.object({
   email_expediteur: email("Adresse de l'expéditeur invalide."),
   repondre_a: emailOuVide,
   copie_cachee: emailOuVide,
-  signature: texteLibre(2000),
 });
 
 /** Enregistre les réglages SMTP. Mot de passe laissé vide = mot de passe actuel conservé. Jamais écrit au journal. */
@@ -137,13 +134,13 @@ export async function modifierReglagesSmtp(base: Requetable, donnees: Record<str
   if (!motDePasse) return echec("Certains champs sont à corriger.", { mot_de_passe: "Indiquez le mot de passe de la boîte e-mail." });
   await executer(
     base,
-    `INSERT INTO smtp_settings (id, host, port, secure, username, password_encrypted, from_name, from_email, reply_to, bcc_email, signature, updated_by, updated_at)
-     VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))
+    `INSERT INTO smtp_settings (id, host, port, secure, username, password_encrypted, from_name, from_email, reply_to, bcc_email, updated_by, updated_at)
+     VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))
      ON DUPLICATE KEY UPDATE host = VALUES(host), port = VALUES(port), secure = VALUES(secure), username = VALUES(username),
        password_encrypted = VALUES(password_encrypted), from_name = VALUES(from_name), from_email = VALUES(from_email),
-       reply_to = VALUES(reply_to), bcc_email = VALUES(bcc_email), signature = VALUES(signature),
+       reply_to = VALUES(reply_to), bcc_email = VALUES(bcc_email),
        updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)`,
-    [v.hote, v.port, v.chiffrement === "ssl" ? 1 : 0, v.utilisateur, motDePasse, v.nom_expediteur, v.email_expediteur, v.repondre_a, v.copie_cachee, v.signature, auteur.userId],
+    [v.hote, v.port, v.chiffrement === "ssl" ? 1 : 0, v.utilisateur, motDePasse, v.nom_expediteur, v.email_expediteur, v.repondre_a, v.copie_cachee, auteur.userId],
   );
   await journaliser(base, {
     ...auteur,
@@ -151,6 +148,55 @@ export async function modifierReglagesSmtp(base: Requetable, donnees: Record<str
     entite: { type: "reglages", id: "smtp" },
     details: { libelle: `${v.utilisateur} via ${v.hote}:${v.port}`, mot_de_passe_change: Boolean(v.mot_de_passe) },
   });
+  return { ok: true };
+}
+
+// ── Signature ───────────────────────────────────────────────────────────────
+
+const CLE_SIGNATURE = "emails.signature_html";
+/** Taille maximale de la signature (la colonne app_settings.value contient 65 535 octets). */
+export const TAILLE_MAX_SIGNATURE = 50_000;
+
+export type Signature = { html: string; personnalisee: boolean; modifieLe: Date | null };
+
+/** Signature HTML ajoutée sous les e-mails écrits en texte : celle de Hugo si modifiée, sinon la signature d'origine. */
+export async function lireSignature(base: Requetable): Promise<Signature> {
+  const [l] = await lignes<{ value: string; updated_at: Date }>(base, "SELECT value, updated_at FROM app_settings WHERE setting_key = ?", [CLE_SIGNATURE]);
+  return l ? { html: l.value, personnalisee: true, modifieLe: l.updated_at } : { html: SIGNATURE_DEFAUT, personnalisee: false, modifieLe: null };
+}
+
+const schemaSignature = z.object({
+  signature: z
+    .string()
+    .trim()
+    .min(1, "Collez le code HTML de la signature.")
+    .max(TAILLE_MAX_SIGNATURE, `${TAILLE_MAX_SIGNATURE.toLocaleString("fr-FR")} caractères au maximum.`),
+});
+
+/**
+ * Enregistre la signature : si Hugo colle une page complète, seul le contenu de <body> est gardé ;
+ * scripts, formulaires et attributs dangereux sont retirés. Inscrit au journal (sans le code).
+ */
+export async function modifierSignature(base: Requetable, donnees: Record<string, unknown>, auteur: Auteur): Promise<ResultatMetier> {
+  const analyse = analyser(schemaSignature, donnees);
+  if (!analyse.ok) return analyse;
+  const html = fragmentHtml(nettoyerHtml(analyse.valeurs.signature));
+  if (!html) return echec("Certains champs sont à corriger.", { signature: "Le code ne contient aucune signature." });
+  await executer(
+    base,
+    `INSERT INTO app_settings (setting_key, value, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(3))
+     ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)`,
+    [CLE_SIGNATURE, html, auteur.userId],
+  );
+  await journaliser(base, { ...auteur, action: "signature_modifiee", entite: { type: "reglages", id: "signature" }, details: { caracteres: html.length } });
+  return { ok: true };
+}
+
+/** Revient à la signature d'origine. */
+export async function retablirSignature(base: Requetable, auteur: Auteur): Promise<ResultatMetier> {
+  const r = await executer(base, "DELETE FROM app_settings WHERE setting_key = ?", [CLE_SIGNATURE]);
+  if (r.affectedRows)
+    await journaliser(base, { ...auteur, action: "signature_retablie", entite: { type: "reglages", id: "signature" }, details: {} });
   return { ok: true };
 }
 
@@ -447,7 +493,7 @@ const schemaBrouillonHtml = schemaBrouillon.extend({ message: z.string().trim().
 
 export type ValeursBrouillon = z.output<typeof schemaBrouillon>;
 
-/** Message mis en page avec la signature actuelle des réglages SMTP (ou tel quel pour un modèle HTML). */
+/** Message en texte simple suivi de la signature HTML actuelle (ou tel quel pour un modèle HTML). */
 async function mettreEnPage(base: Requetable, objet: string, corps: string, type: TypeEmail, format: FormatEmail = "texte") {
   if (format === "html") {
     // Modèle HTML de Hugo : sa propre mise en page et sa signature ; la phrase d'opposition est ajoutée en bas pour la prospection.
@@ -456,10 +502,9 @@ async function mettreEnPage(base: Requetable, objet: string, corps: string, type
       : corps;
     return { html, texte: htmlVersTexte(html) };
   }
-  const smtp = await ligneSmtp(base);
   // Prospection : la phrase d'opposition est ajoutée d'office (obligation légale), après le texte de Hugo.
   const texte = estProspection(type) ? `${corps.trim()}\n\n${PHRASE_OPPOSITION}` : corps;
-  return composerMessage({ objet, corps: texte, signature: smtp?.signature ?? SMTP_PROPOSE.signature });
+  return composerMessage({ objet, corps: texte, signature: (await lireSignature(base)).html });
 }
 
 const estProspection = (type: TypeEmail) => type === "prospection" || type === "relance";
@@ -643,7 +688,7 @@ export async function preparerEmailRappel(
     [rappelId],
   );
   if (existant && (existant.template_id === modele.id || !modeleChoisi)) {
-    await actualiserBrouillonRappel(base, existant.id);
+    await actualiserBrouillon(base, existant.id);
     return { ok: true, id: existant.id };
   }
   if (!contexte.contact)
@@ -661,18 +706,25 @@ export async function preparerEmailRappel(
 }
 
 /**
- * Brouillon de rappel fait avec un modèle HTML : le corps est recalculé à partir du modèle (le « dans 30 jours » suit la date du jour).
- * Appelé à l'affichage du brouillon et juste avant l'envoi, pour que l'aperçu corresponde à ce qui part.
+ * Remet à jour un brouillon (ou un e-mail en erreur) juste avant de l'afficher et de l'envoyer, pour que l'aperçu
+ * corresponde exactement à ce qui part :
+ * - e-mail texte : signature et présentation actuelles (une signature modifiée s'applique aux brouillons déjà préparés) ;
+ * - rappel fait avec un modèle HTML : corps recalculé à partir du modèle (le « dans 30 jours » suit la date du jour).
+ * Les renvois et les essais ne sont pas touchés : un renvoi reste la copie exacte du message d'origine.
  */
-export async function actualiserBrouillonRappel(base: Requetable, id: string): Promise<void> {
+export async function actualiserBrouillon(base: Requetable, id: string): Promise<void> {
   const email = await lireEmail(base, id);
-  if (!email || email.format !== "html" || !email.rappelId || !email.modeleId) return;
-  if (email.statut !== "brouillon" && email.statut !== "erreur") return;
-  const [modele, contexte] = await Promise.all([lireModele(base, email.modeleId), contexteRappel(base, email.rappelId)]);
-  if (!modele || modele.format !== "html" || !contexte) return;
-  const corps = rendreModeleHtml(modele.corps, contexte.variables);
-  if (corps === email.source) return;
-  const message = await mettreEnPage(base, email.objet, corps, email.type, "html");
+  if (!email || (email.statut !== "brouillon" && email.statut !== "erreur")) return;
+  if (email.type === "renvoi" || email.type === "essai") return;
+  let corps = email.source;
+  if (email.format === "html") {
+    if (!email.rappelId || !email.modeleId) return;
+    const [modele, contexte] = await Promise.all([lireModele(base, email.modeleId), contexteRappel(base, email.rappelId)]);
+    if (!modele || modele.format !== "html" || !contexte) return;
+    corps = rendreModeleHtml(modele.corps, contexte.variables);
+  }
+  const message = await mettreEnPage(base, email.objet, corps, email.type, email.format);
+  if (corps === email.source && message.html === email.html && message.texte === email.texte) return;
   await executer(
     base,
     `UPDATE outbound_emails SET body_source = ?, body_html = ?, body_text = ?, updated_at = UTC_TIMESTAMP(3)
@@ -726,7 +778,7 @@ export type ResultatEnvoi = ResultatMetier<{ statut: StatutEmail; id: string }>;
  * Le passage à « envoi en cours » est conditionnel : deux clics simultanés ne peuvent pas envoyer deux fois.
  */
 export async function envoyerEmail(base: Requetable, id: string, auteur: Auteur, options: OptionsEnvoi = {}): Promise<ResultatEnvoi> {
-  await actualiserBrouillonRappel(base, id);
+  await actualiserBrouillon(base, id);
   const email = await lireEmail(base, id);
   if (!email) return echec("E-mail introuvable.");
   if (email.statut !== "brouillon" && email.statut !== "erreur") return echec(`Cet e-mail ne peut pas être envoyé : il est « ${STATUTS_EMAIL[email.statut]} ».`);
@@ -909,7 +961,7 @@ export async function envoyerEssai(base: Requetable, auteur: Auteur, options: Op
   const a = smtp.bcc_email ?? smtp.from_email;
   const objet = "Essai d'envoi — COM'HUGO GESTION WEB";
   const corps = "Bonjour,\n\nCe message confirme que l'application peut envoyer des e-mails avec vos réglages.\n\nAucune action n'est nécessaire.";
-  const message = composerMessage({ objet, corps, signature: smtp.signature });
+  const message = composerMessage({ objet, corps, signature: (await lireSignature(base)).html });
   const id = randomUUID();
   await executer(
     base,

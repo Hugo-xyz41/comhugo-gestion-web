@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BoutonEssai, FormulaireSmtp } from "@/components/fiches/formulaire-emails";
+import Link from "next/link";
 import { Alerte } from "@/components/formulaire";
 import { Carte, TitrePage } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
@@ -24,7 +25,6 @@ export default async function PageReglagesEmails() {
         email_expediteur: smtp.emailExpediteur,
         repondre_a: smtp.repondreA ?? "",
         copie_cachee: smtp.copieCachee ?? "",
-        signature: smtp.signature ?? "",
       }
     : SMTP_PROPOSE;
   return (
@@ -42,6 +42,10 @@ export default async function PageReglagesEmails() {
       <Carte titre="Messagerie">
         <FormulaireSmtp action={actionReglagesSmtp} initial={initial} motDePasseEnregistre={Boolean(smtp?.motDePasseEnregistre)} />
       </Carte>
+      <p className="text-sm text-encre-70">
+        La signature ajoutée sous vos e-mails se règle dans{" "}
+        <Link href="/emails/signature" className="font-semibold underline decoration-signal underline-offset-4">E-mails › Signature</Link>.
+      </p>
       {smtp?.motDePasseEnregistre && (
         <Carte titre="Vérifier les réglages">
           <BoutonEssai action={actionEssai} adresse={env === "preproduction" ? process.env.EMAIL_REDIRECTION || "—" : (smtp.copieCachee ?? smtp.emailExpediteur)} />

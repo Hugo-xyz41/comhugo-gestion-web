@@ -1,7 +1,8 @@
 /** E-mails : mise en page, échappement, variables, règles d'environnement, classement des échecs SMTP. */
 import { describe, expect, it } from "vitest";
 import { destinationEnvoi, issueEchec, messageEchec } from "@/lib/emails/envoi";
-import { ajouterBandeauPreproduction, composerMessage, remplirVariables, texteVersHtml, variablesInconnues } from "@/lib/emails/format";
+import { ajouterBandeauPreproduction, composerMessage, fragmentHtml, htmlVersTexte, remplirVariables, texteVersHtml, variablesInconnues } from "@/lib/emails/format";
+import { SIGNATURE_DEFAUT } from "@/lib/emails/signature";
 
 describe("mise en page", () => {
   it("échappe tout le HTML saisi", () => {
@@ -14,8 +15,10 @@ describe("mise en page", () => {
 
   it("paragraphes, retours à la ligne, gras et liens", () => {
     const html = texteVersHtml("Bonjour,\n\nLigne 1\nLigne **2**\n\nVoir https://comhugo.xyz/page?a=1&b=2. Écrire à contact@comhugo.xyz");
-    expect(html.match(/<p /g)).toHaveLength(3);
-    expect(html).toContain("Ligne 1<br>Ligne <strong");
+    // Comme une messagerie : une ligne par <div>, une ligne vide entre les paragraphes, aucun style.
+    expect(html.match(/<div><br><\/div>/g)).toHaveLength(2);
+    expect(html).toContain("<div>Ligne 1</div>\n<div>Ligne <b>2</b></div>");
+    expect(html).not.toContain("style=");
     expect(html).toContain('href="https://comhugo.xyz/page?a=1&amp;b=2"');
     expect(html).toContain('href="mailto:contact@comhugo.xyz"');
     // La ponctuation finale ne fait pas partie du lien.
@@ -27,11 +30,34 @@ describe("mise en page", () => {
     expect(html).not.toContain("href");
   });
 
-  it("le message contient la signature, l'objet échappé et une version texte sans **", () => {
-    const m = composerMessage({ objet: "Devis <urgent>", corps: "Merci **beaucoup**", signature: "Hugo Leroy\nCom'Hugo" });
+  it("aucune mise en page : texte simple, puis la signature HTML telle quelle ; version texte avec « -- »", () => {
+    const signature = '<table role="presentation"><tr><td><b>Hugo Leroy</b> / Com&#39;Hugo<br><a href="https://www.comhugo.xyz/">www.comhugo.xyz</a></td></tr></table>';
+    const m = composerMessage({ objet: "Devis <urgent>", corps: "Merci **beaucoup**", signature });
     expect(m.html).toContain("<title>Devis &lt;urgent&gt;</title>");
-    expect(m.html).toContain("Hugo Leroy<br>Com&#39;Hugo");
-    expect(m.texte).toBe("Merci beaucoup\n\n--\nHugo Leroy\nCom'Hugo");
+    expect(m.html).toContain("<body>\n<div dir=\"ltr\">\n<div>Merci <b>beaucoup</b></div>");
+    expect(m.html).toContain(signature);
+    // Ni bandeau, ni fond, ni largeur fixe, ni couleurs autour du texte.
+    expect(m.html).not.toContain("COM'HUGO");
+    expect(m.html.replace(signature, "")).not.toMatch(/style=|background|<table/);
+    expect(m.texte).toBe("Merci beaucoup\n\n-- \nHugo Leroy / Com'Hugo\nwww.comhugo.xyz (https://www.comhugo.xyz/)");
+  });
+
+  it("signature d'origine : accents, lien du site corrigé, version texte lisible", () => {
+    expect(SIGNATURE_DEFAUT).not.toMatch(/<(html|head|body)\b|<!DOCTYPE|\[www/i);
+    const texte = htmlVersTexte(SIGNATURE_DEFAUT);
+    expect(texte).toContain("Hugo Leroy / Com'Hugo");
+    expect(texte).toContain("Graphisme — Webdesign Freelance");
+    expect(texte).toContain("Référencement · Stratégie de communication & marketing · Événementiel");
+    expect(texte).toContain("+33 (0)6 65 49 36 88 · pro.hugoleroy@gmail.com");
+    expect(texte).toContain("www.comhugo.xyz (https://www.comhugo.xyz/)");
+    expect(texte).toContain("Déposer un avis Google (https://g.page/r/CWW4HUKk7dEhEBM/review)");
+    expect(texte).not.toMatch(/[<>]|&[a-z]+;|\[if/);
+  });
+
+  it("une page complète collée comme signature : seul le contenu de <body> est gardé", () => {
+    const page = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN">\n<html><head><meta charset="utf-8"><title>x</title></head>\n<body style="margin:0">\n<table><tr><td>Hugo</td></tr></table>\n</body>\n</html>';
+    expect(fragmentHtml(page)).toBe("<table><tr><td>Hugo</td></tr></table>");
+    expect(fragmentHtml("<p>déjà un fragment</p>")).toBe("<p>déjà un fragment</p>");
   });
 
   it("bandeau de préproduction avec le destinataire prévu", () => {

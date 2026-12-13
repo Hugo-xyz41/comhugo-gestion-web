@@ -1,6 +1,7 @@
 /**
- * Mise en page des e-mails : le texte simple saisi par Hugo devient un message HTML aux couleurs de Com'Hugo,
- * accompagné d'une version texte. Tout le texte est échappé : aucune balise saisie n'est interprétée.
+ * Mise en page des e-mails écrits en texte : volontairement aucune mise en page (ni bandeau, ni cadre, ni couleurs),
+ * pour qu'ils ressemblent à un message écrit à la main dans une messagerie ; seule la signature HTML de Hugo est ajoutée.
+ * Une version texte accompagne chaque message. Tout le texte est échappé : aucune balise saisie n'est interprétée.
  *
  * Mise en forme possible : paragraphes (ligne vide), retours à la ligne, **gras**, liens https://… et adresses e-mail.
  */
@@ -56,7 +57,7 @@ function ligneHtml(ligne: string): string {
     morceaux.push(grasHtml(echapperHtml(ligne.slice(dernier, m.index))));
     const texte = echapperHtml(m[0]);
     const cible = m[1] ? texte : `mailto:${texte}`;
-    morceaux.push(`<a href="${cible}" style="color:#E5293A;text-decoration:underline">${texte}</a>`);
+    morceaux.push(`<a href="${cible}">${texte}</a>`);
     dernier = m.index! + m[0].length;
   }
   morceaux.push(grasHtml(echapperHtml(ligne.slice(dernier))));
@@ -64,18 +65,18 @@ function ligneHtml(ligne: string): string {
 }
 
 function grasHtml(texteEchappe: string): string {
-  return texteEchappe.replace(/\*\*(.+?)\*\*/g, '<strong style="color:#110020">$1</strong>');
+  return texteEchappe.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 }
 
-/** Corps du message en HTML (paragraphes et retours à la ligne). */
+/** Corps du message en HTML, comme l'écrit une messagerie : une ligne par <div>, une ligne vide entre les paragraphes. */
 export function texteVersHtml(texte: string): string {
   return texte
     .replace(/\r\n?/g, "\n")
     .trim()
     .split(/\n{2,}/)
     .filter((p) => p.trim())
-    .map((p) => `<p style="margin:0 0 16px 0">${p.split("\n").map(ligneHtml).join("<br>")}</p>`)
-    .join("\n");
+    .map((p) => p.split("\n").map((l) => `<div>${ligneHtml(l) || "<br>"}</div>`).join("\n"))
+    .join("\n<div><br></div>\n");
 }
 
 /** Version texte : sans les ** du gras. */
@@ -85,7 +86,10 @@ export function texteBrut(texte: string): string {
 
 export type Message = { html: string; texte: string };
 
-/** Message complet : gabarit Com'Hugo (largeur 600 px, compatible avec les logiciels de messagerie), corps et signature. */
+/**
+ * Message complet, sans mise en page : le texte avec la police par défaut de la messagerie du destinataire,
+ * puis la signature HTML de Hugo (et « -- » suivi de sa version texte dans la version texte).
+ */
 export function composerMessage(p: { objet: string; corps: string; signature: string | null }): Message {
   const signature = p.signature?.trim() ?? "";
   const html = `<!DOCTYPE html>
@@ -95,24 +99,15 @@ export function composerMessage(p: { objet: string; corps: string; signature: st
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${echapperHtml(p.objet)}</title>
 </head>
-<body style="margin:0;padding:0;background:#F0F0F0">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F0F0F0">
-<tr><td align="center" style="padding:32px 12px">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:12px;overflow:hidden">
-<tr><td style="background:#110020;padding:22px 32px">
-<span style="font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:bold;letter-spacing:1px;color:#FFFFFF">COM'HUGO</span>
-</td></tr>
-<tr><td style="height:4px;background:#E5293A;font-size:0;line-height:0">&nbsp;</td></tr>
-<tr><td style="padding:32px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#110020">
+<body>
+<div dir="ltr">
 ${texteVersHtml(p.corps)}
-${signature ? `<div style="margin-top:24px;padding-top:16px;border-top:1px solid #E6E1E8;color:#4A3A55">${texteVersHtml(signature)}</div>` : ""}
-</td></tr>
-</table>
-</td></tr>
-</table>
+${signature ? `<div><br></div>\n<div><br></div>\n<div class="signature">\n${signature}\n</div>` : ""}
+</div>
 </body>
 </html>`;
-  const texte = [texteBrut(p.corps), signature ? `--\n${texteBrut(signature)}` : ""].filter(Boolean).join("\n\n");
+  const texteSignature = signature ? htmlVersTexte(signature) : "";
+  const texte = [texteBrut(p.corps), texteSignature ? `-- \n${texteSignature}` : ""].filter(Boolean).join("\n\n");
   return { html, texte };
 }
 
@@ -154,10 +149,14 @@ export function nettoyerHtml(html: string): string {
     .replace(/(href|src)\s*=\s*(["'])\s*(javascript|vbscript|data):[^"']*\2/gi, '$1="#"');
 }
 
-const ENTITES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", eacute: "é", egrave: "è", agrave: "à", ccedil: "ç", rsquo: "’", laquo: "«", raquo: "»", hellip: "…" };
+const ENTITES: Record<string, string> = {
+  nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", eacute: "é", Eacute: "É", egrave: "è", Egrave: "È", ecirc: "ê", agrave: "à",
+  Agrave: "À", acirc: "â", ccedil: "ç", Ccedil: "Ç", ocirc: "ô", ucirc: "û", ugrave: "ù", icirc: "î", rsquo: "’", lsquo: "‘", laquo: "«",
+  raquo: "»", hellip: "…", middot: "·", mdash: "—", ndash: "–", euro: "€", copy: "©",
+};
 const decoder = (t: string) =>
   t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
-    e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTITES[e.toLowerCase()] ?? m));
+    e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (Object.hasOwn(ENTITES, e) ? ENTITES[e] : Object.hasOwn(ENTITES, e.toLowerCase()) ? ENTITES[e.toLowerCase()] : m));
 
 /** Version texte d'un e-mail HTML (pour les messageries qui n'affichent pas le HTML, et contre le classement en indésirable). */
 export function htmlVersTexte(html: string): string {
@@ -196,4 +195,17 @@ export function rendreModeleHtml(modele: string, variables: Variables): string {
 /** Ajoute un fragment HTML juste avant </body> (ou à la fin s'il n'y en a pas). */
 export function ajouterAvantFinCorps(html: string, fragment: string): string {
   return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${fragment}\n</body>`) : `${html}\n${fragment}`;
+}
+
+/**
+ * Fragment à insérer dans un message : si une page complète est collée (<!DOCTYPE>, <html>, <head>, <body>),
+ * seul le contenu de <body> est gardé.
+ */
+export function fragmentHtml(html: string): string {
+  const corps = /<body\b[^>]*>([\s\S]*?)(<\/body\s*>|$)/i.exec(html);
+  return (corps ? corps[1] : html)
+    .replace(/<!DOCTYPE[^>]*>/gi, "")
+    .replace(/<head\b[\s\S]*?<\/head\s*>/gi, "")
+    .replace(/<\/?(html|head|body)\b[^>]*>/gi, "")
+    .trim();
 }

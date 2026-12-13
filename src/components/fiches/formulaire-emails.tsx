@@ -235,8 +235,6 @@ export function FormulaireSmtp({ action, initial, motDePasseEnregistre }: { acti
         <Champ libelle="Réponses à (facultatif)" name="repondre_a" type="email" defaultValue={valeur("repondre_a")} erreur={erreur("repondre_a")}
           autoComplete="off" aide="Si les réponses doivent aller à une autre adresse que l'expéditeur." />
       </Grille>
-      <ZoneTexte libelle="Signature" name="signature" rows={4} defaultValue={valeur("signature")} erreur={erreur("signature")}
-        aide="Ajoutée en bas de chaque nouveau message. Même mise en forme que les messages." />
       <BoutonEnvoi enCours="Enregistrement…">Enregistrer les réglages</BoutonEnvoi>
     </form>
   );
@@ -251,6 +249,53 @@ export function BoutonEssai({ action, adresse }: { action: ActionFormulaire; adr
       <p className="text-sm text-encre-70">Un court message d&apos;essai sera envoyé à <strong className="text-encre">{adresse}</strong>.</p>
       <BoutonConfirmation>Envoyer un essai</BoutonConfirmation>
     </form>
+  );
+}
+
+/** Code HTML de la signature ajoutée sous les e-mails écrits en texte. */
+export function FormulaireSignature({ action, initial }: { action: ActionFormulaire; initial: string }) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  return (
+    <form action={envoyer} key={etat.tentative ?? 0} className="space-y-5" noValidate>
+      <Retour etat={etat} />
+      <ZoneTexte libelle="Code HTML de la signature" name="signature" required rows={18} defaultValue={etat.valeurs?.signature ?? initial}
+        erreur={etat.champs?.signature} spellCheck={false} style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12, lineHeight: 1.5 }}
+        aide="Collez le code de la signature (une page complète est acceptée : seul le contenu de <body> est gardé). Les scripts éventuels sont retirés." />
+      <BoutonEnvoi enCours="Enregistrement…">Enregistrer la signature</BoutonEnvoi>
+    </form>
+  );
+}
+
+/** « Rétablir la signature d'origine », avec une confirmation. */
+export function BoutonRetablirSignature({ action }: { action: ActionFormulaire }) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  const [confirmer, setConfirmer] = useState(false);
+  return (
+    <form action={envoyer} key={etat.tentative ?? 0} className="space-y-3">
+      <Retour etat={etat} />
+      {confirmer ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-encre-70">Votre signature modifiée sera remplacée par la signature d&apos;origine.</p>
+          <BoutonConfirmationSimple>Oui, rétablir</BoutonConfirmationSimple>
+          <button type="button" onClick={() => setConfirmer(false)} className="text-sm font-semibold underline underline-offset-4">Annuler</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setConfirmer(true)}
+          className="inline-flex h-11 items-center justify-center rounded-lg border border-filet px-5 text-[15px] font-semibold text-encre transition hover:bg-encre/5">
+          Rétablir la signature d&apos;origine…
+        </button>
+      )}
+    </form>
+  );
+}
+
+function BoutonConfirmationSimple({ children }: { children: React.ReactNode }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" name="confirmation" value="oui" disabled={pending}
+      className="inline-flex h-11 items-center justify-center rounded-lg bg-signal px-5 text-[15px] font-semibold text-white transition hover:bg-signal/90 disabled:cursor-wait disabled:opacity-60">
+      {pending ? "Enregistrement…" : children}
+    </button>
   );
 }
 

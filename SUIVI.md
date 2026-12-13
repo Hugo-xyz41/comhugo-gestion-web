@@ -155,6 +155,18 @@ Demande de Hugo (13/12/2026) : utiliser ses propres e-mails mis en page en HTML 
 - [x] 159 tests réussis le 13/12/2026 (dont 13 sur les modèles HTML) ; compilation réussie
 - [ ] Essai par Hugo en préproduction, validation
 
+## Correctif — e-mails en texte simple + signature HTML (branche `correctif/emails-texte-signature`, partie de l'étape 4)
+
+Demande de Hugo (13/12/2026) : tous les e-mails, sauf ses modèles HTML, en texte simple sans mise en page (comme écrits à la main), signés de sa signature HTML, modifiable dans les paramètres.
+
+- [x] Plus de gabarit Com'Hugo (bandeau, fond, cadre) : texte avec la police de la messagerie du destinataire, puis la signature
+- [x] Signature HTML de Hugo optimisée (fragment, largeur souple 560 px max avec bloc fixe pour Outlook, entités, lien du site corrigé) ; version texte après « -- »
+- [x] Page **E-mails › Signature** (aussi dans le menu du haut « Signature e-mail ») : aperçu, code modifiable (page complète acceptée, scripts retirés), « Rétablir la signature d'origine » ; la signature n'est plus dans les réglages d'envoi
+- [x] Brouillons texte remis à jour à l'affichage et avant l'envoi (nouvelle signature appliquée) ; renvois et modèles HTML inchangés
+- [x] 163 tests réussis le 13/12/2026 ; compilation réussie
+- [ ] Essai par Hugo en préproduction, validation
+- Point signalé à Hugo : logo animé de la signature lourd (487 Ko)
+
 ## Décisions techniques
 
 | Date | Décision | Raison |
@@ -183,6 +195,7 @@ Demande de Hugo (13/12/2026) : utiliser ses propres e-mails mis en page en HTML 
 | 13/12/2026 | Modèles HTML : envoyés tels quels (pas de gabarit ni de signature ajoutés), valeurs des variables échappées, scripts/cadres/formulaires/attributs « on… » retirés à l'enregistrement, commentaires retirés à l'envoi (sauf « [if mso] ») | Respecter la mise en page de Hugo sans risque d'injection |
 | 13/12/2026 | Liste d'opposition vérifiée avant **tous** les envois (pas seulement la prospection) | Exigence du cahier des charges ; une adresse opposée ne peut recevoir aucun message |
 | 13/12/2026 | E-mails : uniquement ceux envoyés par l'application ; copie cachée à Hugo ; texte simple mis en page ; « Renvoyer » = copie identique | Choix de Hugo (étape 3) |
+| 13/12/2026 | E-mails texte **sans aucune mise en page** + signature HTML de Hugo (réglage `emails.signature_html`, signature d'origine dans le code) ; les modèles HTML gardent leur propre signature | Demande de Hugo : paraître écrits à la main (image de marque) |
 | 13/12/2026 | Envoi par **Nodemailer** (aucune dépendance) via la boîte `contact@comhugo.xyz` ; mot de passe saisi par Hugo dans l'application, chiffré | Bibliothèque de référence ; aucun secret dans le code |
 | 13/12/2026 | Préproduction : adresse de test `EMAIL_REDIRECTION` = boîte de Hugo `contact@comhugo.xyz` | Aucun client ne peut recevoir un essai |
 | 12/12/2026 | Pièces jointes : PDF uniquement, 10 Mo maximum | Devis signés et contrats ; limite le risque de fichiers malveillants |

@@ -61,7 +61,7 @@ describe.skipIf(!URL_TEST)("prospection sur base réelle", () => {
     pool = await preparerBase();
     await modifierReglagesSmtp(pool, {
       hote: "mail.comhugo.xyz", port: "465", chiffrement: "ssl", utilisateur: "contact@comhugo.xyz", mot_de_passe: "secret-de-test",
-      nom_expediteur: "Com'Hugo", email_expediteur: "contact@comhugo.xyz", repondre_a: "", copie_cachee: "", signature: "Hugo",
+      nom_expediteur: "Com'Hugo", email_expediteur: "contact@comhugo.xyz", repondre_a: "", copie_cachee: "",
     }, auteur);
   });
   afterAll(async () => {
@@ -96,6 +96,7 @@ describe.skipIf(!URL_TEST)("prospection sur base réelle", () => {
     expect(e).toMatchObject({ type: "prospection", prospectId: id, nomDestinataire: `Paul ${p.nom}` });
     expect(e.html).toContain("répondre « STOP »");
     expect(e.texte).toContain("répondre « STOP »");
+    expect(e.texte.indexOf("STOP")).toBeLessThan(e.texte.indexOf("-- \n")); // la phrase STOP avant la signature
     const serveur = transportSimule();
     expect((await envoyerEmail(pool, brouillon, auteur, { ...prod, transport: serveur.transport })).ok).toBe(true);
     expect(serveur.envois[0].text).toContain("STOP");
