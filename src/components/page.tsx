@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { STATUTS_CLIENT, TYPES_SITE, type StatutClient, type TypeSite } from "@/lib/metier/libelles";
+import { STATUTS_CLIENT, STATUTS_EMAIL, TYPES_SITE, type StatutClient, type StatutEmail, type TypeSite } from "@/lib/metier/libelles";
 import type { EtatPeriode } from "@/lib/metier/renouvellements";
 
 /** Briques de mise en page de l'espace connecté. */
@@ -189,5 +189,24 @@ export function Info({ libelle, children }: { libelle: string; children: React.R
       <dt className="text-encre-45">{libelle}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </>
+  );
+}
+
+const STYLES_EMAIL: Record<StatutEmail, string> = {
+  brouillon: "border border-encre/40 text-encre",
+  envoi_en_cours: "bg-fond text-encre-70",
+  envoye: "bg-emerald-50 text-emerald-800 border border-emerald-600/40",
+  erreur: "bg-signal text-white",
+  a_verifier: "border border-signal text-signal",
+  annule: "border border-dashed border-encre/30 text-encre-45",
+};
+
+/** Statut d'un e-mail (brouillon, envoyé, erreur…). */
+export function BadgeStatutEmail({ statut }: { statut: StatutEmail }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLES_EMAIL[statut]}`}>
+      {statut === "envoye" && <span aria-hidden="true" className="mr-1">✓</span>}
+      {STATUTS_EMAIL[statut]}
+    </span>
   );
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fiches de démonstration pour essayer l'application — PRÉPRODUCTION UNIQUEMENT (refusé ailleurs).
 #   donnees-test.sh            crée 4 clients « TEST · … » avec contacts, sites et prestations (si absents)
-#   donnees-test.sh --effacer  supprime toutes les fiches « TEST · … », leurs prestations, devis, PDF et historique
+#   donnees-test.sh --effacer  supprime toutes les fiches « TEST · … », leurs prestations, devis, PDF, e-mails et historique
 # Les échéances sont calculées à partir de la date du jour, pour que le calendrier ait toujours de quoi montrer.
 # Les formules de maintenance ne sont PAS remplies (c'est Hugo qui les saisit).
 # Adresses fictives : domaines réservés .example et numéros réservés à la fiction (01 99 00 …).
@@ -32,6 +32,11 @@ CREATE TEMPORARY TABLE t_entites AS
   UNION SELECT id FROM t_services UNION SELECT id FROM t_periodes UNION SELECT id FROM t_devis;
 DELETE FROM activity_log WHERE entity_id IN (SELECT id FROM t_entites)
    OR JSON_VALUE(details, '\$.client_id') IN (SELECT id FROM t_clients);
+CREATE TEMPORARY TABLE t_emails AS
+  SELECT id FROM outbound_emails WHERE client_id IN (SELECT id FROM t_clients) OR period_id IN (SELECT id FROM t_periodes);
+DELETE FROM activity_log WHERE entity_type = 'email' AND entity_id IN (SELECT id FROM t_emails);
+UPDATE outbound_emails SET resend_of = NULL WHERE id IN (SELECT id FROM t_emails);
+DELETE FROM outbound_emails WHERE id IN (SELECT id FROM t_emails);
 DELETE FROM quotes WHERE id IN (SELECT id FROM t_devis);
 DELETE FROM attachments WHERE entity_type = 'devis' AND entity_id IN (SELECT id FROM t_devis);
 DELETE FROM reminders WHERE period_id IN (SELECT id FROM t_periodes);

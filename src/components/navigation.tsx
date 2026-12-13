@@ -9,6 +9,7 @@ const LIENS = [
   { href: "/sites", libelle: "Sites" },
   { href: "/prestations", libelle: "Prestations" },
   { href: "/rappels", libelle: "Rappels" },
+  { href: "/emails", libelle: "E-mails" },
   { href: "/calendrier", libelle: "Calendrier" },
   { href: "/formules", libelle: "Formules" },
   { href: "/regles", libelle: "Règles" },

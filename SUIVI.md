@@ -9,7 +9,7 @@ Dernière mise à jour : 13 décembre 2026
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ✅ Terminée — `v0.2.0` en production le 12/12/2026 |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` |
-| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | 🟡 Cadrage (choix à valider par Hugo) |
+| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | 🟡 En préproduction, à valider par Hugo |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
@@ -107,6 +107,23 @@ Dernière mise à jour : 13 décembre 2026
 - [ ] Fusion dans `main` et publication de `v0.4.0` par Hugo
 - [ ] Production : après validation et publication de la version par Hugo, ajouter le cron `taches.sh` (accord de Hugo)
 
+## Étape 3 — détail (branche `fonction/etape-3-emails`, partie de `fonction/etape-2-rappels`)
+
+Choix de Hugo (13/12/2026) : page « E-mails » limitée aux e-mails **envoyés par l'application** ; **copie cachée** de chaque envoi à Hugo ; rédaction en **texte simple mis en page** ; « Renvoyer » = **copie identique** (adresse modifiable).
+
+- [x] Migration `007_emails` : `smtp_settings` (mot de passe chiffré), `email_templates` (modèle « Rappel de renouvellement », texte proposé à relire par Hugo), `outbound_emails` (historique complet)
+- [x] Page **« E-mails »** : tous les e-mails envoyés avec date et destinataire, filtres (envoyés, brouillons, à vérifier / erreurs), recherche
+- [x] **« Écrire un e-mail »** depuis la page E-mails ou la fiche client (contacts proposés, modèles), aperçu, puis **envoi en deux temps** (« Envoyer… » → « Oui, envoyer maintenant »)
+- [x] **« Renvoyer »** : copie identique à la même adresse ou à une autre, reliée à l'original
+- [x] Fiche client : carte **« E-mails »** (uniquement les e-mails de ce client) + historique
+- [x] Rappels : bouton **« Préparer l'e-mail »** (brouillon rempli : prénom, échéance, date limite, montants) ; rappel traité à l'envoi
+- [x] Réglages d'envoi (SMTP `mail.comhugo.xyz:465`, TLS 1.3 minimum, mot de passe saisi par Hugo, chiffré), signature, **e-mail d'essai**
+- [x] Modèles modifiables, variables contrôlées
+- [x] Sécurité : préproduction → adresse de test uniquement ; développement → jamais ; anti double envoi ; « à vérifier » sans nouvelle tentative ; texte échappé, aperçu dans un cadre isolé ; objet et adresses sur une ligne (pas d'injection d'en-têtes)
+- [x] 132 tests réussis le 13/12/2026 (dont 31 sur les e-mails, serveur SMTP simulé) ; compilation réussie ; bibliothèque Nodemailer 10.6.6 (aucune dépendance)
+- [ ] Préproduction : saisie du mot de passe SMTP par Hugo, e-mail d'essai, essais
+- [ ] Validation par Hugo
+
 ## Décisions techniques
 
 | Date | Décision | Raison |
@@ -131,12 +148,17 @@ Dernière mise à jour : 13 décembre 2026
 | 12/12/2026 | Date limite de signature proposée **30 jours avant l'échéance** (modifiable à chaque période) | Choix de Hugo |
 | 12/12/2026 | Rappels : rattrapage « seul le plus récent », arrêt « dès le devis signé », calcul à 7 h ; un seul rappel à traiter par prestation | Choix de Hugo (étape 2) |
 | 12/12/2026 | Page « Règles » : récapitulatif des règles ; réglables = rappels, date limite proposée, TVA proposée ; le reste est fixe (sécurité, anti-doublon) | Demande de Hugo |
+| 13/12/2026 | E-mails : uniquement ceux envoyés par l'application ; copie cachée à Hugo ; texte simple mis en page ; « Renvoyer » = copie identique | Choix de Hugo (étape 3) |
+| 13/12/2026 | Envoi par **Nodemailer** (aucune dépendance) via la boîte `contact@comhugo.xyz` ; mot de passe saisi par Hugo dans l'application, chiffré | Bibliothèque de référence ; aucun secret dans le code |
+| 13/12/2026 | Préproduction : adresse de test `EMAIL_REDIRECTION` = boîte de Hugo `contact@comhugo.xyz` | Aucun client ne peut recevoir un essai |
 | 12/12/2026 | Pièces jointes : PDF uniquement, 10 Mo maximum | Devis signés et contrats ; limite le risque de fichiers malveillants |
 | 12/12/2026 | Calendrier des renouvellements avancé de l'étape 2 à la partie **1c** ; placé sur la **date d'échéance** | Demande de Hugo (visibilité des mois à venir) ; il n'affiche que de vraies prestations, donc après leur création |
 | 12/12/2026 | Type de site : Vitrine, E-commerce, Autre ; les sites saisis avant restent « à préciser » | Choix de Hugo ; aucune donnée inventée |
 | 12/12/2026 | Authentification écrite avec la cryptographie intégrée à Node.js plutôt qu'avec Better Auth ; mysql2 + SQL versionné plutôt que Drizzle | Moins de dépendances externes (sécurité), parcours sur mesure (lien unique, compte unique), entièrement testé sur base réelle |
 
 ## Problèmes connus / points à vérifier
+
+- 13/12/2026 : `npm audit` signale des failles dans des outils de **développement et de compilation** (vitest, postcss interne à Next.js) ; corrections = mises à jour majeures (vitest 5, Next.js 16), à planifier dans une branche dédiée. L'application en ligne n'exécute pas ces outils.
 
 - 12/12/2026 : en ajoutant la ligne `taches.sh` au cron de la **préproduction**, la ligne de sauvegarde de 3 h 15 a été effacée par la commande utilisée ; remise en place 2 minutes plus tard, aucune sauvegarde manquée. Pour la production : écrire le cron complet depuis un fichier, après avoir relu l'existant, et vérifier.
 

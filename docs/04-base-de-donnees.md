@@ -11,7 +11,8 @@ clients 1─n contacts
 clients 1─n sites ─n─1 contacts (contact principal)
 sites   1─n services ─n─1 maintenance_plans
 services 1─n service_periods 1─n quotes
-service_periods 1─n reminders 1─1 outbound_emails
+service_periods 1─n reminders 1─n outbound_emails (brouillon, envois, renvois)
+clients 1─n outbound_emails ─n─1 email_templates ; outbound_emails 1─n outbound_emails (renvois)
 sites   1─1 tech_profiles 1─n site_plugins
 sites   1─n seo_audits 1─n seo_audit_pages, seo_issues
 prospects 1─n prospect_followups, outbound_emails
@@ -42,9 +43,9 @@ activity_log → journal des opérations sensibles
 | 2 | `service_periods.deadline_set_on` | Jour (Paris) où la date limite de signature actuelle a été fixée — sert au réglage « aucun rattrapage » |
 | 2 | `reminders` | Rappel calculé — **clé unique (période, date limite de signature, délai)** ; statut : à traiter, traité, ignoré, remplacé (un plus récent existe), obsolète (date limite modifiée), sans objet (devis signé, prestation arrêtée) ; note et date de traitement |
 | 2 | `job_runs` | Exécutions des tâches planifiées (jour de Paris, automatique ou manuel, réussi / échec, bilan) ; le verrou `GET_LOCK` empêche deux calculs simultanés |
-| 3 | `email_templates` | Modèles HTML (type, délai, objet, contenu, variables) |
-| 3 | `outbound_emails` | Brouillon → à valider → envoi en cours → envoyé / erreur / **à vérifier** / reporté / annulé ; copie du message, destinataire, date, résultat |
-| 3 | `smtp_settings` | Configuration SMTP, mot de passe **chiffré** |
+| 3 | `email_templates` | Modèles modifiables par Hugo (nom, objet, texte avec variables `{{echeance}}`…) ; `rappel_renouvellement` sert aux rappels |
+| 3 | `outbound_emails` | Chaque e-mail, jamais supprimé : libre, rappel, renvoi, essai ; statut brouillon → envoi en cours → envoyé / erreur / **à vérifier** / annulé ; destinataire choisi, adresse réelle d'envoi (`delivered_to`, adresse de test en préproduction), copie cachée, message HTML et texte tels qu'envoyés, réponse du serveur, dates ; `resend_of` relie un renvoi à l'original |
+| 3 | `smtp_settings` | Une ligne : serveur, port, chiffrement (TLS 1.3 minimum), identifiant, mot de passe **chiffré AES-256-GCM**, expéditeur, réponses à, copie cachée, signature |
 | 3 | `app_settings` (créée en 2) | + coordonnées Com'Hugo, adresse des rapports, limites d'envoi |
 | 4 | `prospects` | Entreprise, contact, site, type, technologie, statut commercial, **provenance, date de collecte, base légale, opposition** |
 | 4 | `prospect_followups` | Relances programmées (J+7, J+15…) |
@@ -61,4 +62,7 @@ activity_log → journal des opérations sensibles
 - Contrainte d'unicité en base sur `reminders (period_id, quote_deadline, offset_days)` (étape 2, testée) ; insertion par `INSERT IGNORE`.
 - Si la date limite de signature change : les rappels **en attente** de l'ancienne date passent à « obsolète » immédiatement et de nouveaux sont calculés ; les rappels **traités** (et plus tard envoyés) restent dans l'historique.
 - Un rappel traité, ignoré ou remplacé n'est jamais recréé ; un seul rappel « à traiter » par période (le plus récent).
-- Un e-mail passe à « envoi en cours » avant l'appel SMTP. Sans confirmation du serveur SMTP : statut « à vérifier », **aucune nouvelle tentative automatique**.
+- Un e-mail passe à « envoi en cours » avant l'appel SMTP, par une mise à jour conditionnelle (`WHERE status IN ('brouillon','erreur')`) : deux clics simultanés ne peuvent pas l'envoyer deux fois (testé).
+- Échec avant la transmission (connexion, identifiants, adresse refusée) : « erreur », Hugo peut réessayer. Échec pendant ou après la transmission, ou envoi interrompu depuis plus de 10 minutes : « à vérifier », **aucune nouvelle tentative automatique** ; Hugo indique s'il l'a reçu en copie cachée.
+- Un seul brouillon ouvert par rappel ; le rappel passe « traité » quand son e-mail est parti.
+- « Renvoyer » crée un nouvel e-mail (copie identique du HTML), relié à l'original.

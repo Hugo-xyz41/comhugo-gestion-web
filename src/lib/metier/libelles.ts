@@ -67,3 +67,17 @@ export const ARRETS = {
   devis_envoye: "Dès le devis envoyé",
 } as const;
 export type Arret = keyof typeof ARRETS;
+
+/** E-mails (étape 3). */
+export const STATUTS_EMAIL = {
+  brouillon: "Brouillon — à envoyer",
+  envoi_en_cours: "Envoi en cours",
+  envoye: "Envoyé",
+  erreur: "Non envoyé (erreur)",
+  a_verifier: "À vérifier",
+  annule: "Annulé",
+} as const;
+export type StatutEmail = keyof typeof STATUTS_EMAIL;
+
+export const TYPES_EMAIL = { libre: "E-mail libre", rappel: "Rappel de renouvellement", renvoi: "Renvoi", essai: "Essai de configuration" } as const;
+export type TypeEmail = keyof typeof TYPES_EMAIL;

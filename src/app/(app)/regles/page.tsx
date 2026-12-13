@@ -129,8 +129,13 @@ export default async function PageRegles() {
             titre="E-mails aux clients"
             regles={[
               <>{fort("Aucun e-mail n'est envoyé à un client sans votre validation explicite")}, message par message.</>,
-              <>La préproduction et le développement ne peuvent jamais écrire à un client.</>,
-              <>Pour l&apos;instant, l&apos;application n&apos;envoie aucun e-mail : la préparation des messages arrive à l&apos;étape 3.</>,
+              <>Un e-mail ne part qu&apos;après « Envoyer » puis {fort("« Oui, envoyer maintenant »")} ; aucune tâche planifiée n&apos;envoie de message.</>,
+              <>« Préparer l&apos;e-mail » d&apos;un rappel crée seulement un {fort("brouillon")}, modifiable ; le rappel passe « traité » une fois l&apos;e-mail parti.</>,
+              <>« Renvoyer » envoie une {fort("copie identique")}, à la même adresse ou à une autre, après confirmation ; le renvoi est relié à l&apos;original.</>,
+              <>Chaque envoi vous est adressé en {fort("copie cachée")} ; tous les e-mails restent dans l&apos;historique (page E-mails et fiche client).</>,
+              <>Envoi incertain (pas de réponse du serveur) : statut « à vérifier », {fort("jamais de nouvelle tentative automatique")}.</>,
+              <>La préproduction n&apos;écrit qu&apos;à votre adresse de test, le développement jamais : aucun client ne peut recevoir un essai.</>,
+              <>Mot de passe de la messagerie {fort("chiffré")}, jamais réaffiché ni écrit dans les journaux.</>,
             ]}
           />
           <Regles

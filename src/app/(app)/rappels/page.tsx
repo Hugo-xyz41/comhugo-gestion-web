@@ -12,6 +12,8 @@ import { lireReglages } from "@/lib/metier/reglages";
 import { delaiTexte } from "@/lib/metier/renouvellements";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { actionLancerCalcul, actionTraiterRappel } from "./actions";
+import { actionPreparerRappel } from "../emails/actions";
+import { BoutonAction } from "@/components/fiches/formulaire-emails";
 
 export const metadata: Metadata = { title: "Rappels — COM'HUGO GESTION WEB" };
 
@@ -32,8 +34,8 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
     <>
       <TitrePage titre="Rappels de renouvellement" actions={<BoutonCalcul action={actionLancerCalcul} />}>
         Calculés chaque matin à partir de {reglages.heureCalcul} h, à J-{reglages.delaisRappels.join(", J-")} avant la{" "}
-        <strong className="font-semibold text-encre">date limite de signature du devis</strong>. Aucun e-mail n&apos;est envoyé :
-        indiquez simplement si le rappel est traité. Règles détaillées et réglables dans{" "}
+        <strong className="font-semibold text-encre">date limite de signature du devis</strong>. « Préparer l&apos;e-mail » crée un brouillon à partir du modèle :
+        rien ne part avant que vous ne l&apos;envoyiez. Sinon, indiquez simplement si le rappel est traité. Règles détaillées et réglables dans{" "}
         <Link href="/regles" className="font-medium text-encre underline decoration-signal underline-offset-4">Règles</Link>.
         {derniere && (
           <span className="mt-1 block text-[13px] text-encre-45">
@@ -83,7 +85,10 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
                       )}
                     </div>
                     {r.statut === "a_traiter" && (
-                      <div className="w-full sm:w-auto sm:min-w-96">
+                      <div className="w-full space-y-2 sm:w-auto sm:min-w-96">
+                        <BoutonAction action={actionPreparerRappel.bind(null, r.id)} enCours="Préparation…" variante="secondaire">
+                          Préparer l&apos;e-mail
+                        </BoutonAction>
                         <FormulaireTraiterRappel action={actionTraiterRappel.bind(null, r.id)} />
                       </div>
                     )}

@@ -27,6 +27,18 @@ const LIBELLES: Record<string, string> = {
   rappel_traite: "Rappel traité",
   rappel_ignore: "Rappel ignoré",
   reglages_modifies: "Règles modifiées",
+  email_brouillon: "Brouillon d'e-mail créé",
+  email_modifie: "Brouillon d'e-mail modifié",
+  email_annule: "Brouillon d'e-mail annulé",
+  email_envoye: "E-mail envoyé",
+  email_renvoye: "E-mail renvoyé",
+  email_erreur: "E-mail non envoyé (erreur)",
+  email_a_verifier: "E-mail à vérifier (envoi incertain)",
+  email_verifie_parti: "E-mail vérifié : bien parti",
+  email_verifie_non_parti: "E-mail vérifié : pas parti",
+  smtp_modifie: "Réglages d'envoi des e-mails modifiés",
+  modele_cree: "Modèle d'e-mail créé",
+  modele_modifie: "Modèle d'e-mail modifié",
 };
 
 const CHAMPS: Record<string, string> = {
@@ -85,7 +97,7 @@ export async function historiqueClient(base: Requetable, clientId: string, limit
   return lire(
     base,
     `(entity_type = 'client' AND entity_id = ?)
-      OR (entity_type IN ('contact', 'site', 'prestation', 'periode', 'devis', 'rappel') AND JSON_VALUE(details, '$.client_id') = ?)`,
+      OR (entity_type IN ('contact', 'site', 'prestation', 'periode', 'devis', 'rappel', 'email') AND JSON_VALUE(details, '$.client_id') = ?)`,
     [clientId, clientId],
     limite,
   );

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { compterFiches } from "@/lib/metier/clients";
 import { compterRenouvellements } from "@/lib/metier/prestations";
 import { compterRappelsATraiter } from "@/lib/metier/rappels";
+import { compterEmails } from "@/lib/metier/emails";
 
 function Chiffre({
   valeur,
@@ -53,11 +54,12 @@ function Repartition({ vitrines, ecommerce, autres }: { vitrines: number; ecomme
 
 export default async function Accueil() {
   const session = await exigerSession();
-  const [compte, fiches, renouvellements, rappels] = await Promise.all([
+  const [compte, fiches, renouvellements, rappels, emails] = await Promise.all([
     etatCompte(db(), session),
     compterFiches(db()),
     compterRenouvellements(db()),
     compterRappelsATraiter(db()),
+    compterEmails(db()),
   ]);
   const pluriel = (n: number) => (n > 1 ? "s" : "");
   return (
@@ -101,6 +103,20 @@ export default async function Accueil() {
           <Chiffre valeur={renouvellements.devisEnAttente} libelle="devis en attente de signature" href="/prestations?etat=devis_envoye" />
           <Chiffre valeur={renouvellements.signatureDepassee} libelle="dates limites de signature dépassées" href="/prestations?etat=ouvert" alerte />
           <Chiffre valeur={renouvellements.expires} libelle={`contrat${pluriel(renouvellements.expires)} expiré${pluriel(renouvellements.expires)}`} href="/prestations?etat=expire" alerte />
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold tracking-tight">E-mails</h2>
+          <Link href="/emails/nouveau" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
+            Écrire un e-mail
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Chiffre valeur={emails.brouillons} libelle={`brouillon${pluriel(emails.brouillons)} à envoyer`} href="/emails?vue=brouillons" />
+          <Chiffre valeur={emails.problemes} libelle="à vérifier ou en erreur" href="/emails?vue=problemes" alerte />
+          <Chiffre valeur={emails.envoyes30j} libelle={`envoyé${pluriel(emails.envoyes30j)} ces 30 derniers jours`} href="/emails?vue=envoyes" />
         </div>
       </section>
 

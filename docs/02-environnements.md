@@ -25,9 +25,11 @@ Chaque environnement déclare son nom : `development`, `preproduction` ou `produ
 
 Le module d'envoi d'e-mails vérifie cette variable **avant chaque envoi** :
 
-- `production` : envoi normal (toujours après validation manuelle).
-- `preproduction` : le destinataire est remplacé par `EMAIL_REDIRECTION` ; l'objet est préfixé `[PRÉPROD]`.
-- `development` : aucun envoi réseau ; le message est enregistré localement pour consultation.
+- `production` : envoi au destinataire choisi, toujours après « Envoyer » puis « Oui, envoyer maintenant » ; copie cachée à l'adresse réglée par Hugo.
+- `preproduction` : le message part **uniquement** à `EMAIL_REDIRECTION` (sans copie cachée), objet préfixé `[PRÉPROD]`, bandeau rappelant le destinataire prévu. Sans `EMAIL_REDIRECTION`, rien ne part.
+- `development` : aucun envoi, jamais.
+
+Code : `src/lib/emails/envoi.ts` (`destinationEnvoi`, testé).
 
 Si la variable est absente ou inconnue, **aucun e-mail ne part**.
 
