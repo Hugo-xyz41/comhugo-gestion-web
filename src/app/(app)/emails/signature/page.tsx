@@ -11,7 +11,7 @@ import { actionRetablirSignature, actionSignature } from "../actions";
 export const metadata: Metadata = { title: "Signature e-mail — COM'HUGO GESTION WEB" };
 
 const EXEMPLE =
-  "Bonjour Marie,\n\nLe contrat de maintenance de votre site arrive à échéance le 15 janvier 2027.\nJe vous propose de le renouveler pour une année : le devis est en pièce jointe de ce message.\n\nJe reste disponible pour en parler.\n\nBien cordialement,\nHugo";
+  "Bonjour Marie,\n\nLe contrat de maintenance de votre site arrive à échéance le 15 janvier 2027.\nJe vous en propose le renouvellement pour une nouvelle année : répondez simplement à ce message pour me confirmer votre choix.\n\nJe reste disponible pour en parler.\n\nBien cordialement,\nHugo";
 
 export default async function PageSignature() {
   await exigerSession();

@@ -24,7 +24,7 @@ export default async function PageFormule({ params }: { params: Promise<{ id: st
       <Carte>
         <FormulaireFormule
           action={actionModifierFormule.bind(null, f.id)}
-          initial={{ description: f.description ?? "", prix: montantSaisie(f.prix), inclus: f.inclus ?? "", conditions: f.conditions ?? "" }}
+          initial={{ description: f.description ?? "", prix: montantSaisie(f.prix), inclus: f.inclus ?? "", conditions: f.conditions ?? "", resume: f.resume ?? "" }}
           annuler="/formules"
           bouton="Enregistrer la formule"
         />

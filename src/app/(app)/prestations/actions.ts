@@ -24,7 +24,7 @@ import type { Auteur, ResultatMetier } from "@/lib/metier/validation";
 const CHAMPS_PRESTATION = ["type", "intitule", "formule", "description", "debut_contrat", "statut", "notes"];
 const CHAMPS_PERIODE = ["debut", "echeance", "limite_devis", "ht", "tva", "notes_periode"];
 const CHAMPS_DEVIS = ["numero", "ht", "envoye_le", "signe_le", "notes"];
-const CHAMPS_FORMULE = ["description", "prix", "inclus", "conditions"];
+const CHAMPS_FORMULE = ["description", "prix", "inclus", "conditions", "resume"];
 
 async function auteur(): Promise<Auteur> {
   const session = await exigerSession();

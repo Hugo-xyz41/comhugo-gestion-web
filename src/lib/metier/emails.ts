@@ -25,6 +25,7 @@ import { PHRASE_OPPOSITION, STATUTS_EMAIL, TYPES_EMAIL, TYPES_PRESTATION, type S
 import { apresEnvoiProspect, lireProspect, nomContact, oppositionPour, prochaineRelance } from "./prospects";
 import { lireReglages } from "./reglages";
 import { formaterMontant } from "./montants";
+import { offreRenouvellement } from "./offre";
 import { analyser, echec, estUuid, formaterDate, motifRecherche, type Auteur, type ResultatMetier } from "./validation";
 
 /**
@@ -620,12 +621,12 @@ export async function annulerBrouillon(base: Requetable, id: string, auteur: Aut
 async function contexteRappel(base: Requetable, rappelId: string) {
   const [l] = await lignes<{
     id: string; status: string; period_id: string; quote_deadline: string; ends_on: string; price_ht_cents: number; price_ttc_cents: number;
-    kind: TypePrestation; label: string | null; plan_name: string | null; site_name: string; url: string; client_id: string; client_name: string;
-    main_contact_id: string | null;
+    kind: TypePrestation; label: string | null; plan_id: string | null; plan_name: string | null; plan_site_type: string | null; plan_size: string | null;
+    site_name: string; url: string; client_id: string; client_name: string; main_contact_id: string | null;
   }>(
     base,
     `SELECT r.id, r.status, r.period_id, r.quote_deadline, p.ends_on, p.price_ht_cents, p.price_ttc_cents, sv.kind, sv.label,
-            mp.name AS plan_name, s.name AS site_name, s.url, s.main_contact_id, c.id AS client_id, c.name AS client_name
+            sv.plan_id, mp.name AS plan_name, mp.site_type AS plan_site_type, mp.size AS plan_size, s.name AS site_name, s.url, s.main_contact_id, c.id AS client_id, c.name AS client_name
        FROM reminders r
        JOIN service_periods p ON p.id = r.period_id
        JOIN services sv ON sv.id = p.service_id
@@ -641,6 +642,14 @@ async function contexteRappel(base: Requetable, rappelId: string) {
   const [prenom] = contact
     ? await lignes<{ first_name: string | null }>(base, "SELECT first_name FROM contacts WHERE id = ?", [contact.contactId])
     : [];
+  // Formules proposées : celles de la même taille de site que la formule actuelle (n°1, n°2, n°3).
+  const formules = l.plan_id
+    ? (await lignes<{ id: string; level: number; annual_price_cents: number | null; email_summary: string | null }>(
+        base,
+        "SELECT id, level, annual_price_cents, email_summary FROM maintenance_plans WHERE site_type = ? AND size = ? ORDER BY level",
+        [l.plan_site_type, l.plan_size],
+      )).map((f) => ({ id: f.id, niveau: Number(f.level), prix: f.annual_price_cents === null ? null : Number(f.annual_price_cents), resume: f.email_summary }))
+    : [];
   const variables: Variables = {
     prenom: prenom?.first_name ?? null,
     nom_contact: contact?.nom ?? null,
@@ -655,6 +664,13 @@ async function contexteRappel(base: Requetable, rappelId: string) {
     jours_restants: String(Math.max(joursEntre(aujourdhuiParis(), l.quote_deadline), 0)),
     montant_ht: formaterMontant(Number(l.price_ht_cents)),
     montant_ttc: formaterMontant(Number(l.price_ttc_cents)),
+    offre_renouvellement: offreRenouvellement({
+      type: l.kind,
+      libelle: l.label,
+      prixActuel: l.price_ht_cents === null ? null : Number(l.price_ht_cents),
+      formuleActuelle: l.plan_id,
+      formules: l.kind === "maintenance" || l.kind === "hebergement_domaine_maintenance" ? formules : [],
+    }),
   };
   return { ligne: l, contact, variables };
 }

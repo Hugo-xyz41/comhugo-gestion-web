@@ -167,6 +167,16 @@ Demande de Hugo (13/12/2026) : tous les e-mails, sauf ses modèles HTML, en text
 - [ ] Essai par Hugo en préproduction, validation
 - Point signalé à Hugo : logo animé de la signature lourd (487 Ko)
 
+## Correctif — e-mail de rappel : proposer le renouvellement et les formules (même branche)
+
+Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** (facturation électronique). L'application n'envoie aucun devis : l'e-mail de rappel annonce l'échéance, rappelle l'importance d'un site à jour et propose le renouvellement ; le client répond avec son choix, Hugo fait le devis dans Henrri puis le note dans l'application (envoyé, signé).
+
+- [x] Migration `010_offre_renouvellement` : résumé court de chaque formule pour l'e-mail (rédigé à partir du contenu « vitrine » saisi par Hugo, modifiable dans Formules) ; nouveau texte du modèle de rappel (s'il n'a pas été modifié)
+- [x] Variable `{{offre_renouvellement}}` : maintenance → formules n°1/n°2/n°3 de la même taille de site (prix du client pour sa formule actuelle) + « OPTION : 🌐 Gestion du nom de domaine et de l'hébergement » ; hébergement (+ domaine) → l'hébergement et son prix ; formule groupée → prix actuel + formules de maintenance
+- [x] Formules e-commerce : pas encore de contenu → seuls le nom et le prix apparaissent
+- [x] 170 tests réussis le 13/12/2026 ; compilation réussie
+- [ ] Essai par Hugo en préproduction, validation
+
 ## Décisions techniques
 
 | Date | Décision | Raison |
@@ -195,6 +205,7 @@ Demande de Hugo (13/12/2026) : tous les e-mails, sauf ses modèles HTML, en text
 | 13/12/2026 | Modèles HTML : envoyés tels quels (pas de gabarit ni de signature ajoutés), valeurs des variables échappées, scripts/cadres/formulaires/attributs « on… » retirés à l'enregistrement, commentaires retirés à l'envoi (sauf « [if mso] ») | Respecter la mise en page de Hugo sans risque d'injection |
 | 13/12/2026 | Liste d'opposition vérifiée avant **tous** les envois (pas seulement la prospection) | Exigence du cahier des charges ; une adresse opposée ne peut recevoir aucun message |
 | 13/12/2026 | E-mails : uniquement ceux envoyés par l'application ; copie cachée à Hugo ; texte simple mis en page ; « Renvoyer » = copie identique | Choix de Hugo (étape 3) |
+| 13/12/2026 | Devis et factures **uniquement dans Henrri** ; l'e-mail de rappel propose le renouvellement et les formules, le client répond avec son choix | Facturation électronique de Hugo ; aucun devis généré par l'application |
 | 13/12/2026 | E-mails texte **sans aucune mise en page** + signature HTML de Hugo (réglage `emails.signature_html`, signature d'origine dans le code) ; les modèles HTML gardent leur propre signature | Demande de Hugo : paraître écrits à la main (image de marque) |
 | 13/12/2026 | Envoi par **Nodemailer** (aucune dépendance) via la boîte `contact@comhugo.xyz` ; mot de passe saisi par Hugo dans l'application, chiffré | Bibliothèque de référence ; aucun secret dans le code |
 | 13/12/2026 | Préproduction : adresse de test `EMAIL_REDIRECTION` = boîte de Hugo `contact@comhugo.xyz` | Aucun client ne peut recevoir un essai |

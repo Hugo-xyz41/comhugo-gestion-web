@@ -24,6 +24,7 @@ export const VARIABLES_MODELE: Record<string, string> = {
   jours_restants: "Jours restants avant la date limite",
   montant_ht: "Montant HT du renouvellement",
   montant_ttc: "Montant TTC du renouvellement",
+  offre_renouvellement: "Rappels : formules de maintenance n°1, n°2, n°3 avec leurs prix (ou l'hébergement), selon la prestation",
 };
 
 export function echapperHtml(texte: string): string {
@@ -131,9 +132,13 @@ export function delaiEcheance(jours: number): string {
   return `dépassée depuis ${-jours} jour${jours < -1 ? "s" : ""}`;
 }
 
-/** Comme remplirVariables, mais chaque valeur est échappée : un nom de client ne peut pas casser la mise en page. */
+/**
+ * Comme remplirVariables, mais chaque valeur est échappée : un nom de client ne peut pas casser la mise en page.
+ * Une valeur sur plusieurs lignes (liste des formules) garde ses retours à la ligne et son **gras**.
+ */
 export function remplirVariablesHtml(modele: string, variables: Variables): string {
-  return modele.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, nom: string) => echapperHtml(variables[nom] ?? ""));
+  return modele.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, nom: string) =>
+    echapperHtml(variables[nom] ?? "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\r?\n/g, "<br>"));
 }
 
 /**
