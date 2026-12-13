@@ -199,7 +199,7 @@ Choix de Hugo : remplissage en **collant les infos « Santé du site »** de Wor
 - [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
 - [ ] Note : les contrôles de nuit de préproduction ne tournent que si la tâche planifiée y existe ; « Contrôler maintenant » marche toujours
 
-## Vue en fiches, logos, pictogrammes (13/12/2026, branche `fonction/vue-fiches-logos`, en préproduction pour essai)
+## Vue en fiches, logos, pictogrammes (13/12/2026, branche `fonction/vue-fiches-logos`, validée, à publier en `v0.5.0`)
 
 Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d'échéance ; logo **ajusté entier sur fond blanc** ; **icônes dessinées** (jeu libre Lucide).
 
@@ -215,7 +215,8 @@ Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d
 - [x] Règles : carte « E-mails : qui envoie quoi, et quand » (rappel : aucun e-mail automatique ; frise d'exemple avec les réglages actuels ; tableau des 6 sortes d'e-mails, destinataire et modèle utilisé)
 - [x] Rappels : 3 étapes expliquées (automatique / c'est vous), regroupement « Urgent », « Dans le mois », « Plus tard », compte à rebours des jours pour faire signer, frise rappel → signature → échéance, logo du site
 - [x] Tests : 190/190, déployé en préproduction (96e88c2)
-- [ ] Essai et validation par Hugo, puis publication (avec l'étape 5 et les formules e-commerce)
+- [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
+- [ ] Publication en `v0.5.0` par Hugo, avec l'étape 5 (les formules e-commerce sont déjà en production depuis `v0.4.1`)
 
 ## Décisions techniques
 
