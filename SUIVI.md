@@ -11,7 +11,7 @@ Dernière mise à jour : 13 décembre 2026
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
-| 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
+| 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
 | 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
 
@@ -186,7 +186,7 @@ Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** 
 - [x] Textes des formules e-commerce fournis par Hugo le 13/12/2026 : migration `011_formules_ecommerce` (branche `correctif/formules-ecommerce`), résumés pour l'e-mail rédigés à partir de ces textes — à publier en `v0.4.1`
 - Point signalé : logo animé de la signature lourd (487 Ko)
 
-## Étape 5 — fiches techniques (développée le 13/12/2026, branche `fonction/etape-5-technique`, en préproduction pour essai)
+## Étape 5 — fiches techniques (13/12/2026, en production depuis `v0.5.0`)
 
 Choix de Hugo : remplissage en **collant les infos « Santé du site »** de WordPress (saisie manuelle toujours possible) ; **contrôles automatiques chaque nuit** (sources publiques uniquement) ; fiche à revérifier au bout de **3 mois** (réglable).
 
@@ -197,9 +197,9 @@ Choix de Hugo : remplissage en **collant les infos « Santé du site »** de Wor
 - [x] Alertes internes (aucun e-mail) : urgent / à prévoir / à compléter, sur la fiche, page « Technique » (interventions), 3 compteurs sur l'accueil, règles et délai réglable dans « Règles »
 - [x] Tests automatiques : lecture Santé du site, versions, alertes, base réelle avec sources simulées (182/182)
 - [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
-- [ ] Note : les contrôles de nuit de préproduction ne tournent que si la tâche planifiée y existe ; « Contrôler maintenant » marche toujours
+- [x] Contrôles de nuit : en production, lancés par la tâche planifiée existante (`taches.sh`, toutes les 15 min) dès le prochain calcul du matin ; « Contrôler maintenant » marche toujours
 
-## Vue en fiches, logos, pictogrammes (13/12/2026, branche `fonction/vue-fiches-logos`, validée, à publier en `v0.5.0`)
+## Vue en fiches, logos, pictogrammes (13/12/2026, en production depuis `v0.5.0`)
 
 Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d'échéance ; logo **ajusté entier sur fond blanc** ; **icônes dessinées** (jeu libre Lucide).
 
@@ -216,7 +216,7 @@ Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d
 - [x] Rappels : 3 étapes expliquées (automatique / c'est vous), regroupement « Urgent », « Dans le mois », « Plus tard », compte à rebours des jours pour faire signer, frise rappel → signature → échéance, logo du site
 - [x] Tests : 190/190, déployé en préproduction (96e88c2)
 - [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
-- [ ] Publication en `v0.5.0` par Hugo, avec l'étape 5 (les formules e-commerce sont déjà en production depuis `v0.4.1`)
+- [x] Publiée en `v0.5.0` par Hugo le 13/12/2026 (avec l'étape 5) : migrations 012 et 013 appliquées en production, version active et en bonne santé
 
 ## Décisions techniques
 
