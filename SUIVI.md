@@ -8,9 +8,9 @@ Dernière mise à jour : 13 décembre 2026
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ✅ Terminée — `v0.2.0` en production le 12/12/2026 |
-| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` |
-| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` (avec l'étape 2) |
-| 4 | Prospection, relances, oppositions et RGPD | 🟡 En préproduction, à valider par Hugo |
+| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
+| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
+| 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
 | 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
@@ -60,7 +60,7 @@ Dernière mise à jour : 13 décembre 2026
 - [x] Test par Hugo le 12/12/2026 : création du compte par lien unique, QR code, connexion en deux étapes réussies (journal : `compte_cree`, `connexion` par code)
 - [x] Validation de 1a par Hugo (12/12/2026)
 - [x] Adresse IP enregistrée = celle du visiteur (et non celle du serveur o2switch) : la limite par IP est efficace (12/12/2026)
-- [ ] **Avant toute publication de `v0.2.0`** : installer le nouveau `deployer.sh` (avec migrations) sur la lune de production, avec l'accord de Hugo
+- [x] **Avant toute publication de `v0.2.0`** : installer le nouveau `deployer.sh` (avec migrations) sur la lune de production, avec l'accord de Hugo
 
 ### 1b · Clients, contacts, sites — ✅ validée par Hugo le 12/12/2026, avec le complément « type de site » (branche `fonction/etape-1b-clients`)
 - [x] Tables `clients`, `contacts`, `sites` (migration `002_clients_contacts_sites`, appliquée en préproduction le 12/12/2026)
@@ -104,8 +104,8 @@ Dernière mise à jour : 13 décembre 2026
 - [x] 101 tests réussis le 12/12/2026 (doublons, rattrapage, date modifiée, arrêt, heure d'été/hiver, verrou, réglages)
 - [x] Préproduction (12/12/2026) : migration 006 appliquée, cron `taches.sh` toutes les 15 min, fiches TEST (2 rappels : J-60 et J-15), `/api/taches` refuse sans secret (401)
 - [x] Essai et validation par Hugo (13/12/2026)
-- [ ] Fusion dans `main` et publication de `v0.4.0` par Hugo
-- [ ] Production : après validation et publication de la version par Hugo, ajouter le cron `taches.sh` (accord de Hugo)
+- [x] Fusion dans `main` et publication de `v0.4.0` par Hugo (13/12/2026)
+- [x] Production : cron `taches.sh` ajouté le 13/12/2026 avec l'accord de Hugo (toutes les 15 min, calcul une fois par jour à 7 h) ; premier calcul de contrôle réussi
 
 ## Étape 3 — détail (branche `fonction/etape-3-emails`, partie de `fonction/etape-2-rappels`)
 
@@ -124,7 +124,7 @@ Choix de Hugo (13/12/2026) : page « E-mails » limitée aux e-mails **envoyés 
 - [x] Préproduction (13/12/2026, 12 h 08) : migration 007 appliquée, `EMAIL_REDIRECTION=contact@comhugo.xyz`, fiches TEST rechargées (2 rappels à traiter : J-60 maintenance, J-15 hébergement), santé ok
 - [x] Essais et validation par Hugo (13/12/2026)
 - [x] Demande de Hugo : **Règles, Sécurité et Se déconnecter** déplacés dans une barre secondaire en haut de page ; le menu principal ne garde que l'outil de gestion
-- [ ] Fusion dans `main` (étapes 2 et 3) et publication de `v0.4.0` par Hugo, puis cron `taches.sh` en production (accord de Hugo)
+- [x] Fusion dans `main` et publication de `v0.4.0` par Hugo, puis cron `taches.sh` en production (13/12/2026)
 
 ## Étape 4 — détail (branche `fonction/etape-4-prospection`, partie de `fonction/etape-3-emails`)
 
@@ -140,8 +140,8 @@ Choix de Hugo (13/12/2026) : onglet **Prospection** dédié ; relances **J+7, J+
 - [x] Règles : relances réglables + règles fixes « Prospection et RGPD » ; compteurs sur l'accueil
 - [x] 146 tests réussis le 13/12/2026 (dont 14 sur la prospection) ; compilation réussie
 - [x] Préproduction (13/12/2026, 13 h 18) : migration 008 appliquée, fiches TEST rechargées (3 prospects : à contacter, relance n° 1 à faire, 4 ans sans contact ; 2 rappels), santé ok
-- [ ] Essais par Hugo
-- [ ] Validation par Hugo
+- [x] Essais par Hugo
+- [x] Validée et publiée par Hugo en `v0.4.0` le 13/12/2026
 
 ## Ajout — modèles d'e-mails HTML (branche `fonction/modeles-html`, partie de l'étape 4)
 
@@ -153,7 +153,7 @@ Demande de Hugo (13/12/2026) : utiliser ses propres e-mails mis en page en HTML 
 - [x] « dans N jours » recalculé à l'affichage du brouillon et juste avant l'envoi ; version texte générée automatiquement ; bandeau de préproduction en haut
 - [x] Brouillon HTML : objet et destinataire modifiables, corps fixe ; renvoi = copie identique
 - [x] 159 tests réussis le 13/12/2026 (dont 13 sur les modèles HTML) ; compilation réussie
-- [ ] Essai par Hugo en préproduction, validation
+- [x] Validé par Hugo, publié en `v0.4.0` le 13/12/2026
 
 ## Correctif — e-mails en texte simple + signature HTML (branche `correctif/emails-texte-signature`, partie de l'étape 4)
 
@@ -164,7 +164,7 @@ Demande de Hugo (13/12/2026) : tous les e-mails, sauf ses modèles HTML, en text
 - [x] Page **E-mails › Signature** (aussi dans le menu du haut « Signature e-mail ») : aperçu, code modifiable (page complète acceptée, scripts retirés), « Rétablir la signature d'origine » ; la signature n'est plus dans les réglages d'envoi
 - [x] Brouillons texte remis à jour à l'affichage et avant l'envoi (nouvelle signature appliquée) ; renvois et modèles HTML inchangés
 - [x] 163 tests réussis le 13/12/2026 ; compilation réussie
-- [ ] Essai par Hugo en préproduction, validation
+- [x] Validé par Hugo, publié en `v0.4.0` le 13/12/2026
 - Point signalé à Hugo : logo animé de la signature lourd (487 Ko)
 
 ## Correctif — e-mail de rappel : proposer le renouvellement et les formules (même branche)
@@ -176,6 +176,15 @@ Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** 
 - [x] Formules e-commerce : pas encore de contenu → seul le nom apparaît
 - [x] 170 tests réussis le 13/12/2026 ; compilation réussie
 - [x] Validé par Hugo le 13/12/2026 (prix retirés à sa demande)
+
+## Production — `v0.4.0` (13/12/2026)
+
+- [x] Publiée par Hugo ; mise en ligne automatique réussie (sauvegarde, migrations 006 à 010, santé ok)
+- [x] Mot de passe SMTP saisi par Hugo dans l'application ; e-mail d'essai envoyé avec succès
+- [x] Cron `taches.sh` ajouté (liste complète réécrite, deux tâches existantes conservées, copie : `~/comhugo-gestion/crontab-avant-taches.txt`)
+- [ ] Saisie des vraies données par Hugo ; relecture des résumés des formules
+- [ ] Textes des formules e-commerce à fournir par Hugo
+- Point signalé : logo animé de la signature lourd (487 Ko)
 
 ## Décisions techniques
 
