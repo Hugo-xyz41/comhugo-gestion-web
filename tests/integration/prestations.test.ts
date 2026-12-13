@@ -92,12 +92,18 @@ describe.skipIf(!URL_TEST)("prestations et renouvellements sur base réelle", ()
     ]);
     expect(liste.map((f) => f.prix)).toEqual([36000, 72000, 144000, 48000, 96000, 180000, 84000, 144000, 264000, 108000, 192000, 360000]);
     expect(liste.map((f) => f.taille)).toEqual([...Array(3).fill("standard"), ...Array(3).fill("importante"), ...Array(3).fill("petite"), ...Array(3).fill("grosse")]);
-    // Textes « vitrine » de Hugo sur les deux tailles de vitrine ; e-commerce encore vides (non fournis).
+    // Textes de Hugo : « vitrine » sur les deux tailles de vitrine, « boutique en ligne » sur les deux tailles de boutique.
     expect(liste[0].description).toContain("Offerte la 1ʳᵉ année pour tout site créé par Com'Hugo");
     expect(liste[3].inclus).toBe(liste[0].inclus);
     expect(liste[5].inclus).toContain("Limite d'intervention : 4h/mois");
     expect(liste[2].conditions).toContain("Gestion de boutique en ligne");
-    expect(liste.slice(6).every((f) => f.description === null && f.inclus === null)).toBe(true);
+    expect(liste[6].inclus).toContain("Test de commande après chaque mise à jour majeure");
+    expect(liste[9].inclus).toBe(liste[6].inclus);
+    expect(liste[8].description).toContain("Pour une boutique à fort volume ou à enjeux commerciaux.");
+    expect(liste[11].inclus).toContain("Limite d'intervention : 8h/mois");
+    expect(liste[7].conditions).toBe("Non inclus :\n- Gestion quotidienne des commandes et du catalogue\n- Développement de nouvelles fonctionnalités\n- Rédaction de contenu\n- Licences et extensions payantes");
+    expect(liste[10].resume).toContain("💳 Contrôle mensuel des paiements");
+    expect(liste.every((f) => f.resume)).toBe(true);
     expect(await modifierFormule(pool, formules.vitrine_standard_1, { description: "", prix: "abc", inclus: "", conditions: "" }, auteur)).toMatchObject({
       ok: false,
       champs: { prix: expect.stringContaining("Montant invalide") },

@@ -183,8 +183,19 @@ Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** 
 - [x] Mot de passe SMTP saisi par Hugo dans l'application ; e-mail d'essai envoyé avec succès
 - [x] Cron `taches.sh` ajouté (liste complète réécrite, deux tâches existantes conservées, copie : `~/comhugo-gestion/crontab-avant-taches.txt`)
 - [ ] Saisie des vraies données par Hugo ; relecture des résumés des formules
-- [ ] Textes des formules e-commerce à fournir par Hugo
+- [x] Textes des formules e-commerce fournis par Hugo le 13/12/2026 : migration `011_formules_ecommerce` (branche `correctif/formules-ecommerce`), résumés pour l'e-mail rédigés à partir de ces textes — à publier en `v0.4.1`
 - Point signalé : logo animé de la signature lourd (487 Ko)
+
+## Étape 5 — cadrage (13/12/2026, en attente du feu vert de Hugo)
+
+Choix de Hugo : remplissage en **collant les infos « Santé du site »** de WordPress (saisie manuelle toujours possible) ; **contrôles automatiques chaque nuit** (sources publiques uniquement) ; fiche à revérifier au bout de **3 mois** (réglable).
+
+- [ ] Onglet « Informations techniques » sur la fiche site : environnement, sécurité, référence du gestionnaire de mots de passe (jamais de mot de passe)
+- [ ] Extensions WordPress : nom, version, actif/inactif, dernière vérification, commentaires
+- [ ] « Coller les infos Santé du site » : aperçu des changements avant enregistrement
+- [ ] Contrôles de nuit : WordPress et extensions gratuites (wordpress.org), fin de support PHP, expiration du certificat SSL
+- [ ] Alertes internes (aucun e-mail) : fiche, liste « Interventions techniques », accueil ; règles dans « Règles »
+- [ ] Tests, préproduction avec fiches TEST, essai et validation par Hugo
 
 ## Décisions techniques
 
