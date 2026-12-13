@@ -208,6 +208,13 @@ Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d
 - [x] Pictogrammes : menu, boutons (choisis automatiquement d'après leur texte), titres de cartes, accueil
 - [x] Contraste : fond plus marqué, filets et textes secondaires plus foncés, en-têtes de cartes teintés, menu actif en violet foncé
 - [x] Tests : 187/187
+- [x] Retour de Hugo (13/12/2026) : « le design est bien » ; demande d'échéances bien plus visibles, d'un code couleur hébergement / maintenance, d'une page Règles détaillant les e-mails et d'une page Rappels plus claire
+- [x] Code couleur des échéances : **hébergement / domaine en vert**, **maintenance en bleu canard**, les deux pour la formule complète ; fond de la date : rouge (dépassée ou en alerte), orange (< 60 jours), coche (renouvellement réglé)
+- [x] Sites : échéance de chaque prestation affichée en grand (date, délai restant), liste triée par échéance la plus proche (ou alphabétique), compteurs « dépassées » / « moins de 60 jours » / « sans prestation »
+- [x] Vue en fiches : bandeau de couleur hébergement / maintenance, une pastille par échéance, fiches plus compactes (colonnes plus étroites) pour voir plus de sites
+- [x] Règles : carte « E-mails : qui envoie quoi, et quand » (rappel : aucun e-mail automatique ; frise d'exemple avec les réglages actuels ; tableau des 6 sortes d'e-mails, destinataire et modèle utilisé)
+- [x] Rappels : 3 étapes expliquées (automatique / c'est vous), regroupement « Urgent », « Dans le mois », « Plus tard », compte à rebours des jours pour faire signer, frise rappel → signature → échéance, logo du site
+- [x] Tests : 190/190, déployé en préproduction (96e88c2)
 - [ ] Essai et validation par Hugo, puis publication (avec l'étape 5 et les formules e-commerce)
 
 ## Décisions techniques
