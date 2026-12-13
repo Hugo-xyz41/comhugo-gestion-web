@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { lireConfiguration } from "@/lib/env";
 import { lancerCalcul } from "@/lib/metier/rappels";
+import { controlesAFaire, lancerControles } from "@/lib/metier/technique";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,9 @@ function secretValide(recu: string, attendu: string): boolean {
 
 /**
  * Tâches planifiées, appelées par le cron du serveur (bin/taches.sh) avec le secret CRON_SECRET.
- * Aujourd'hui : calcul des rappels de renouvellement (une fois par jour, à partir de l'heure réglée).
+ * - calcul des rappels de renouvellement (une fois par jour, à partir de l'heure réglée) ;
+ * - contrôles techniques des sites (versions WordPress, extensions, PHP, certificats SSL), une fois par jour également.
+ *   Ils peuvent durer plusieurs minutes : ils sont lancés en arrière-plan et la réponse n'attend pas leur fin.
  * N'envoie aucun e-mail.
  */
 export async function POST(requete: Request) {
@@ -24,5 +27,8 @@ export async function POST(requete: Request) {
     return NextResponse.json({ erreur: "Accès refusé." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
   const rappels = await lancerCalcul(db(), { declenchement: "planifie" });
-  return NextResponse.json({ rappels }, { headers: { "Cache-Control": "no-store" } });
+  const technique = await controlesAFaire(db());
+  if (technique)
+    void lancerControles(db(), { declenchement: "planifie" }).catch((erreur) => console.error("Contrôles techniques :", erreur));
+  return NextResponse.json({ rappels, technique: { lance: technique } }, { headers: { "Cache-Control": "no-store" } });
 }

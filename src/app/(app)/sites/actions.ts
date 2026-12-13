@@ -1,0 +1,139 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { EtatFormulaire } from "@/components/formulaire";
+import { contexteRequete, exigerSession } from "@/lib/auth/requete";
+import { db } from "@/lib/db";
+import { enregistrerLogo, POIDS_MAX_LOGO, supprimerLogo } from "@/lib/metier/logos";
+import { modifierReglagesTechnique } from "@/lib/metier/reglages";
+import {
+  apercuSante,
+  appliquerSante,
+  CHAMPS_FICHE,
+  enregistrerExtension,
+  lancerControles,
+  marquerVerifiee,
+  modifierProfil,
+  supprimerExtension,
+  type Apercu,
+} from "@/lib/metier/technique";
+import { TAILLE_MAX_SANTE } from "@/lib/technique/sante-site";
+import { estUuid, type Auteur } from "@/lib/metier/validation";
+
+/** Actions de la fiche technique des sites (étape 5). Aucune n'envoie d'e-mail. */
+
+async function auteur(): Promise<Auteur> {
+  const session = await exigerSession();
+  return { userId: session.userId, contexte: await contexteRequete() };
+}
+
+const lire = (donnees: FormData, champs: string[], max = 6000) =>
+  Object.fromEntries(champs.map((c) => [c, String(donnees.get(c) ?? "").slice(0, max)]));
+
+function rafraichir(siteId: string) {
+  revalidatePath(`/sites/${siteId}`);
+  revalidatePath("/technique");
+  revalidatePath("/sites");
+  revalidatePath("/");
+}
+
+export async function actionProfil(siteId: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const valeurs = lire(donnees, [...CHAMPS_FICHE, "verifiee"]);
+  const resultat = await modifierProfil(db(), siteId, valeurs, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
+  rafraichir(siteId);
+  redirect(`/sites/${siteId}`);
+}
+
+export async function actionVerifiee(siteId: string, _: EtatFormulaire): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const resultat = await marquerVerifiee(db(), siteId, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, tentative: Date.now() };
+  rafraichir(siteId);
+  return { message: "Fiche marquée vérifiée aujourd'hui.", tentative: Date.now() };
+}
+
+export type EtatSante = EtatFormulaire & { apercu?: Apercu; texte?: string };
+
+/** « Santé du site » : 1er envoi = aperçu des changements ; « Appliquer » = enregistrement. */
+export async function actionSante(siteId: string, _: EtatSante, donnees: FormData): Promise<EtatSante> {
+  const a = await auteur();
+  const texte = String(donnees.get("sante") ?? "").slice(0, TAILLE_MAX_SANTE);
+  if (donnees.get("etape") === "appliquer") {
+    const resultat = await appliquerSante(db(), siteId, texte, a);
+    if (!resultat.ok) return { erreur: resultat.erreur, tentative: Date.now() };
+    rafraichir(siteId);
+    const { ajoutees, modifiees, retirees, champs } = resultat.apercu;
+    return {
+      message: `Fiche mise à jour : ${champs.length} information(s), ${ajoutees.length} extension(s) ajoutée(s), ${modifiees.length} mise(s) à jour, ${retirees.length} retirée(s).`,
+      tentative: Date.now(),
+    };
+  }
+  const resultat = await apercuSante(db(), siteId, texte);
+  if (!resultat.ok) return { erreur: resultat.erreur, texte, tentative: Date.now() };
+  return { apercu: resultat.apercu, texte, tentative: Date.now() };
+}
+
+export async function actionExtension(siteId: string, id: string | null, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const valeurs = lire(donnees, ["nom", "version", "active", "verifiee_le", "commentaires", "identifiant"]);
+  const resultat = await enregistrerExtension(db(), siteId, id, valeurs, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
+  rafraichir(siteId);
+  redirect(`/sites/${siteId}#extensions`);
+}
+
+export async function actionSupprimerExtension(siteId: string, id: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  if (donnees.get("confirmation") !== "oui") return { erreur: "Confirmez le retrait.", tentative: Date.now() };
+  const resultat = await supprimerExtension(db(), siteId, id, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, tentative: Date.now() };
+  rafraichir(siteId);
+  redirect(`/sites/${siteId}#extensions`);
+}
+
+/** « Contrôler maintenant » : versions officielles, extensions et certificat de ce site seulement. */
+export async function actionControler(siteId: string, _: EtatFormulaire): Promise<EtatFormulaire> {
+  await auteur();
+  if (!estUuid(siteId)) return { erreur: "Site introuvable.", tentative: Date.now() };
+  const r = await lancerControles(db(), { declenchement: "manuel", siteId });
+  if (!r.lance) return { erreur: r.raison === "contrôle déjà en cours" ? "Un contrôle est déjà en cours : réessayez dans une minute." : "Contrôle impossible.", tentative: Date.now() };
+  rafraichir(siteId);
+  const sources = r.bilan.references ? "" : " Certaines sources publiques n'ont pas répondu : les valeurs précédentes sont conservées.";
+  return { message: `Contrôle terminé.${sources}`, tentative: Date.now() };
+}
+
+export async function actionReglagesTechnique(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const valeurs = lire(donnees, ["reverification"]);
+  const resultat = await modifierReglagesTechnique(db(), valeurs, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
+  revalidatePath("/regles");
+  revalidatePath("/technique");
+  revalidatePath("/");
+  return { message: resultat.modifies.length ? "Délai enregistré." : "Aucun changement.", tentative: Date.now() };
+}
+
+// ── Logo ────────────────────────────────────────────────────────────────────
+
+export async function actionLogo(siteId: string, donnees: FormData): Promise<{ erreur?: string; message?: string }> {
+  const a = await auteur();
+  const fichier = donnees.get("logo");
+  if (!(fichier instanceof Blob) || fichier.size > POIDS_MAX_LOGO) return { erreur: "Image non reconnue ou trop lourde." };
+  const resultat = await enregistrerLogo(db(), siteId, Buffer.from(await fichier.arrayBuffer()), a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  rafraichir(siteId);
+  revalidatePath("/calendrier/fiches");
+  return { message: "Logo enregistré." };
+}
+
+export async function actionRetirerLogo(siteId: string): Promise<{ erreur?: string; message?: string }> {
+  const a = await auteur();
+  const resultat = await supprimerLogo(db(), siteId, a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  rafraichir(siteId);
+  revalidatePath("/calendrier/fiches");
+  return { message: "Logo retiré." };
+}

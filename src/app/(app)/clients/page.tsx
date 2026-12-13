@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ICONES, Picto } from "@/components/icones";
 import { BadgeArchive, BadgeStatut, LienBouton, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -44,7 +45,8 @@ export default async function PageClients({ searchParams }: Proprietes) {
           <input type="checkbox" name="archives" value="1" defaultChecked={archives} className="size-4 accent-[#110020]" />
           Archivés
         </label>
-        <button type="submit" className="h-11 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white hover:bg-encre/90">
+        <button type="submit" className="h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white hover:bg-encre/90">
+          <Picto icone={ICONES.recherche} />
           Filtrer
         </button>
       </form>

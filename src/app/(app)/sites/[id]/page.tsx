@@ -1,0 +1,187 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BoutonTechnique, FormulaireSante } from "@/components/fiches/formulaire-technique";
+import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
+import { ChoixLogo } from "@/components/fiches/choix-logo";
+import { LogoSite } from "@/components/logo-site";
+import { ListeAlertes } from "@/components/technique";
+import { exigerSession } from "@/lib/auth/requete";
+import { db } from "@/lib/db";
+import { lireSite } from "@/lib/metier/sites";
+import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
+import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
+import { comparerVersions } from "@/lib/technique/alertes";
+import { actionControler, actionLogo, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
+
+export const metadata: Metadata = { title: "Fiche site — COM'HUGO GESTION WEB" };
+
+const ouiNon = (v: boolean | null) => (v === null ? null : v ? "Oui" : "Non");
+
+function EtatExtension({ e }: { e: Extension }) {
+  if (e.annuaire === "ferme") return <span className="font-semibold text-signal">Retirée de l&apos;annuaire</span>;
+  if (e.annuaire === "absent") return <span className="text-encre-45">Hors annuaire (à vérifier à la main)</span>;
+  if (e.annuaire === "present") {
+    if (comparerVersions(e.version, e.derniereVersion) === -1) return <span className="font-semibold text-amber-800">{e.derniereVersion} disponible</span>;
+    return <span className="text-emerald-700">À jour</span>;
+  }
+  return <span className="text-encre-45">Pas encore contrôlée</span>;
+}
+
+export default async function PageSite({ params }: { params: Promise<{ id: string }> }) {
+  await exigerSession();
+  const { id } = await params;
+  const site = await lireSite(db(), id);
+  if (!site) notFound();
+  const fiche = await lireFicheTechnique(db(), id);
+  const p = fiche.profil;
+  const ssl = fiche.controle?.sslExpireLe ?? p?.sslExpireLe ?? null;
+  return (
+    <div className="space-y-6">
+      <TitrePage
+        titre={<span className="flex items-center gap-4"><LogoSite site={site} taille={72} />{site.nom}</span>}
+        fil={[{ href: "/sites", libelle: "Sites" }, { href: `/clients/${site.clientId}#sites`, libelle: site.clientNom }]}
+        actions={!site.archiveLe && !site.clientArchive && <LienBouton href={`/clients/${site.clientId}/sites/${site.id}`} variante="discret">Modifier le site</LienBouton>}
+      >
+        <span className="flex flex-wrap items-center gap-2">
+          <a href={site.url} target="_blank" rel="noopener noreferrer" className="break-all underline decoration-filet underline-offset-4 hover:decoration-signal">{site.url}</a>
+          <BadgeTypeSite type={site.type_site} />
+          {site.heberge && <RepereHeberge />}
+          {site.archiveLe && <BadgeArchive />}
+        </span>
+      </TitrePage>
+
+      <Carte titre="Logo du site">
+        <ChoixLogo envoyer={actionLogo.bind(null, id)} retirer={actionRetirerLogo.bind(null, id)} aLogo={Boolean(site.logo)} />
+      </Carte>
+
+      <Carte titre="Alertes techniques">
+        {fiche.alertes.length ? <ListeAlertes alertes={fiche.alertes} /> : <p className="text-sm text-emerald-700">Aucune alerte : tout est à jour.</p>}
+      </Carte>
+
+      <Carte
+        titre="Informations techniques"
+        actions={<LienBouton href={`/sites/${id}/technique`} variante="discret">{p ? "Modifier" : "Remplir la fiche"}</LienBouton>}
+      >
+        {p ? (
+          <div className="space-y-6">
+            <p className="text-sm text-encre-45">
+              {p.verifieLe ? `Dernière vérification complète : ${formaterDate(p.verifieLe)}` : "Jamais vérifiée entièrement."} · Modifiée le {formaterHorodatage(p.modifieLe)}
+            </p>
+            <div className="grid gap-8 lg:grid-cols-2">
+              <div>
+                <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-encre-45">Environnement</h3>
+                <dl className="grid grid-cols-[11rem_1fr] gap-x-4 gap-y-2 text-sm">
+                  <Info libelle="CMS">{p.cms}</Info>
+                  <Info libelle="WordPress">{p.wpVersion}{fiche.references.wordpress && p.wpVersion && comparerVersions(p.wpVersion, fiche.references.wordpress) === -1 ? ` (${fiche.references.wordpress} disponible)` : ""}</Info>
+                  <Info libelle="Thème">{[p.theme, p.themeVersion].filter(Boolean).join(" ")}</Info>
+                  <Info libelle="Constructeur">{p.constructeur}</Info>
+                  <Info libelle="PHP">{p.phpVersion}</Info>
+                  <Info libelle="Base de données">{p.baseVersion}</Info>
+                  <Info libelle="Hébergeur">{p.hebergeur}</Info>
+                  <Info libelle="Serveur">{p.serveur}</Info>
+                  <Info libelle="Type d'hébergement">{p.typeHebergement}</Info>
+                  <Info libelle="Nom de domaine">{p.domaine}</Info>
+                  <Info libelle="Registrar">{p.registrar}</Info>
+                </dl>
+              </div>
+              <div>
+                <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-encre-45">Sécurité</h3>
+                <dl className="grid grid-cols-[11rem_1fr] gap-x-4 gap-y-2 text-sm">
+                  <Info libelle="Certificat SSL">{ouiNon(p.sslActif)}</Info>
+                  <Info libelle="Expiration SSL">{ssl ? `${formaterDate(ssl)}${fiche.controle?.sslExpireLe ? " (relevée sur le site)" : ""}` : null}</Info>
+                  <Info libelle="Pare-feu">{p.parefeu}</Info>
+                  <Info libelle="Anti-spam">{p.antispam}</Info>
+                  <Info libelle="Plugin de sécurité">{p.extensionSecurite}</Info>
+                  <Info libelle="Sauvegardes auto.">{[ouiNon(p.sauvegardesAuto), p.frequenceSauvegardes].filter(Boolean).join(" · ")}</Info>
+                  <Info libelle="Sauvegarde vérifiée">{p.derniereSauvegardeVerifiee ? formaterDate(p.derniereSauvegardeVerifiee) : null}</Info>
+                  <Info libelle="Accès admin">{p.protectionAdmin}</Info>
+                  <Info libelle="Double auth.">{ouiNon(p.doubleAuthentification)}</Info>
+                  <Info libelle="Autres">{p.autresSecurite}</Info>
+                </dl>
+              </div>
+            </div>
+            {(p.referenceAcces || p.notes) && (
+              <dl className="grid grid-cols-[11rem_1fr] gap-x-4 gap-y-2 border-t border-filet pt-5 text-sm">
+                <Info libelle="Où trouver les accès">{p.referenceAcces}</Info>
+                <Info libelle="Notes">{p.notes && <span className="whitespace-pre-line">{p.notes}</span>}</Info>
+              </dl>
+            )}
+            <BoutonTechnique action={actionVerifiee.bind(null, id)} enCours="Enregistrement…">J&apos;ai tout vérifié aujourd&apos;hui</BoutonTechnique>
+          </div>
+        ) : (
+          <Vide>Fiche technique vide. Remplissez-la à la main ou collez les infos « Santé du site » ci-dessous.</Vide>
+        )}
+      </Carte>
+
+      <Carte titre="Mettre à jour depuis WordPress">
+        <FormulaireSante action={actionSante.bind(null, id)} />
+      </Carte>
+
+      <Carte
+        id="extensions"
+        titre={`Extensions WordPress (${fiche.extensions.length})`}
+        actions={<LienBouton href={`/sites/${id}/extensions/nouvelle`} variante="discret">Ajouter une extension</LienBouton>}
+      >
+        {fiche.extensions.length === 0 ? (
+          <Vide>Aucune extension enregistrée.</Vide>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-left text-sm">
+              <thead className="text-[13px] text-encre-45">
+                <tr className="border-b border-filet">
+                  <th className="py-2 pr-4 font-medium">Extension</th>
+                  <th className="py-2 pr-4 font-medium">Version</th>
+                  <th className="py-2 pr-4 font-medium">Statut</th>
+                  <th className="py-2 pr-4 font-medium">Annuaire wordpress.org</th>
+                  <th className="py-2 font-medium">Vérifiée le</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fiche.extensions.map((e) => (
+                  <tr key={e.id} className="border-b border-filet/60 align-top">
+                    <td className="py-2.5 pr-4">
+                      <Link href={`/sites/${id}/extensions/${e.id}`} className="font-medium hover:underline">{e.nom}</Link>
+                      {e.commentaires && <p className="text-[13px] text-encre-45">{e.commentaires}</p>}
+                    </td>
+                    <td className="py-2.5 pr-4">{e.version ?? "—"}</td>
+                    <td className="py-2.5 pr-4">{e.active ? "Active" : <span className="text-encre-45">Inactive</span>}</td>
+                    <td className="py-2.5 pr-4">
+                      <EtatExtension e={e} />
+                      {e.identifiant && (
+                        <a href={`https://wordpress.org/plugins/${e.identifiant}/`} target="_blank" rel="noopener noreferrer" className="block text-[13px] text-encre-45 underline underline-offset-2">
+                          voir sur wordpress.org
+                        </a>
+                      )}
+                    </td>
+                    <td className="py-2.5">{e.verifieeLe ? formaterDate(e.verifieeLe) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Carte>
+
+      <Carte titre="Contrôles automatiques">
+        <div className="space-y-4 text-sm">
+          <p className="text-encre-70">
+            Chaque nuit, l&apos;application compare WordPress et les extensions gratuites aux dernières versions de wordpress.org, vérifie que la
+            version de PHP est encore maintenue et relève la date d&apos;expiration du certificat SSL. Les extensions payantes (Divi, Elementor Pro…)
+            ne figurent pas dans l&apos;annuaire : vérifiez-les à la main. Aucun e-mail n&apos;est envoyé.
+          </p>
+          <dl className="grid grid-cols-[13rem_1fr] gap-x-4 gap-y-2">
+            <Info libelle="Dernier contrôle de ce site">{fiche.controle ? formaterHorodatage(fiche.controle.controleLe) : "Pas encore contrôlé"}</Info>
+            <Info libelle="Certificat relevé">
+              {fiche.controle?.sslErreur
+                ? <span className="text-signal">{fiche.controle.sslErreur}</span>
+                : fiche.controle?.sslExpireLe ? `valide jusqu'au ${formaterDate(fiche.controle.sslExpireLe)}${fiche.controle.sslEmetteur ? ` (${fiche.controle.sslEmetteur})` : ""}` : null}
+            </Info>
+            <Info libelle="Dernier WordPress publié">{fiche.references.wordpress}</Info>
+          </dl>
+          <BoutonTechnique action={actionControler.bind(null, id)} enCours="Contrôle en cours (jusqu'à une minute)…">Contrôler maintenant</BoutonTechnique>
+        </div>
+      </Carte>
+    </div>
+  );
+}

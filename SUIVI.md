@@ -186,16 +186,37 @@ Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** 
 - [x] Textes des formules e-commerce fournis par Hugo le 13/12/2026 : migration `011_formules_ecommerce` (branche `correctif/formules-ecommerce`), résumés pour l'e-mail rédigés à partir de ces textes — à publier en `v0.4.1`
 - Point signalé : logo animé de la signature lourd (487 Ko)
 
-## Étape 5 — cadrage (13/12/2026, en attente du feu vert de Hugo)
+## Étape 5 — fiches techniques (développée le 13/12/2026, branche `fonction/etape-5-technique`, en préproduction pour essai)
 
 Choix de Hugo : remplissage en **collant les infos « Santé du site »** de WordPress (saisie manuelle toujours possible) ; **contrôles automatiques chaque nuit** (sources publiques uniquement) ; fiche à revérifier au bout de **3 mois** (réglable).
 
-- [ ] Onglet « Informations techniques » sur la fiche site : environnement, sécurité, référence du gestionnaire de mots de passe (jamais de mot de passe)
-- [ ] Extensions WordPress : nom, version, actif/inactif, dernière vérification, commentaires
-- [ ] « Coller les infos Santé du site » : aperçu des changements avant enregistrement
-- [ ] Contrôles de nuit : WordPress et extensions gratuites (wordpress.org), fin de support PHP, expiration du certificat SSL
-- [ ] Alertes internes (aucun e-mail) : fiche, liste « Interventions techniques », accueil ; règles dans « Règles »
-- [ ] Tests, préproduction avec fiches TEST, essai et validation par Hugo
+- [x] Fiche site `/sites/[id]` : alertes, informations techniques (environnement, sécurité), référence du gestionnaire de mots de passe — **un texte qui ressemble à un mot de passe est refusé**
+- [x] Extensions WordPress : nom, version, active/inactive, dernière vérification, commentaires, identifiant wordpress.org (corrigeable)
+- [x] « Coller les infos Santé du site » : aperçu des changements (informations, extensions ajoutées / mises à jour / retirées), puis « Appliquer » ; les champs saisis à la main sont conservés
+- [x] Contrôles de nuit (après les rappels, une fois par jour) : dernière version de WordPress et des extensions gratuites (api.wordpress.org), extensions retirées de l'annuaire, fin de support PHP (endoflife.date), expiration du certificat SSL relevée sur le site ; bouton « Contrôler maintenant » ; au plus 300 extensions interrogées par nuit ; une source injoignable ne change rien
+- [x] Alertes internes (aucun e-mail) : urgent / à prévoir / à compléter, sur la fiche, page « Technique » (interventions), 3 compteurs sur l'accueil, règles et délai réglable dans « Règles »
+- [x] Tests automatiques : lecture Santé du site, versions, alertes, base réelle avec sources simulées (182/182)
+- [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
+- [ ] Note : les contrôles de nuit de préproduction ne tournent que si la tâche planifiée y existe ; « Contrôler maintenant » marche toujours
+
+## Vue en fiches, logos, pictogrammes (13/12/2026, branche `fonction/vue-fiches-logos`, validée, à publier en `v0.5.0`)
+
+Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d'échéance ; logo **ajusté entier sur fond blanc** ; **icônes dessinées** (jeu libre Lucide).
+
+- [x] Vue en fiches `/calendrier/fiches` (onglet « Fiches » du calendrier, bouton sur la page Sites) : 12 colonnes Janvier → Décembre selon l'échéance la plus proche, « Hors suivi », « Archivés » (option) ; fiche = logo, couleurs (type, hébergement, alerte urgente), client, période colorée (rouge dépassée, orange < 60 j, vert réglée), étape du devis, nombre de prestations, alertes techniques, tarif annuel HT ; ouverture sur le mois en cours
+- [x] Logo par site : préparé dans le navigateur (carré blanc 256 × 256 PNG, image d'origine jamais envoyée), vérifié par le serveur, stocké en base (inclus dans les sauvegardes) ; affiché sur la fiche site, la liste des sites, la fiche client et les fiches ; sans logo : initiale aux couleurs du type
+- [x] Pictogrammes : menu, boutons (choisis automatiquement d'après leur texte), titres de cartes, accueil
+- [x] Contraste : fond plus marqué, filets et textes secondaires plus foncés, en-têtes de cartes teintés, menu actif en violet foncé
+- [x] Tests : 187/187
+- [x] Retour de Hugo (13/12/2026) : « le design est bien » ; demande d'échéances bien plus visibles, d'un code couleur hébergement / maintenance, d'une page Règles détaillant les e-mails et d'une page Rappels plus claire
+- [x] Code couleur des échéances : **hébergement / domaine en vert**, **maintenance en bleu canard**, les deux pour la formule complète ; fond de la date : rouge (dépassée ou en alerte), orange (< 60 jours), coche (renouvellement réglé)
+- [x] Sites : échéance de chaque prestation affichée en grand (date, délai restant), liste triée par échéance la plus proche (ou alphabétique), compteurs « dépassées » / « moins de 60 jours » / « sans prestation »
+- [x] Vue en fiches : bandeau de couleur hébergement / maintenance, une pastille par échéance, fiches plus compactes (colonnes plus étroites) pour voir plus de sites
+- [x] Règles : carte « E-mails : qui envoie quoi, et quand » (rappel : aucun e-mail automatique ; frise d'exemple avec les réglages actuels ; tableau des 6 sortes d'e-mails, destinataire et modèle utilisé)
+- [x] Rappels : 3 étapes expliquées (automatique / c'est vous), regroupement « Urgent », « Dans le mois », « Plus tard », compte à rebours des jours pour faire signer, frise rappel → signature → échéance, logo du site
+- [x] Tests : 190/190, déployé en préproduction (96e88c2)
+- [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
+- [ ] Publication en `v0.5.0` par Hugo, avec l'étape 5 (les formules e-commerce sont déjà en production depuis `v0.4.1`)
 
 ## Décisions techniques
 

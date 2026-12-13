@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ICONES, Picto } from "@/components/icones";
 import { BadgeEtat, COULEURS_SITE, LegendeSites, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -41,13 +42,17 @@ export default async function PageCalendrier({ searchParams }: Proprietes) {
       </TitrePage>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-filet bg-surface p-3">
-        <nav aria-label="Vue" className="flex rounded-lg bg-fond p-1">
+        <nav aria-label="Vue" className="flex flex-wrap rounded-lg bg-fond p-1">
           {(Object.keys(VUES) as Vue[]).map((v) => (
             <Link key={v} href={adresse({ vue: v })} aria-current={v === vue ? "page" : undefined}
-              className={`rounded-md px-3.5 py-1.5 text-sm font-semibold transition ${v === vue ? "bg-surface text-encre shadow-sm" : "text-encre-70 hover:text-encre"}`}>
+              className={`rounded-md px-3.5 py-1.5 text-sm font-semibold transition ${v === vue ? "bg-encre text-white shadow-sm" : "text-encre-70 hover:text-encre"}`}>
               {VUES[v]}
             </Link>
           ))}
+          <Link href="/calendrier/fiches" className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-semibold text-encre-70 transition hover:text-encre">
+            <Picto icone={ICONES.fiches} className="size-3.5" />
+            Fiches
+          </Link>
         </nav>
         <div className="flex items-center gap-2">
           <Link href={adresse({ mois: p.precedente })} aria-label="Période précédente"

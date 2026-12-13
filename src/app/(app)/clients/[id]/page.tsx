@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BoutonArchivage } from "@/components/fiches/commun";
 import Link from "next/link";
 import { Alarme, BadgeArchive, BadgeEtat, BadgeStatut, BadgeTypeSite, Carte, COULEURS_SITE, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
+import { LogoSite } from "@/components/logo-site";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { lireClient } from "@/lib/metier/clients";
@@ -117,9 +118,11 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
             {sites.map((s) => (
               <li key={s.id} className={`rounded-xl border border-filet border-l-4 p-4 ${COULEURS_SITE[s.type_site ?? "inconnu"].barre} ${s.archiveLe ? "opacity-60" : COULEURS_SITE[s.type_site ?? "inconnu"].fond}`}>
                <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex min-w-0 items-start gap-4">
+                <Link href={`/sites/${s.id}`} tabIndex={-1} aria-hidden="true"><LogoSite site={s} taille={52} /></Link>
                 <div className="min-w-0 space-y-1">
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className={`font-semibold ${s.archiveLe ? "text-encre-45" : ""}`}>{s.nom}</span>
+                    <Link href={`/sites/${s.id}`} className={`font-semibold hover:underline ${s.archiveLe ? "text-encre-45" : ""}`}>{s.nom}</Link>
                     <BadgeTypeSite type={s.type_site} />
                     {s.heberge && <RepereHeberge />}
                     {s.archiveLe && <BadgeArchive />}
@@ -137,8 +140,10 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
                   </p>
                   {s.notes && <p className="whitespace-pre-line text-sm text-encre-70">{s.notes}</p>}
                 </div>
+                </div>
                 {modifiable && (
                   <div className="flex flex-wrap items-start gap-2">
+                    <LienBouton href={`/sites/${s.id}`} variante="discret">Fiche technique</LienBouton>
                     {!s.archiveLe && (
                       <LienBouton href={`/clients/${id}/sites/${s.id}`} variante="discret">
                         Modifier

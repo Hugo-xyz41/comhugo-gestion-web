@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { LienBouton } from "@/components/page";
+import { Archive, BellRing, CalendarClock, FileClock, FilePen, Globe, MailWarning, Send, ShieldAlert, Target, TriangleAlert, UserRoundSearch, Users, Wrench, FileWarning, type LucideIcon } from "lucide-react";
+import { Picto } from "@/components/icones";
+import { LienBouton, TitreSection } from "@/components/page";
 import { etatCompte } from "@/lib/auth/compte";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -8,6 +10,7 @@ import { compterRenouvellements } from "@/lib/metier/prestations";
 import { compterRappelsATraiter } from "@/lib/metier/rappels";
 import { compterEmails } from "@/lib/metier/emails";
 import { compterProspection } from "@/lib/metier/prospects";
+import { compterInterventions } from "@/lib/metier/technique";
 
 function Chiffre({
   valeur,
@@ -15,17 +18,24 @@ function Chiffre({
   href,
   children,
   alerte = false,
+  icone,
 }: {
   valeur: number;
   libelle: string;
   href: string;
   children?: React.ReactNode;
   alerte?: boolean;
+  icone: LucideIcon;
 }) {
   const rouge = alerte && valeur > 0;
   return (
-    <Link href={href} className={`rounded-2xl border bg-surface p-5 transition hover:border-encre/30 ${rouge ? "border-signal" : "border-filet"}`}>
-      <p className={`text-3xl font-semibold tracking-tight ${rouge ? "text-signal" : ""}`}>{valeur}</p>
+    <Link href={href} className={`group rounded-2xl border-2 bg-surface p-5 shadow-[0_1px_2px_rgb(17_0_32/0.06)] transition hover:-translate-y-0.5 hover:shadow-md ${rouge ? "border-signal bg-signal/[0.04]" : "border-transparent hover:border-encre/20"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <p className={`text-3xl font-semibold tracking-tight ${rouge ? "text-signal" : ""}`}>{valeur}</p>
+        <span className={`inline-flex size-9 items-center justify-center rounded-xl ${rouge ? "bg-signal text-white" : "bg-fond text-encre"}`} aria-hidden="true">
+          <Picto icone={icone} className="size-[18px]" />
+        </span>
+      </div>
       <p className="mt-1 text-sm text-encre-70">{libelle}</p>
       {children}
     </Link>
@@ -55,13 +65,14 @@ function Repartition({ vitrines, ecommerce, autres }: { vitrines: number; ecomme
 
 export default async function Accueil() {
   const session = await exigerSession();
-  const [compte, fiches, renouvellements, rappels, emails, prospection] = await Promise.all([
+  const [compte, fiches, renouvellements, rappels, emails, prospection, technique] = await Promise.all([
     etatCompte(db(), session),
     compterFiches(db()),
     compterRenouvellements(db()),
     compterRappelsATraiter(db()),
     compterEmails(db()),
     compterProspection(db()),
+    compterInterventions(db()),
   ]);
   const pluriel = (n: number) => (n > 1 ? "s" : "");
   return (
@@ -85,54 +96,68 @@ export default async function Accueil() {
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <Chiffre valeur={fiches.actifs} libelle={`client${pluriel(fiches.actifs)} actif${pluriel(fiches.actifs)}`} href="/clients?statut=actif" />
-        <Chiffre valeur={fiches.prospects} libelle={`prospect${pluriel(fiches.prospects)}`} href="/clients?statut=prospect" />
-        <Chiffre valeur={fiches.sites} libelle={`site${pluriel(fiches.sites)} suivi${pluriel(fiches.sites)}`} href="/sites">
+        <Chiffre valeur={fiches.actifs} libelle={`client${pluriel(fiches.actifs)} actif${pluriel(fiches.actifs)}`} icone={Users} href="/clients?statut=actif" />
+        <Chiffre valeur={fiches.prospects} libelle={`prospect${pluriel(fiches.prospects)}`} icone={UserRoundSearch} href="/clients?statut=prospect" />
+        <Chiffre valeur={fiches.sites} libelle={`site${pluriel(fiches.sites)} suivi${pluriel(fiches.sites)}`} icone={Globe} href="/sites">
           <Repartition vitrines={fiches.vitrines} ecommerce={fiches.ecommerce} autres={fiches.autres} />
         </Chiffre>
       </section>
 
       <section>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight">Renouvellements</h2>
+          <TitreSection>Renouvellements</TitreSection>
           <Link href="/calendrier" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
             Ouvrir le calendrier
           </Link>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Chiffre valeur={rappels} libelle={`rappel${pluriel(rappels)} à traiter`} href="/rappels" alerte />
-          <Chiffre valeur={renouvellements.aVenir60} libelle="échéances dans les 60 jours" href="/prestations?etat=ouvert" />
-          <Chiffre valeur={renouvellements.devisEnAttente} libelle="devis en attente de signature" href="/prestations?etat=devis_envoye" />
-          <Chiffre valeur={renouvellements.signatureDepassee} libelle="dates limites de signature dépassées" href="/prestations?etat=ouvert" alerte />
-          <Chiffre valeur={renouvellements.expires} libelle={`contrat${pluriel(renouvellements.expires)} expiré${pluriel(renouvellements.expires)}`} href="/prestations?etat=expire" alerte />
+          <Chiffre valeur={rappels} libelle={`rappel${pluriel(rappels)} à traiter`} icone={BellRing} href="/rappels" alerte />
+          <Chiffre valeur={renouvellements.aVenir60} libelle="échéances dans les 60 jours" icone={CalendarClock} href="/prestations?etat=ouvert" />
+          <Chiffre valeur={renouvellements.devisEnAttente} libelle="devis en attente de signature" icone={FileClock} href="/prestations?etat=devis_envoye" />
+          <Chiffre valeur={renouvellements.signatureDepassee} libelle="dates limites de signature dépassées" icone={FileWarning} href="/prestations?etat=ouvert" alerte />
+          <Chiffre valeur={renouvellements.expires} libelle={`contrat${pluriel(renouvellements.expires)} expiré${pluriel(renouvellements.expires)}`} icone={Archive} href="/prestations?etat=expire" alerte />
         </div>
       </section>
 
       <section>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight">E-mails</h2>
+          <TitreSection>E-mails</TitreSection>
           <Link href="/emails/nouveau" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
             Écrire un e-mail
           </Link>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Chiffre valeur={emails.brouillons} libelle={`brouillon${pluriel(emails.brouillons)} à envoyer`} href="/emails?vue=brouillons" />
-          <Chiffre valeur={emails.problemes} libelle="à vérifier ou en erreur" href="/emails?vue=problemes" alerte />
-          <Chiffre valeur={emails.envoyes30j} libelle={`envoyé${pluriel(emails.envoyes30j)} ces 30 derniers jours`} href="/emails?vue=envoyes" />
+          <Chiffre valeur={emails.brouillons} libelle={`brouillon${pluriel(emails.brouillons)} à envoyer`} icone={FilePen} href="/emails?vue=brouillons" />
+          <Chiffre valeur={emails.problemes} libelle="à vérifier ou en erreur" icone={MailWarning} href="/emails?vue=problemes" alerte />
+          <Chiffre valeur={emails.envoyes30j} libelle={`envoyé${pluriel(emails.envoyes30j)} ces 30 derniers jours`} icone={Send} href="/emails?vue=envoyes" />
         </div>
       </section>
 
       <section>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight">Prospection</h2>
+          <TitreSection>Prospection</TitreSection>
           <Link href="/prospection/nouveau" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
             Nouveau prospect
           </Link>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Chiffre valeur={prospection.relancesAFaire} libelle={`relance${pluriel(prospection.relancesAFaire)} à faire`} href="/prospection" alerte />
-          <Chiffre valeur={prospection.enCours} libelle={`prospect${pluriel(prospection.enCours)} en cours`} href="/prospection" />
-          <Chiffre valeur={prospection.aExaminer} libelle="sans contact depuis 3 ans" href="/prospection" alerte />
+          <Chiffre valeur={prospection.relancesAFaire} libelle={`relance${pluriel(prospection.relancesAFaire)} à faire`} icone={BellRing} href="/prospection" alerte />
+          <Chiffre valeur={prospection.enCours} libelle={`prospect${pluriel(prospection.enCours)} en cours`} icone={Target} href="/prospection" />
+          <Chiffre valeur={prospection.aExaminer} libelle="sans contact depuis 3 ans" icone={Archive} href="/prospection" alerte />
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <TitreSection>Technique</TitreSection>
+          <Link href="/technique" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
+            Voir les interventions
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Chiffre valeur={technique.urgentes} libelle={`site${pluriel(technique.urgentes)} avec une alerte urgente`} icone={ShieldAlert} href="/technique" alerte />
+          <Chiffre valeur={technique.total} libelle={`site${pluriel(technique.total)} nécessitant une intervention`} icone={Wrench} href="/technique" />
+          <Chiffre valeur={technique.fichesVides} libelle={`fiche${pluriel(technique.fichesVides)} technique${pluriel(technique.fichesVides)} à remplir`} icone={TriangleAlert} href="/technique" />
         </div>
       </section>
 

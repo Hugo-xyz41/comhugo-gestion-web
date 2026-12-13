@@ -1,0 +1,94 @@
+`
+### wp-core ###
+
+version: 6.8.1
+site_language: fr_FR
+user_language: fr_FR
+timezone: Europe/Paris
+permalink: /%postname%/
+https_status: true
+multisite: false
+user_registration: 0
+blog_public: 1
+default_comment_status: undefined
+environment_type: production
+user_count: 2
+dotorg_communication: true
+
+### wp-paths-sizes ###
+
+wordpress_path: /home/exemple/public_html
+wordpress_size: 64,12 Mo (67236659 bytes)
+
+### wp-dropins (1) ###
+
+advanced-cache.php: true
+
+### wp-active-theme ###
+
+name: Divi Enfant (divi-enfant)
+version: 1.0.0
+author: Com'Hugo
+author_website: https://www.comhugo.xyz
+parent_theme: Divi (Divi)
+theme_features: core-block-patterns, widgets-block-editor, post-thumbnails
+theme_path: /home/exemple/public_html/wp-content/themes/divi-enfant
+auto_update: Disabled
+
+### wp-parent-theme ###
+
+name: Divi (Divi)
+version: 4.27.4
+author: Elegant Themes
+author_website: https://www.elegantthemes.com
+theme_path: /home/exemple/public_html/wp-content/themes/Divi
+auto_update: Disabled
+
+### wp-themes-inactive (1) ###
+
+Twenty Twenty-Five: version: 1.2, author: the WordPress team, Auto-updates disabled
+
+### wp-mu-plugins (1) ###
+
+Health Check Troubleshooting Mode: version: 1.9.1, author: (undefined), Auto-updates disabled
+
+### wp-plugins-active (4) ###
+
+Contact Form 7: version: 6.0.6, author: Takayuki Miyoshi, Auto-updates disabled
+LiteSpeed Cache: version: 7.1, author: LiteSpeed Technologies, Auto-updates enabled
+Yoast SEO: version: 25.1, author: Team Yoast, Auto-updates disabled
+Monarch Plugin: version: 1.4.14, author: Elegant Themes, Auto-updates disabled
+
+### wp-plugins-inactive (1) ###
+
+Hello Dolly: version: 1.7.2, author: Matt Mullenweg, Auto-updates disabled
+
+### wp-media ###
+
+image_editor: WP_Image_Editor_Imagick
+
+### wp-server ###
+
+server_architecture: Linux 4.18.0-553.el8_10.x86_64 x86_64
+httpd_software: LiteSpeed
+php_version: 8.1.31 64bit
+php_sapi: litespeed
+max_input_variables: 10000
+curl_version: 8.11.1 OpenSSL/3.0.15
+
+### wp-database ###
+
+extension: mysqli
+server_version: 10.6.21-MariaDB
+client_version: mysqlnd 8.1.31
+max_allowed_packet: 268435456
+
+### wp-constants ###
+
+WP_HOME: undefined
+WP_DEBUG: false
+
+### wp-filesystem ###
+
+wordpress: writable
+`

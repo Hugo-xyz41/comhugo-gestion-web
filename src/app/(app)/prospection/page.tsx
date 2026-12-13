@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ICONES, Picto } from "@/components/icones";
 import { BoutonAction } from "@/components/fiches/formulaire-emails";
 import { Alerte } from "@/components/formulaire";
 import { Alarme, BadgeStatutProspect, Carte, LienBouton, TitrePage, Vide } from "@/components/page";
@@ -96,7 +97,8 @@ export default async function PageProspection({ searchParams }: Proprietes) {
           <option value="">Tous les statuts</option>
           {Object.entries(STATUTS_PROSPECT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <button className="h-11 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white">Filtrer</button>
+        <button className="h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white">
+          <Picto icone={ICONES.recherche} />Filtrer</button>
       </form>
 
       {prospects.length === 0 ? (

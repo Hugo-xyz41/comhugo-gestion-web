@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Alerte, BoutonEnvoi, ETAT_INITIAL, type EtatFormulaire } from "@/components/formulaire";
+import { Picto } from "@/components/icones";
+import { X } from "lucide-react";
 
 export type ActionFormulaire = (etat: EtatFormulaire, donnees: FormData) => Promise<EtatFormulaire>;
 
@@ -32,7 +34,8 @@ export function CadreFormulaire({
       {children(valeur, erreur)}
       <div className="flex flex-col-reverse gap-3 border-t border-filet pt-6 sm:flex-row sm:items-center">
         <BoutonEnvoi enCours="Enregistrement…">{bouton}</BoutonEnvoi>
-        <Link href={annuler} className="inline-flex h-11 items-center justify-center rounded-lg px-4 text-[15px] font-medium text-encre-70 hover:text-encre">
+        <Link href={annuler} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium text-encre-70 hover:text-encre">
+          <Picto icone={X} />
           Annuler
         </Link>
       </div>
