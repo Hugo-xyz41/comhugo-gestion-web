@@ -5,6 +5,7 @@ import { evaluer, noter, type Constat } from "@/lib/seo/controles";
 import { analyserHtml, lireSitemap, memeSite } from "@/lib/seo/html";
 import { astuce, detecterConstructeur, reconnaitreConstructeur } from "@/lib/seo/astuces";
 import { lirePagespeed } from "@/lib/seo/pagespeed";
+import { altDepuisFichier, couper, nomDuSite, suggererTitre } from "@/lib/seo/suggestions";
 import { genererRapport, texteSur } from "@/lib/seo/rapport-pdf";
 import { explorer, ipInterne, PAUSE_MIN_MS } from "@/lib/seo/robot";
 import { cheminAutorise, lireRobots } from "@/lib/seo/robots";
@@ -119,6 +120,33 @@ describe("robot d'audit (site simulé)", () => {
     expect(n.performance).toBe(100); // seul « affichage mobile » a pu être vérifié
     expect(n.technique).toBe(Math.round(((3 + 2 + 3 + 1 + 2 + 1) * 1 + (3 + 1 + 1) * 0.5) / 22 * 100));
     expect(n.globale).toBe(Math.round((n.technique! * 0.4 + n.editorial! * 0.35 + n.performance! * 0.25) / 1));
+  });
+
+  it("détail page par page avec correctifs tirés du contenu", async () => {
+    const e = await explorer(`${ORIGINE}/`, outilsSimules().outils, 50);
+    const c = evaluer(e, null);
+    const el = (code: string, page: string) => c.find((k) => k.code === code)!.elements.filter((x) => x.page === `${ORIGINE}${page}`);
+    expect(el("h1", "/pains/")).toEqual([{ page: `${ORIGINE}/pains/`, constat: "Aucun H1 ; le premier titre de la page est un H2 : « Pains ».", correctif: "Passer « Pains » en H1." }]);
+    expect(el("hierarchie", "/pains/")[0]).toMatchObject({ constat: "H2 « Pains » suivi directement d'un H4 « Levain ».", correctif: expect.stringMatching(/^Passer « Levain » en H3/) });
+    expect(el("images_alt", "/")[0].correctif).toContain("vitrine.jpg › « Vitrine »");
+    expect(el("liens_casses", "/").map((x) => x.constat)).toEqual([`Lien vers ${ORIGINE}/cassee/ (erreur 404).`, "Lien externe vers https://disparu.example/ (erreur 404)."]);
+    expect(el("redirections", "/")[0].correctif).toBe(`Remplacer le lien par ${ORIGINE}/pains/`);
+    expect(el("erreurs_http", "/cassee/")[0].constat).toBe("Erreur 404 ; liens vers cette adresse depuis : /.");
+    expect(el("meta_description", "/pains/")[0].correctif).toMatch(/^Description proposée, tirée du texte de la page .*« levain0 levain1/);
+    expect(el("maillage", "/orpheline/")[0].constat).toContain("n'est trouvée que par le sitemap");
+    expect(el("duplication", "/orpheline/")[0].constat).toBe("Texte identique à : /pains/.");
+    expect(c.find((k) => k.code === "title")!.elements).toEqual([]); // contrôle correct : pas de détail
+  });
+
+  it("suggestions : nom du site, titre, texte alternatif, coupe", () => {
+    expect(nomDuSite(["Accueil - Boulangerie Martin", "Nos pains | Boulangerie Martin", "Contact"])).toBe("Boulangerie Martin");
+    expect(nomDuSite(["Accueil", "Contact"])).toBeNull();
+    const a = analyserHtml("<h2>Pains au levain</h2><p>texte</p>", `${ORIGINE}/pains/`);
+    expect(suggererTitre(a, `${ORIGINE}/pains/`, "Boulangerie Martin")).toBe("Pains au levain | Boulangerie Martin");
+    expect(altDepuisFichier("https://a.example/wp-content/uploads/2024/05/facade-boulangerie_lyon-1024x768.webp")).toBe("Facade boulangerie lyon");
+    expect(altDepuisFichier("https://a.example/wp-content/uploads/IMG_2034-scaled.jpg")).toBeNull();
+    expect(altDepuisFichier("https://a.example/9f86d081884c.png")).toBeNull();
+    expect(couper("un deux trois quatre cinq", 15)).toBe("un deux trois…");
   });
 
   it("site injoignable : disponibilité critique, le reste non vérifié (aucune note éditoriale inventée)", async () => {

@@ -5,6 +5,7 @@ import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, transaction, type Requetable } from "@/lib/db";
 import { chiffrer, dechiffrer } from "@/lib/securite/chiffrement";
 import { evaluer, noter, pageAccueil, type Categorie, type Constat, type Niveau, type Notes } from "@/lib/seo/controles";
+import type { Element } from "@/lib/seo/suggestions";
 import { pagespeedReel, type OutilPagespeed, type Pagespeed } from "@/lib/seo/pagespeed";
 import { explorer, OUTILS_AUDIT_REELS, type OutilsAudit } from "@/lib/seo/robot";
 import { aujourdhuiParis } from "./dates";
@@ -207,8 +208,8 @@ async function realiserAudit(base: Pool, id: string, depart: string, limite: num
     for (const k of constats)
       await executer(
         t,
-        "INSERT INTO seo_issues (audit_id, code, category, level, title, detail, recommendation, pages) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [id, k.code, k.categorie, k.niveau, k.titre, k.detail, k.recommandation, k.pages.length ? JSON.stringify(k.pages) : null],
+        "INSERT INTO seo_issues (audit_id, code, category, level, title, detail, recommendation, pages, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [id, k.code, k.categorie, k.niveau, k.titre, k.detail, k.recommandation, k.pages.length ? JSON.stringify(k.pages) : null, k.elements.length ? JSON.stringify(k.elements) : null],
       );
     await executer(
       t,
@@ -353,13 +354,14 @@ export async function lireAudit(base: Requetable, id: string): Promise<AuditComp
        FROM sites s JOIN clients c ON c.id = s.client_id WHERE s.id = ?`,
     [l.site_id],
   );
-  const constats = (await lignes<{ code: string; category: Categorie; level: Niveau; title: string; detail: string | null; recommendation: string | null; pages: unknown }>(
+  const constats = (await lignes<{ code: string; category: Categorie; level: Niveau; title: string; detail: string | null; recommendation: string | null; pages: unknown; details: unknown }>(
     base,
-    "SELECT code, category, level, title, detail, recommendation, pages FROM seo_issues WHERE audit_id = ? ORDER BY id",
+    "SELECT code, category, level, title, detail, recommendation, pages, details FROM seo_issues WHERE audit_id = ? ORDER BY id",
     [id],
   )).map((k) => ({
     code: k.code, categorie: k.category, niveau: k.level, titre: k.title, detail: k.detail ?? "", recommandation: k.recommendation,
     pages: (typeof k.pages === "string" ? JSON.parse(k.pages) : (k.pages ?? [])) as string[],
+    elements: (typeof k.details === "string" ? JSON.parse(k.details) : (k.details ?? [])) as Element[],
   }));
   const pagesLues = (await lignes<Record<string, unknown>>(base, "SELECT * FROM seo_audit_pages WHERE audit_id = ? ORDER BY id", [id])).map((p) => {
     const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));

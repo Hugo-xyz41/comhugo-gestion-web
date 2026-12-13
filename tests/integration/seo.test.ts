@@ -87,6 +87,7 @@ describe.skipIf(!URL_TEST)("audits SEO sur base réelle", () => {
     expect(a.pagespeed?.note).toBe(62);
     expect(a.constats.find((k) => k.code === "erreurs_http")).toMatchObject({ niveau: "critique", pages: ["https://boulangerie-martin.example/cassee/"] });
     expect(a.precedent).toBeNull();
+    expect(a.constats.find((k) => k.code === "h1")?.elements).toContainEqual(expect.objectContaining({ page: "https://boulangerie-martin.example/pains/", correctif: "Passer « Pains » en H1." }));
     expect(a.constructeur).toBeNull(); // ni fiche technique, ni Divi / Elementor dans le code du site simulé
     const pdf = await genererRapport(a);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");

@@ -2,6 +2,7 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { AuditComplet } from "@/lib/metier/seo";
 import { astuce } from "./astuces";
+import { cheminCourt } from "./suggestions";
 import { LIBELLES_CATEGORIE, LIBELLES_NIVEAU, type Categorie, type Niveau } from "./controles";
 
 /**
@@ -103,7 +104,15 @@ function Constats(a: AuditComplet, cat: Categorie) {
         k.recommandation ? T(undefined, T(s.gras, "À faire : "), k.recommandation) : null,
         k.niveau !== "correct" && k.niveau !== "non_verifie" && astuce(k.code, a.constructeur)
           ? T(undefined, T(s.gras, `Avec ${a.constructeur} : `), astuce(k.code, a.constructeur)!) : null,
-        k.pages.length ? T([s.discret, { fontSize: 8 }], `${k.pages.slice(0, 8).join("  ·  ")}${k.pages.length > 8 ? `  ·  et ${k.pages.length - 8} autre(s)` : ""}`) : null,
+        k.elements.length
+          ? V({ marginTop: 4, paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: COULEURS_NIVEAU[k.niveau] },
+              ...k.elements.slice(0, 30).map((x) => V({ marginBottom: 3.5 },
+                T([s.gras, { fontSize: 8 }], cheminCourt(x.page)),
+                T({ fontSize: 8, color: GRIS }, x.constat),
+                x.correctif ? T({ fontSize: 8 }, T(s.gras, "Correctif : "), x.correctif) : null,
+              )),
+              k.elements.length > 30 ? T([s.discret, { fontSize: 8 }], `… et ${k.elements.length - 30} autre(s) : voir l'audit dans l'application.`) : null)
+          : k.pages.length ? T([s.discret, { fontSize: 8 }], `${k.pages.slice(0, 8).join("  ·  ")}${k.pages.length > 8 ? `  ·  et ${k.pages.length - 8} autre(s)` : ""}`) : null,
       );
     }),
   ];

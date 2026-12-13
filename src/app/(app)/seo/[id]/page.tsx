@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileText, Gauge, History, ListChecks, LoaderCircle, ScrollText, Wrench } from "lucide-react";
+import { ChevronRight, FileText, Gauge, History, ListChecks, LoaderCircle, ScrollText, Wrench } from "lucide-react";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
 import { LogoSite } from "@/components/logo-site";
 import { Carte, TitrePage } from "@/components/page";
@@ -13,6 +13,7 @@ import { auditsDuSite, lireAudit, STATUTS_AUDIT } from "@/lib/metier/seo";
 import { formaterHorodatage } from "@/lib/metier/validation";
 import { LIBELLES_CATEGORIE, LIBELLES_NIVEAU, type Categorie, type Constat, type Niveau } from "@/lib/seo/controles";
 import { astuce, type Constructeur } from "@/lib/seo/astuces";
+import { cheminCourt, type Element } from "@/lib/seo/suggestions";
 import type { Pagespeed } from "@/lib/seo/pagespeed";
 import { actionAuditer } from "../actions";
 
@@ -33,6 +34,29 @@ function ListePages({ pages }: { pages: string[] }) {
   );
 }
 
+/** Détail page par page, déplié au clic : ce qui a été trouvé et le correctif proposé. */
+function DetailPages({ elements, ouvert }: { elements: Element[]; ouvert: boolean }) {
+  const pages = new Set(elements.map((x) => x.page)).size;
+  return (
+    <details className="group mt-2.5" open={ouvert}>
+      <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-encre px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-encre/90">
+        <ChevronRight aria-hidden="true" className="size-4 transition-transform group-open:rotate-90" />
+        Voir le détail et les correctifs ({pages} page{pages > 1 ? "s" : ""})
+      </summary>
+      <ol className="mt-2 divide-y divide-filet rounded-xl border border-filet">
+        {elements.map((x, i) => (
+          <li key={i} className="px-3.5 py-2.5 text-sm">
+            <a href={x.page} target="_blank" rel="noopener noreferrer" className="break-all font-semibold underline decoration-filet underline-offset-2 hover:decoration-signal">{cheminCourt(x.page)}</a>
+            <p className="mt-0.5 text-encre-70">{x.constat}</p>
+            {x.correctif && <p className="mt-1 rounded-md bg-heberge-fond px-2.5 py-1.5 text-encre"><strong className="font-semibold">Correctif : </strong>{x.correctif}</p>}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1.5 text-[12px] text-encre-45">Propositions tirées du contenu de chaque page : à relire et adapter avant de les appliquer.</p>
+    </details>
+  );
+}
+
 /** Piste propre à Divi ou Elementor, sous la recommandation générale. */
 function Astuce({ code, constructeur }: { code: string; constructeur: Constructeur | null }) {
   const texte = astuce(code, constructeur);
@@ -48,7 +72,7 @@ function Astuce({ code, constructeur }: { code: string; constructeur: Constructe
 function LigneConstat({ k, avant, constructeur }: { k: Constat; avant: Niveau | undefined; constructeur: Constructeur | null }) {
   const change = avant && avant !== k.niveau;
   return (
-    <li className="border-b border-filet py-3.5 last:border-0">
+    <li id={`controle-${k.code}`} className="scroll-mt-24 border-b border-filet py-3.5 last:border-0">
       <div className="flex flex-wrap items-center gap-2">
         <BadgeNiveau niveau={k.niveau} />
         <span className="font-semibold">{k.titre}</span>
@@ -57,7 +81,7 @@ function LigneConstat({ k, avant, constructeur }: { k: Constat; avant: Niveau | 
       <p className="mt-1 text-sm text-encre-70">{k.detail}</p>
       {k.recommandation && <p className="mt-1 text-sm"><strong className="font-semibold">À faire : </strong>{k.recommandation}</p>}
       {k.niveau !== "correct" && k.niveau !== "non_verifie" && <Astuce code={k.code} constructeur={constructeur} />}
-      <ListePages pages={k.pages} />
+      {k.elements.length ? <DetailPages elements={k.elements} ouvert={false} /> : <ListePages pages={k.pages} />}
     </li>
   );
 }
@@ -126,6 +150,9 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
         {a.fin ? ` le ${formaterHorodatage(a.fin)}` : ` (demandé le ${formaterHorodatage(a.demandeLe)})`}
         {fini && ` · ${a.pages} adresse${a.pages > 1 ? "s" : ""} lue${a.pages > 1 ? "s" : ""}`} · {a.declenchement === "campagne" ? "campagne automatique" : "lancé à la main"}
         {a.constructeur && ` · site fait avec ${a.constructeur} (pistes adaptées)`}
+        {fini && !a.constructeur && (
+          <> · constructeur non reconnu : <Link href={`/sites/${a.site.id}/technique`} className="underline underline-offset-2">l&apos;indiquer dans la fiche technique</Link> (champ « Constructeur de pages »)</>
+        )}
       </TitrePage>
 
       {(a.statut === "en_attente" || a.statut === "en_cours") && (
@@ -167,6 +194,11 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
                       <p className="font-semibold">{k.titre} <span className="font-normal text-encre-45">· {LIBELLES_CATEGORIE[k.categorie]} · {LIBELLES_NIVEAU[k.niveau]}</span></p>
                       <p className="text-encre-70">{k.recommandation}</p>
                       <Astuce code={k.code} constructeur={a.constructeur} />
+                      {k.elements.length > 0 && (
+                        <a href={`#controle-${k.code}`} className="mt-1 inline-block text-[13px] font-semibold text-signal underline underline-offset-2">
+                          Détail page par page ({new Set(k.elements.map((x) => x.page)).size}) ↓
+                        </a>
+                      )}
                     </div>
                   </li>
                 ))}

@@ -232,7 +232,8 @@ Choix de Hugo : **50 pages** lues par site ; **clé Google PageSpeed** créée p
 - [x] Rapport PDF aux couleurs de Com'Hugo (notes, corrections, mesures Google, détail par catégorie, annexe des pages) ; vérifié dans la version compilée
 - [x] Règles : réglage de la campagne + règles fixes des audits ; aucun e-mail envoyé
 - [x] Pistes de correction adaptées au constructeur du site (Divi ou Elementor, pris dans la fiche technique ou repéré dans le code de la page d'accueil), dans l'audit et le PDF (demande de Hugo, 14/12/2026)
-- [x] Tests : 214/214 (robot sur site simulé, robots.txt, contrôles, notes, PageSpeed, PDF, file d'attente et campagne sur base réelle)
+- [x] Détail page par page de chaque contrôle (bouton « Voir le détail et les correctifs ») : ce qui a été trouvé (titres H1 relevés, texte du title, images sans ALT…) et un correctif proposé, tiré du contenu de la page (à relire) ; aussi dans le PDF ; lien vers la fiche technique si le constructeur n'est pas reconnu (demande de Hugo, 14/12/2026)
+- [x] Tests : 216/216 (robot sur site simulé, robots.txt, contrôles, notes, PageSpeed, PDF, file d'attente et campagne sur base réelle)
 - [ ] Essai par Hugo en préproduction (créer la clé Google, lancer un audit sur un vrai site, télécharger le PDF), puis publication
 - [ ] Plus tard (prévu au cahier des charges) : connexion à Google Search Console (impressions, clics, positions)
 

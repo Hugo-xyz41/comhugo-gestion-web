@@ -21,6 +21,12 @@ export type AnalysePage = {
   empreinte: string | null;
   /** Constructeur de pages repéré dans le code (Divi, Elementor). */
   constructeur: Constructeur | null;
+  /** Titres H1 à H6 avec leur texte, dans l'ordre de la page (60 au plus). */
+  titresTextes: { niveau: number; texte: string }[];
+  /** Premier paragraphe de texte suffisamment long (base des suggestions de description). */
+  paragraphe: string | null;
+  /** Fichiers des images sans attribut ALT (20 au plus). */
+  imagesSansAltSources: string[];
 };
 
 const nettoyer = (t: string | undefined | null) => {
@@ -67,11 +73,19 @@ export function analyserHtml(html: string, adresse: string): AnalysePage {
   internes.delete(adresse);
 
   const images = racine.querySelectorAll("img");
-  const imagesSansAlt = images.filter((i) => !i.hasAttribute("alt")).length;
-  const titres = racine.querySelectorAll("h1, h2, h3, h4, h5, h6").map((h) => Number(h.tagName.slice(1)));
+  const sansAlt = images.filter((i) => !i.hasAttribute("alt"));
+  const imagesSansAlt = sansAlt.length;
+  const imagesSansAltSources = [...new Set(sansAlt.map((i) => {
+    const src = i.getAttribute("src") ?? i.getAttribute("data-src") ?? i.getAttribute("data-lazy-src") ?? "";
+    return (src.startsWith("data:") ? "" : normaliser(src, base)) || "(image sans adresse)";
+  }))].slice(0, 20);
+  const noeudsTitres = racine.querySelectorAll("h1, h2, h3, h4, h5, h6");
+  const titres = noeudsTitres.map((h) => Number(h.tagName.slice(1)));
+  const titresTextes = noeudsTitres.slice(0, 60).map((h) => ({ niveau: Number(h.tagName.slice(1)), texte: (nettoyer(h.textContent) ?? "(titre vide)").slice(0, 150) }));
   const corps = racine.querySelector("body") ?? racine;
   for (const n of corps.querySelectorAll("script, style, noscript, template, svg")) n.remove();
   const texte = nettoyer(corps.textContent) ?? "";
+  const paragraphe = corps.querySelectorAll("p").map((p) => nettoyer(p.textContent) ?? "").find((t) => t.length >= 60)?.slice(0, 400) ?? null;
   const mots = texte === "" ? 0 : texte.split(" ").filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
   const canonical = racine.querySelectorAll("link").find((l) => (l.getAttribute("rel") ?? "").toLowerCase().split(/\s+/).includes("canonical"));
 
@@ -90,6 +104,9 @@ export function analyserHtml(html: string, adresse: string): AnalysePage {
     viewport: meta("viewport") !== null,
     empreinte: mots >= 50 ? createHash("sha256").update(texte.toLowerCase()).digest("hex") : null,
     constructeur,
+    titresTextes,
+    paragraphe,
+    imagesSansAltSources,
   };
 }
 
