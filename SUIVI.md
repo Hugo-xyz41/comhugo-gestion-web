@@ -217,6 +217,7 @@ Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d
 - [x] Tests : 190/190, déployé en préproduction (96e88c2)
 - [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
 - [x] Publiée en `v0.5.0` par Hugo le 13/12/2026 (avec l'étape 5) : migrations 012 et 013 appliquées en production, version active et en bonne santé
+- [x] Données d'essai de la préproduction effacées avec l'accord de Hugo (13/12/2026, sauvegarde `20261213-224009` faite juste avant) : 5 clients (dont « Hugo Leroy »), contacts, sites, prestations, rappels, devis, e-mails, prospects ; compte, réglages, modèles et formules conservés
 
 ## Décisions techniques
 
