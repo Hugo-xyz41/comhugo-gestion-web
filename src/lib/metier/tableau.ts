@@ -1,6 +1,7 @@
 import type { Requetable } from "@/lib/db";
 import { NOMS_MOIS } from "./calendrier";
 import { aujourdhuiParis } from "./dates";
+import { inclutHebergement, inclutMaintenance, type TypePrestation } from "./libelles";
 import { listerPrestations, type Prestation } from "./prestations";
 import type { EtatPeriode } from "./renouvellements";
 import { listerSites, type Site } from "./sites";
@@ -12,7 +13,27 @@ import { listerInterventions, type Intervention } from "./technique";
  * Le classement découle des dates : rien ne se déplace à la main.
  */
 
-export type LignePrestationFiche = { id: string; libelle: string; debut: string; echeance: string; etat: EtatPeriode };
+export type LignePrestationFiche = { id: string; type: TypePrestation; libelle: string; debut: string; echeance: string; etat: EtatPeriode };
+
+/** Code couleur des échéances : hébergement (et domaine) en vert, maintenance en bleu canard, les deux pour la formule complète. */
+export type CategorieEcheance = "hebergement" | "complet" | "maintenance" | "autre";
+export function categorieEcheance(type: TypePrestation): CategorieEcheance {
+  const h = inclutHebergement(type);
+  const m = inclutMaintenance(type);
+  return h && m ? "complet" : h ? "hebergement" : m ? "maintenance" : "autre";
+}
+
+/** Prestations en cours (non résiliées) de chaque site, échéance la plus proche d'abord. */
+export function echeancesParSite(prestations: Prestation[]): Map<string, (LignePrestationFiche & { ht: number })[]> {
+  const parSite = new Map<string, (LignePrestationFiche & { ht: number })[]>();
+  for (const p of prestations) {
+    if (!p.periode || !p.etat || p.etat.code === "resilie") continue;
+    const ligne = { id: p.id, type: p.type, libelle: p.libelle, debut: p.periode.debut, echeance: p.periode.echeance, etat: p.etat, ht: p.periode.ht };
+    parSite.set(p.siteId, [...(parSite.get(p.siteId) ?? []), ligne]);
+  }
+  for (const l of parSite.values()) l.sort((a, b) => a.echeance.localeCompare(b.echeance));
+  return parSite;
+}
 
 export type FicheTableau = {
   site: Site;
@@ -26,7 +47,17 @@ export type FicheTableau = {
 
 export type ColonneTableau = { cle: string; titre: string; mois: number | null; enCours: boolean; fiches: FicheTableau[] };
 
-/** Couleur de l'échéance sur la fiche. */
+/** « dans 12 jours », « dans 4 mois », « dépassée depuis 3 jours ». */
+export function delaiCourt(jours: number): string {
+  if (jours < -1) return `dépassée depuis ${-jours} jours`;
+  if (jours === -1) return "dépassée depuis hier";
+  if (jours === 0) return "aujourd'hui";
+  if (jours === 1) return "demain";
+  if (jours <= 60) return `dans ${jours} jours`;
+  return `dans ${Math.round(jours / 30.4)} mois`;
+}
+
+/** Urgence de l'échéance : rouge (dépassée ou en alerte), orange (moins de 60 jours), vert (renouvellement réglé), neutre. */
 export function tonEcheance(etat: EtatPeriode): "rouge" | "orange" | "vert" | "neutre" {
   if (etat.code === "expire" || etat.alerte) return "rouge";
   if (etat.regle || etat.code === "devis_signe") return "vert";
@@ -51,16 +82,15 @@ export function construireTableau(
   const horsSuivi: ColonneTableau = { cle: "hors-suivi", titre: "Hors suivi", mois: null, enCours: false, fiches: [] };
   const archives: ColonneTableau = { cle: "archives", titre: "Archivés", mois: null, enCours: false, fiches: [] };
 
+  const parSite = echeancesParSite(prestations);
   for (const site of sites) {
-    const lignes = prestations
-      .filter((p) => p.siteId === site.id && p.periode && p.etat && p.etat.code !== "resilie")
-      .map((p) => ({ id: p.id, libelle: p.libelle, debut: p.periode!.debut, echeance: p.periode!.echeance, etat: p.etat!, ht: p.periode!.ht }))
-      .sort((a, b) => a.echeance.localeCompare(b.echeance));
+    const lignes = parSite.get(site.id) ?? [];
     const alertes = interventions.find((i) => i.siteId === site.id)?.alertes.filter((a) => a.code !== "fiche_vide") ?? [];
+    const lignesFiche = lignes.map(({ ht: _ht, ...l }) => l);
     const fiche: FicheTableau = {
       site,
-      prestations: lignes.map(({ ht: _ht, ...l }) => l),
-      principale: lignes[0] ? { id: lignes[0].id, libelle: lignes[0].libelle, debut: lignes[0].debut, echeance: lignes[0].echeance, etat: lignes[0].etat } : null,
+      prestations: lignesFiche,
+      principale: lignesFiche[0] ?? null,
       tarifHt: lignes.reduce((total, l) => total + l.ht, 0),
       alertesUrgentes: alertes.filter((a) => a.niveau === "urgent").length,
       alertes: alertes.length,

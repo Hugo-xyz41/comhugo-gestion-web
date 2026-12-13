@@ -5,7 +5,7 @@ import { estLogoValide } from "@/lib/metier/logos";
 import type { Prestation } from "@/lib/metier/prestations";
 import { etatPeriode } from "@/lib/metier/renouvellements";
 import type { Site } from "@/lib/metier/sites";
-import { construireTableau, tonEcheance } from "@/lib/metier/tableau";
+import { categorieEcheance, construireTableau, delaiCourt, echeancesParSite, tonEcheance } from "@/lib/metier/tableau";
 
 const AUJ = "2026-12-13";
 
@@ -63,8 +63,30 @@ describe("vue en fiches", () => {
     expect(tonEcheance(bourbon.principale!.etat)).toBe("orange");
   });
 
+  it("échéances par site : résiliées écartées, la plus proche d'abord, type conservé", () => {
+    const parSite = echeancesParSite(prestations);
+    expect(parSite.get("b")!.map((l) => l.echeance)).toEqual(["2027-01-20", "2027-05-01"]);
+    expect(parSite.get("b")![0].type).toBe("maintenance");
+    expect(parSite.has("d")).toBe(false);
+  });
+
   it("sans site archivé : pas de colonne « Archivés »", () => {
     expect(construireTableau(sites.slice(0, 1), [], [], AUJ).map((c) => c.titre).at(-1)).toBe("Hors suivi");
+  });
+});
+
+describe("code couleur des échéances", () => {
+  it("hébergement en vert, maintenance en bleu canard, les deux pour la formule complète", () => {
+    expect(categorieEcheance("hebergement")).toBe("hebergement");
+    expect(categorieEcheance("hebergement_domaine")).toBe("hebergement");
+    expect(categorieEcheance("hebergement_domaine_maintenance")).toBe("complet");
+    expect(categorieEcheance("maintenance")).toBe("maintenance");
+    expect(categorieEcheance("autre")).toBe("autre");
+  });
+  it("délai lisible", () => {
+    expect([delaiCourt(-3), delaiCourt(-1), delaiCourt(0), delaiCourt(1), delaiCourt(45), delaiCourt(120)]).toEqual([
+      "dépassée depuis 3 jours", "dépassée depuis hier", "aujourd'hui", "demain", "dans 45 jours", "dans 4 mois",
+    ]);
   });
 });
 

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoutonCalcul, FormulaireReglagesDevis, FormulaireReglagesRappels } from "@/components/fiches/formulaire-rappels";
+import { BellRing, CalendarCheck, Mail, MailCheck, PenLine, Send, ShieldCheck, UserRound } from "lucide-react";
+import { dateCourte } from "@/components/echeances";
 import { Carte, TitrePage } from "@/components/page";
+import { ajouterJours, aujourdhuiParis } from "@/lib/metier/dates";
+import { CODE_MODELE_PROSPECTION, CODE_MODELE_RAPPEL, CODE_MODELE_RELANCE, listerModeles, type Modele } from "@/lib/metier/emails";
+import { TYPES_PRESTATION } from "@/lib/metier/libelles";
 import { DUREES } from "@/lib/auth/sessions";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -40,9 +45,127 @@ function Regles({ titre, regles }: { titre: string; regles: React.ReactNode[] })
 
 const fort = (t: string) => <strong className="font-semibold text-encre">{t}</strong>;
 
+/** Frise d'exemple : quand les rappels apparaissent, avec les réglages actuels. */
+function FriseExemple({ delais, delaiDevis }: { delais: number[]; delaiDevis: number }) {
+  const auj = aujourdhuiParis();
+  const annee = Number(auj.slice(0, 4)) + (auj.slice(5) > "03-31" ? 1 : 0);
+  const echeance = `${annee}-03-31`;
+  const limite = ajouterJours(echeance, -delaiDevis);
+  const points = [
+    ...[...delais].sort((a, b) => b - a).map((d) => ({ icone: BellRing, titre: `Rappel J-${d}`, date: ajouterJours(limite, -d), classe: "bg-encre text-white" })),
+    { icone: PenLine, titre: "Date limite de signature", date: limite, classe: "bg-signal text-white" },
+    { icone: CalendarCheck, titre: "Échéance", date: echeance, classe: "bg-heberge text-white" },
+  ];
+  return (
+    <div className="rounded-xl bg-fond p-4">
+      <p className="mb-3 text-[13px] font-semibold text-encre-70">
+        Exemple avec vos réglages actuels, pour une prestation dont l&apos;échéance tombe le {dateCourte(echeance)} :
+      </p>
+      <ol className="flex flex-wrap items-stretch gap-2">
+        {points.map((p, i) => (
+          <li key={p.titre} className="flex items-center gap-2">
+            {i > 0 && <span className="text-encre-45" aria-hidden="true">→</span>}
+            <span className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 ring-1 ring-filet">
+              <span className={`inline-flex size-7 items-center justify-center rounded-md ${p.classe}`} aria-hidden="true"><p.icone className="size-3.5" /></span>
+              <span className="leading-tight">
+                <span className="block text-[12px] text-encre-70">{p.titre}</span>
+                <strong className="text-sm">{dateCourte(p.date)}</strong>
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-[13px] leading-relaxed text-encre-70">
+        À chaque rappel, la prestation apparaît dans <Link href="/rappels" className="font-medium text-encre underline decoration-signal underline-offset-4">Rappels</Link> :
+        {" "}{fort("c'est une alerte pour vous, pas un e-mail au client")}. L&apos;e-mail au client n&apos;existe qu&apos;une fois que vous l&apos;avez préparé, et ne part que quand vous l&apos;envoyez.
+      </p>
+    </div>
+  );
+}
+
+/** Tableau des e-mails que l'application sait écrire : quand ils sont proposés, à qui, qui les déclenche. */
+function TableauEmails({ modeles, relances }: { modeles: Modele[]; relances: number[] }) {
+  const lienModele = (code: string) => {
+    const m = modeles.find((x) => x.code === code);
+    return m ? <Link href={`/emails/modeles/${m.id}`} className="font-medium text-encre underline decoration-filet underline-offset-4 hover:decoration-signal">{m.nom}</Link> : "—";
+  };
+  const relies = modeles.filter((m) => m.typePrestation);
+  const lignes = [
+    {
+      icone: BellRing,
+      quoi: "Rappel de renouvellement",
+      quand: "Quand un rappel apparaît (voir la frise) et que vous cliquez « Préparer l'e-mail ».",
+      qui: "Le contact principal du client",
+      modele: (
+        <>
+          {relies.length > 0 && (
+            <ul className="mb-1 space-y-0.5">
+              {relies.map((m) => (
+                <li key={m.id}>
+                  {TYPES_PRESTATION[m.typePrestation!]} :{" "}
+                  <Link href={`/emails/modeles/${m.id}`} className="font-medium text-encre underline decoration-filet underline-offset-4 hover:decoration-signal">{m.nom}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <span>{relies.length > 0 ? "Autres prestations : " : ""}{lienModele(CODE_MODELE_RAPPEL)}</span>
+        </>
+      ),
+    },
+    {
+      icone: UserRound,
+      quoi: "Prospection — premier contact",
+      quand: "Quand vous cliquez « Écrire un e-mail » sur une fiche prospect.",
+      qui: "Le prospect (jamais s'il est sur la liste d'opposition)",
+      modele: lienModele(CODE_MODELE_PROSPECTION),
+    },
+    {
+      icone: Send,
+      quoi: "Relance de prospection",
+      quand: `Signalée à J+${relances.join(", J+")} après le premier contact, tant que le prospect n'a pas répondu ; préparée quand vous cliquez « Préparer la relance ».`,
+      qui: "Le prospect",
+      modele: lienModele(CODE_MODELE_RELANCE),
+    },
+    { icone: Mail, quoi: "E-mail libre", quand: "Quand vous en écrivez un (page E-mails ou fiche client).", qui: "L'adresse que vous choisissez", modele: "Aucun : texte libre" },
+    { icone: MailCheck, quoi: "Renvoi", quand: "Quand vous cliquez « Renvoyer… » sur un e-mail déjà parti.", qui: "Même adresse ou une autre, au choix", modele: "Copie identique de l'original" },
+    { icone: ShieldCheck, quoi: "Essai de configuration", quand: "Quand vous cliquez « Envoyer un essai » dans les réglages e-mail.", qui: "Vous uniquement", modele: "Message d'essai" },
+  ];
+  return (
+    <div className="overflow-x-auto rounded-xl ring-1 ring-filet">
+      <table className="w-full min-w-[44rem] text-left text-sm">
+        <thead className="bg-encre text-white">
+          <tr>
+            <th scope="col" className="px-4 py-2.5 font-semibold">E-mail</th>
+            <th scope="col" className="px-4 py-2.5 font-semibold">Quand il est préparé</th>
+            <th scope="col" className="px-4 py-2.5 font-semibold">Destinataire</th>
+            <th scope="col" className="px-4 py-2.5 font-semibold">Modèle utilisé</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-filet">
+          {lignes.map((l, i) => (
+            <tr key={l.quoi} className={i % 2 ? "bg-fond/60" : "bg-surface"}>
+              <th scope="row" className="px-4 py-3 align-top font-semibold">
+                <span className="flex items-center gap-2"><l.icone aria-hidden="true" className="size-4 shrink-0 text-signal" />{l.quoi}</span>
+              </th>
+              <td className="px-4 py-3 align-top text-encre-70">{l.quand}</td>
+              <td className="px-4 py-3 align-top text-encre-70">{l.qui}</td>
+              <td className="px-4 py-3 align-top text-encre-70">{l.modele}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default async function PageRegles() {
   await exigerSession();
-  const [r, executions, modifications] = await Promise.all([lireReglages(db()), dernieresExecutions(db(), 5), historiqueReglages(db())]);
+  const [r, executions, modifications, modeles] = await Promise.all([
+    lireReglages(db()),
+    dernieresExecutions(db(), 5),
+    historiqueReglages(db()),
+    listerModeles(db()),
+  ]);
   const delais = r.delaisRappels.map((d) => `J-${d}`).join(", ");
   return (
     <div className="max-w-4xl space-y-6">
@@ -50,6 +173,27 @@ export default async function PageRegles() {
         Le récapitulatif de toutes les règles appliquées. Les règles de la première partie sont réglables ici ; les autres sont fixes
         (elles protègent vos données ou évitent les erreurs) et ne changent que sur votre demande, dans une nouvelle version.
       </TitrePage>
+
+      <Carte titre="E-mails : qui envoie quoi, et quand" icone={Mail}>
+        <div className="mb-5 flex gap-4 rounded-xl bg-encre p-4 text-white sm:p-5">
+          <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-signal" aria-hidden="true"><ShieldCheck className="size-6" /></span>
+          <div>
+            <p className="text-lg font-semibold">Aucun e-mail ne part tout seul.</p>
+            <p className="text-sm leading-relaxed text-white/80">
+              L&apos;application calcule, prévient et prépare des brouillons, mais chaque e-mail ne part qu&apos;après vos deux clics :
+              « Envoyer » puis « Oui, envoyer maintenant ». Aucune tâche planifiée n&apos;envoie de message, ni aux clients, ni à vous.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-5">
+          <FriseExemple delais={r.delaisRappels} delaiDevis={r.delaiDevisJours} />
+          <TableauEmails modeles={modeles} relances={r.relancesProspection} />
+          <ul className="grid gap-2 text-sm text-encre-70 sm:grid-cols-2">
+            <li className="flex gap-2"><MailCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-heberge" />Chaque e-mail envoyé vous arrive en {fort("copie cachée")} et reste dans la page E-mails et la fiche client.</li>
+            <li className="flex gap-2"><ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-heberge" />La préproduction n&apos;écrit qu&apos;à votre adresse de test ; le développement n&apos;envoie rien.</li>
+          </ul>
+        </div>
+      </Carte>
 
       <Carte titre="Rappels de renouvellement — réglables">
         <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">

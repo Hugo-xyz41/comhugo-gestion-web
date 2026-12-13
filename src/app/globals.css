@@ -17,6 +17,8 @@
   --color-ecommerce-fond: #f4effa;
   --color-heberge: #008a20;        /* vert : hébergement ou nom de domaine compris (partie 1c) */
   --color-heberge-fond: #e7f6ea;
+  --color-maintenance: #0e7490;    /* bleu canard : maintenance comprise */
+  --color-maintenance-fond: #e0f2f6;
   --font-sans: var(--police-texte), ui-sans-serif, system-ui, sans-serif;
 }
 

@@ -4,6 +4,7 @@ import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, type Requetable } from "@/lib/db";
 import { ajouterJours, aujourdhuiParis } from "./dates";
 import { TYPES_PRESTATION, type EtapePeriode, type StatutPrestation, type TypePrestation, type TypeSite } from "./libelles";
+import { SQL_VERSION_LOGO } from "./logos";
 import { lireReglages, type Arret, type Rattrapage, type Reglages } from "./reglages";
 import { echec, estUuid, type Auteur, type ResultatMetier } from "./validation";
 
@@ -255,15 +256,18 @@ export type Rappel = {
   prestationId: string;
   prestation: string;
   type: TypePrestation;
+  siteId: string;
   siteNom: string;
   siteType: TypeSite | null;
+  /** Version du logo du site (null : pas de logo). */
+  siteLogo: string | null;
   clientId: string;
   clientNom: string;
 };
 
 const SELECTION = `
   SELECT r.*, p.ends_on, p.stage, p.price_ttc_cents, sv.id AS service_id, sv.kind, sv.label,
-         s.name AS site_name, s.site_type, c.id AS client_id, c.name AS client_name
+         s.id AS site_id, s.name AS site_name, s.site_type, ${SQL_VERSION_LOGO} AS logo_version, c.id AS client_id, c.name AS client_name
     FROM reminders r
     JOIN service_periods p ON p.id = r.period_id
     JOIN services sv ON sv.id = p.service_id
@@ -286,8 +290,10 @@ type LigneRappel = {
   service_id: string;
   kind: TypePrestation;
   label: string | null;
+  site_id: string;
   site_name: string;
   site_type: TypeSite | null;
+  logo_version: string | null;
   client_id: string;
   client_name: string;
 };
@@ -308,8 +314,10 @@ const versRappel = (l: LigneRappel): Rappel => ({
   prestationId: l.service_id,
   prestation: l.label || TYPES_PRESTATION[l.kind],
   type: l.kind,
+  siteId: l.site_id,
   siteNom: l.site_name,
   siteType: l.site_type,
+  siteLogo: l.logo_version,
   clientId: l.client_id,
   clientNom: l.client_name,
 });
