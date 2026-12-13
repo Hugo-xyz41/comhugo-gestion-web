@@ -121,6 +121,7 @@ Choix de Hugo (13/12/2026) : page « E-mails » limitée aux e-mails **envoyés 
 - [x] Modèles modifiables, variables contrôlées
 - [x] Sécurité : préproduction → adresse de test uniquement ; développement → jamais ; anti double envoi ; « à vérifier » sans nouvelle tentative ; texte échappé, aperçu dans un cadre isolé ; objet et adresses sur une ligne (pas d'injection d'en-têtes)
 - [x] 132 tests réussis le 13/12/2026 (dont 31 sur les e-mails, serveur SMTP simulé) ; compilation réussie ; bibliothèque Nodemailer 10.6.6 (aucune dépendance)
+- [x] Préproduction (13/12/2026, 12 h 08) : migration 007 appliquée, `EMAIL_REDIRECTION=contact@comhugo.xyz`, fiches TEST rechargées (2 rappels à traiter : J-60 maintenance, J-15 hébergement), santé ok
 - [ ] Préproduction : saisie du mot de passe SMTP par Hugo, e-mail d'essai, essais
 - [ ] Validation par Hugo
 
