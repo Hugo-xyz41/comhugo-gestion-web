@@ -10,6 +10,7 @@ const GESTION = [
   { href: "/clients", libelle: "Clients", icone: ICONES.clients },
   { href: "/sites", libelle: "Sites", icone: ICONES.sites },
   { href: "/technique", libelle: "Technique", icone: ICONES.technique },
+  { href: "/seo", libelle: "Audits SEO", icone: ICONES.seo },
   { href: "/prestations", libelle: "Prestations", icone: ICONES.prestations },
   { href: "/rappels", libelle: "Rappels", icone: ICONES.rappels },
   { href: "/emails", libelle: "E-mails", icone: ICONES.emails },

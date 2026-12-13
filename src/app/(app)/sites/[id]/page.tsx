@@ -13,6 +13,10 @@ import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
 import { actionControler, actionLogo, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
+import { actionAuditer } from "../../seo/actions";
+import { BoutonSeo } from "@/components/fiches/formulaire-seo";
+import { Evolution, PastilleNote } from "@/components/seo";
+import { auditsDuSite } from "@/lib/metier/seo";
 
 export const metadata: Metadata = { title: "Fiche site — COM'HUGO GESTION WEB" };
 
@@ -33,7 +37,11 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const site = await lireSite(db(), id);
   if (!site) notFound();
-  const fiche = await lireFicheTechnique(db(), id);
+  const [fiche, audits] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id)]);
+  const termines = audits.filter((a) => a.statut === "termine");
+  const dernierAudit = termines[0] ?? null;
+  const auditEnFile = audits.find((a) => a.statut === "en_attente" || a.statut === "en_cours");
+  const actif = !site.archiveLe && !site.clientArchive;
   const p = fiche.profil;
   const ssl = fiche.controle?.sslExpireLe ?? p?.sslExpireLe ?? null;
   return (
@@ -53,6 +61,24 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
 
       <Carte titre="Logo du site">
         <ChoixLogo envoyer={actionLogo.bind(null, id)} retirer={actionRetirerLogo.bind(null, id)} aLogo={Boolean(site.logo)} />
+      </Carte>
+
+      <Carte titre="Audit SEO" id="seo"
+        actions={actif && !auditEnFile && <BoutonSeo action={actionAuditer.bind(null, id)} enCours="Ajout…" variante="discret">{dernierAudit ? "Relancer l'audit" : "Lancer l'audit"}</BoutonSeo>}>
+        {auditEnFile && <p className="mb-3 text-sm font-medium">Audit {auditEnFile.statut === "en_cours" ? "en cours" : "en attente"} : rechargez la page dans une à deux minutes.</p>}
+        {dernierAudit ? (
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="flex items-center gap-1.5 text-sm">Globale <PastilleNote valeur={dernierAudit.notes.globale} titre="Note globale" /><Evolution avant={termines[1]?.notes.globale} apres={dernierAudit.notes.globale} /></span>
+            <span className="flex items-center gap-1.5 text-sm">Technique <PastilleNote valeur={dernierAudit.notes.technique} titre="Technique" /></span>
+            <span className="flex items-center gap-1.5 text-sm">Éditorial <PastilleNote valeur={dernierAudit.notes.editorial} titre="Éditorial" /></span>
+            <span className="flex items-center gap-1.5 text-sm">Performance <PastilleNote valeur={dernierAudit.notes.performance} titre="Performance" /></span>
+            <Link href={`/seo/${dernierAudit.id}`} className="text-sm font-medium underline decoration-signal underline-offset-4">
+              Voir l&apos;audit du {formaterHorodatage(dernierAudit.fin ?? dernierAudit.demandeLe)}{termines.length > 1 ? ` (${termines.length} audits)` : ""}
+            </Link>
+          </div>
+        ) : (
+          !auditEnFile && <p className="text-sm text-encre-45">{actif ? "Jamais audité." : "Site archivé : il n'est pas audité."}</p>
+        )}
       </Carte>
 
       <Carte titre="Alertes techniques">

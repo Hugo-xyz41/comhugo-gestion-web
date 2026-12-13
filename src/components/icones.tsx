@@ -40,6 +40,7 @@ import {
   RotateCcw,
   Save,
   Scale,
+  ScanSearch,
   Search,
   Send,
   Server,
@@ -71,13 +72,15 @@ export const ICONES = {
   accueil: House, clients: Users, sites: Globe, technique: Wrench, prestations: Layers, rappels: BellRing, emails: Mail,
   prospection: Target, calendrier: CalendarDays, formules: Package, regles: Scale, signature: PenLine, securite: ShieldCheck,
   deconnexion: LogOut, fiches: LayoutGrid, horloge: Clock, euro: Euro, alerte: TriangleAlert, extension: Puzzle, logo: ImagePlus,
-  recherche: Search, statistiques: ChartNoAxesColumn,
+  recherche: Search, statistiques: ChartNoAxesColumn, seo: ScanSearch,
 } as const;
 
 /** Règles « début du texte → icône », de la plus précise à la plus générale. */
 const BOUTONS: [RegExp, LucideIcon][] = [
   [/^(se )?d[ée]connect/i, LogOut],
   [/^(filtrer|rechercher)/i, Search],
+  [/^(lancer|relancer) (l.)?audit|^auditer/i, ScanSearch],
+  [/^t[ée]l[ée]charger le (rapport|pdf)/i, FileText],
   [/^(nouveau|nouvelle) (client|contact)|^ajouter un contact/i, UserPlus],
   [/^(nouveau prospect)/i, Target],
   [/^(écrire|nouvel?) (un )?e-mail|^r[ée]diger/i, MailPlus],
@@ -117,6 +120,7 @@ const TITRES: [RegExp, LucideIcon][] = [
   [/alerte|urgent|interventions?/i, TriangleAlert],
   [/extension/i, Puzzle],
   [/logo/i, ImagePlus],
+  [/audit|seo|r[ée]f[ée]rencement/i, ScanSearch],
   [/contr[ôo]le/i, Radar],
   [/mettre à jour depuis wordpress|sant[ée] du site/i, ClipboardPaste],
   [/informations techniques|fiche technique|environnement/i, Server],
