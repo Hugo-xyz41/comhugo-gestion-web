@@ -4,6 +4,7 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { executer, lignes } from "@/lib/db";
 import { creerClient } from "@/lib/metier/clients";
+import { ligneCoordonnees, lireCoordonnees, modifierCoordonnees } from "@/lib/metier/entreprise";
 import { modifierReglagesSeo } from "@/lib/metier/reglages";
 import {
   auditsDuSite,
@@ -56,6 +57,19 @@ describe.skipIf(!URL_TEST)("audits SEO sur base réelle", () => {
     await executer(pool, "UPDATE sites SET archived_at = UTC_TIMESTAMP(3) WHERE id = ?", [archive]);
   });
   afterAll(async () => pool?.end());
+
+  it("coordonnées de Com'Hugo : contrôlées, enregistrées, mises en forme pour le PDF", async () => {
+    expect((await lireCoordonnees(pool)).nom).toBe("Com'Hugo");
+    expect(await modifierCoordonnees(pool, { nom: "", email: "pas-un-mail", siret: "123", telephone: "abc" }, auteur)).toMatchObject({
+      ok: false, champs: { nom: expect.any(String), email: expect.any(String), siret: expect.any(String), telephone: expect.any(String) },
+    });
+    const saisie = { nom: "Com'Hugo", responsable: "Responsable Test", adresse: "1 rue Test\n00000 Ville", telephone: "01 23 45 67 89", email: "test@example.fr", site: "example.fr", siret: "123 456 789 01234" };
+    expect(await modifierCoordonnees(pool, saisie, auteur)).toMatchObject({ ok: true, modifies: expect.arrayContaining(["site", "siret"]) });
+    const c = await lireCoordonnees(pool);
+    expect(c).toMatchObject({ site: "https://example.fr", siret: "12345678901234" });
+    expect(ligneCoordonnees(c)).toBe("Com'Hugo  ·  Responsable Test  ·  1 rue Test, 00000 Ville  ·  01 23 45 67 89  ·  test@example.fr  ·  example.fr  ·  SIRET 123 456 789 01234");
+    expect(await modifierCoordonnees(pool, saisie, auteur)).toMatchObject({ ok: true, modifies: [] });
+  });
 
   it("clé Google chiffrée en base, jamais en clair", async () => {
     expect(await enregistrerClePagespeed(pool, "pas une clé", auteur)).toMatchObject({ ok: false });

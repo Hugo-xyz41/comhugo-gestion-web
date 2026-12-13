@@ -17,7 +17,9 @@ import { dernieresExecutions } from "@/lib/metier/rappels";
 import { lireReglages } from "@/lib/metier/reglages";
 import { formaterHorodatage } from "@/lib/metier/validation";
 import { actionLancerCalcul } from "../rappels/actions";
-import { actionReglagesDevis, actionReglagesRappels } from "./actions";
+import { actionCoordonnees, actionReglagesDevis, actionReglagesRappels } from "./actions";
+import { FormulaireCoordonnees } from "@/components/fiches/formulaire-coordonnees";
+import { lireCoordonnees } from "@/lib/metier/entreprise";
 import { actionReglagesProspection } from "../prospection/actions";
 import { actionReglagesTechnique } from "../sites/actions";
 import { FormulaireReglagesTechnique } from "@/components/fiches/formulaire-technique";
@@ -164,11 +166,12 @@ function TableauEmails({ modeles, relances }: { modeles: Modele[]; relances: num
 
 export default async function PageRegles() {
   await exigerSession();
-  const [r, executions, modifications, modeles] = await Promise.all([
+  const [r, executions, modifications, modeles, coordonnees] = await Promise.all([
     lireReglages(db()),
     dernieresExecutions(db(), 5),
     historiqueReglages(db()),
     listerModeles(db()),
+    lireCoordonnees(db()),
   ]);
   const delais = r.delaisRappels.map((d) => `J-${d}`).join(", ");
   return (
@@ -279,6 +282,13 @@ export default async function PageRegles() {
           longtemps) apparaît dans les interventions techniques.
         </div>
         <FormulaireReglagesTechnique action={actionReglagesTechnique} initial={String(r.reverificationTechnique)} />
+      </Carte>
+
+      <Carte titre="Vos coordonnées — réglables" id="coordonnees">
+        <p className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
+          Reprises avec votre logo dans les rapports PDF. Les champs laissés vides n&apos;apparaissent pas.
+        </p>
+        <FormulaireCoordonnees action={actionCoordonnees} initial={{ ...coordonnees }} />
       </Carte>
 
       <Carte titre="Audits SEO — réglable" id="seo">

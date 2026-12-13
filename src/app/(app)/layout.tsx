@@ -31,8 +31,10 @@ export default async function MiseEnPageApplication({ children }: { children: Re
       <header className="border-b-2 border-encre/15 bg-surface shadow-[0_1px_3px_rgb(17_0_32/0.06)]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-4">
-            <Link href="/" className="text-sm font-semibold tracking-[0.18em] text-encre">
-              COM&apos;HUGO <span className="text-signal">·</span> GESTION WEB
+            <Link href="/" className="flex items-center gap-3 text-sm font-semibold tracking-[0.18em] text-encre">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo-comhugo.png" alt="Com'Hugo" width={44} height={44} className="size-11 rounded-lg" />
+              <span className="hidden sm:inline">COM&apos;HUGO <span className="text-signal">·</span> GESTION WEB</span>
             </Link>
             <BadgeEnvironnement />
           </div>
