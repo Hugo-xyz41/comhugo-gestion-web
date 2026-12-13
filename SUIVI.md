@@ -9,7 +9,7 @@ Dernière mise à jour : 13 décembre 2026
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ✅ Terminée — `v0.2.0` en production le 12/12/2026 |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` |
-| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | 🟡 En préproduction, à valider par Hugo |
+| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` (avec l'étape 2) |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
@@ -122,8 +122,9 @@ Choix de Hugo (13/12/2026) : page « E-mails » limitée aux e-mails **envoyés 
 - [x] Sécurité : préproduction → adresse de test uniquement ; développement → jamais ; anti double envoi ; « à vérifier » sans nouvelle tentative ; texte échappé, aperçu dans un cadre isolé ; objet et adresses sur une ligne (pas d'injection d'en-têtes)
 - [x] 132 tests réussis le 13/12/2026 (dont 31 sur les e-mails, serveur SMTP simulé) ; compilation réussie ; bibliothèque Nodemailer 10.6.6 (aucune dépendance)
 - [x] Préproduction (13/12/2026, 12 h 08) : migration 007 appliquée, `EMAIL_REDIRECTION=contact@comhugo.xyz`, fiches TEST rechargées (2 rappels à traiter : J-60 maintenance, J-15 hébergement), santé ok
-- [ ] Préproduction : saisie du mot de passe SMTP par Hugo, e-mail d'essai, essais
-- [ ] Validation par Hugo
+- [x] Essais et validation par Hugo (13/12/2026)
+- [x] Demande de Hugo : **Règles, Sécurité et Se déconnecter** déplacés dans une barre secondaire en haut de page ; le menu principal ne garde que l'outil de gestion
+- [ ] Fusion dans `main` (étapes 2 et 3) et publication de `v0.4.0` par Hugo, puis cron `taches.sh` en production (accord de Hugo)
 
 ## Décisions techniques
 
