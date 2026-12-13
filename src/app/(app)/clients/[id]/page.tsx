@@ -6,6 +6,8 @@ import { Alarme, BadgeArchive, BadgeEtat, BadgeStatut, BadgeTypeSite, Carte, COU
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { lireClient } from "@/lib/metier/clients";
+import { listerEmails } from "@/lib/metier/emails";
+import { ListeEmails } from "@/components/liste-emails";
 import { listerContactsClient, nomComplet } from "@/lib/metier/contacts";
 import { historiqueClient } from "@/lib/metier/historique";
 import { TYPES_DEBUT } from "@/lib/metier/libelles";
@@ -22,11 +24,12 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const client = await lireClient(db(), id);
   if (!client) notFound();
-  const [contacts, sites, historique, prestations] = await Promise.all([
+  const [contacts, sites, historique, prestations, emails] = await Promise.all([
     listerContactsClient(db(), id),
     listerSitesClient(db(), id),
     historiqueClient(db(), id),
     listerPrestationsClient(db(), id),
+    listerEmails(db(), { clientId: id }),
   ]);
   const modifiable = !client.archiveLe;
 
@@ -151,6 +154,14 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
             ))}
           </ul>
         )}
+      </Carte>
+
+      <Carte
+        id="emails"
+        titre={`E-mails (${emails.length})`}
+        actions={<LienBouton href={`/emails/nouveau?client=${id}`} variante="discret">Écrire un e-mail</LienBouton>}
+      >
+        <ListeEmails emails={emails} avecClient={false} vide="Aucun e-mail envoyé à ce client depuis l'application." />
       </Carte>
 
       <Carte titre="Historique">

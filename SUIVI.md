@@ -1,6 +1,6 @@
 # Suivi du projet — COM'HUGO GESTION WEB
 
-Dernière mise à jour : 11 décembre 2026
+Dernière mise à jour : 13 décembre 2026
 
 ## Phases
 
@@ -8,9 +8,9 @@ Dernière mise à jour : 11 décembre 2026
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ✅ Terminée — `v0.2.0` en production le 12/12/2026 |
-| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon | ⚪ À faire |
-| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
-| 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
+| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` |
+| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` (avec l'étape 2) |
+| 4 | Prospection, relances, oppositions et RGPD | 🟡 En préproduction, à valider par Hugo |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
 | 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
@@ -91,6 +91,92 @@ Dernière mise à jour : 11 décembre 2026
 - [x] 12/12/2026 : nouveau `deployer.sh` installé en production avec l'accord de Hugo (ancien conservé : `bin/deployer.sh.ancien`) ; 1a + 1b + 1c fusionnées dans `main` (PR #2)
 - [x] `v0.2.0` publiée par Hugo le 12/12/2026, en ligne à 13 h 27 (sauvegarde, migrations 001 à 004) ; compte de production créé par Hugo, double authentification active, 10 codes de secours. Restait avant `v0.2.0` (fait) : installer le nouveau `deployer.sh` en production (accord de Hugo), fusionner 1b et 1c
 
+## Étape 2 — détail (branche `fonction/etape-2-rappels`)
+
+- [x] Migration `006_rappels` : `app_settings`, `reminders` (clé unique période + date limite + délai), `job_runs`, `service_periods.deadline_set_on`
+- [x] Calcul à partir de la **date limite de signature du devis**, délais J-60, 45, 30, 15, 7, 1 (réglables)
+- [x] Choix de Hugo : rattrapage **seul le plus récent**, arrêt **dès le devis signé**, calcul **à 7 h** (Paris) — tous réglables
+- [x] Recalcul immédiat après modification d'une période, d'une étape, d'un devis, du statut ou de l'archivage d'une prestation
+- [x] Tâche planifiée : `bin/taches.sh` toutes les 15 min → `POST /api/taches` (secret `CRON_SECRET`), une fois par jour, verrou anti double exécution, journal des exécutions ; bouton « Lancer le calcul maintenant »
+- [x] Page **« Rappels »** (à traiter / historique, « Traité » ou « Ignorer » avec note), rappels sur la fiche prestation, compteur sur l'accueil
+- [x] Page **« Règles »** (demande de Hugo) : récapitulatif de toutes les règles, réglages modifiables (rappels, date limite proposée, TVA proposée), dernières exécutions et modifications
+- [x] **Aucun e-mail** : la préparation des messages arrive à l'étape 3
+- [x] 101 tests réussis le 12/12/2026 (doublons, rattrapage, date modifiée, arrêt, heure d'été/hiver, verrou, réglages)
+- [x] Préproduction (12/12/2026) : migration 006 appliquée, cron `taches.sh` toutes les 15 min, fiches TEST (2 rappels : J-60 et J-15), `/api/taches` refuse sans secret (401)
+- [x] Essai et validation par Hugo (13/12/2026)
+- [ ] Fusion dans `main` et publication de `v0.4.0` par Hugo
+- [ ] Production : après validation et publication de la version par Hugo, ajouter le cron `taches.sh` (accord de Hugo)
+
+## Étape 3 — détail (branche `fonction/etape-3-emails`, partie de `fonction/etape-2-rappels`)
+
+Choix de Hugo (13/12/2026) : page « E-mails » limitée aux e-mails **envoyés par l'application** ; **copie cachée** de chaque envoi à Hugo ; rédaction en **texte simple mis en page** ; « Renvoyer » = **copie identique** (adresse modifiable).
+
+- [x] Migration `007_emails` : `smtp_settings` (mot de passe chiffré), `email_templates` (modèle « Rappel de renouvellement », texte proposé à relire par Hugo), `outbound_emails` (historique complet)
+- [x] Page **« E-mails »** : tous les e-mails envoyés avec date et destinataire, filtres (envoyés, brouillons, à vérifier / erreurs), recherche
+- [x] **« Écrire un e-mail »** depuis la page E-mails ou la fiche client (contacts proposés, modèles), aperçu, puis **envoi en deux temps** (« Envoyer… » → « Oui, envoyer maintenant »)
+- [x] **« Renvoyer »** : copie identique à la même adresse ou à une autre, reliée à l'original
+- [x] Fiche client : carte **« E-mails »** (uniquement les e-mails de ce client) + historique
+- [x] Rappels : bouton **« Préparer l'e-mail »** (brouillon rempli : prénom, échéance, date limite, montants) ; rappel traité à l'envoi
+- [x] Réglages d'envoi (SMTP `mail.comhugo.xyz:465`, TLS 1.3 minimum, mot de passe saisi par Hugo, chiffré), signature, **e-mail d'essai**
+- [x] Modèles modifiables, variables contrôlées
+- [x] Sécurité : préproduction → adresse de test uniquement ; développement → jamais ; anti double envoi ; « à vérifier » sans nouvelle tentative ; texte échappé, aperçu dans un cadre isolé ; objet et adresses sur une ligne (pas d'injection d'en-têtes)
+- [x] 132 tests réussis le 13/12/2026 (dont 31 sur les e-mails, serveur SMTP simulé) ; compilation réussie ; bibliothèque Nodemailer 10.6.6 (aucune dépendance)
+- [x] Préproduction (13/12/2026, 12 h 08) : migration 007 appliquée, `EMAIL_REDIRECTION=contact@comhugo.xyz`, fiches TEST rechargées (2 rappels à traiter : J-60 maintenance, J-15 hébergement), santé ok
+- [x] Essais et validation par Hugo (13/12/2026)
+- [x] Demande de Hugo : **Règles, Sécurité et Se déconnecter** déplacés dans une barre secondaire en haut de page ; le menu principal ne garde que l'outil de gestion
+- [ ] Fusion dans `main` (étapes 2 et 3) et publication de `v0.4.0` par Hugo, puis cron `taches.sh` en production (accord de Hugo)
+
+## Étape 4 — détail (branche `fonction/etape-4-prospection`, partie de `fonction/etape-3-emails`)
+
+Choix de Hugo (13/12/2026) : onglet **Prospection** dédié ; relances **J+7, J+15 puis J+30** (réglables) ; opposition par **réponse « STOP »** (pas de page publique) ; prospects sans contact depuis **3 ans signalés**, jamais supprimés automatiquement.
+
+- [x] Migration `008_prospection` : `prospects`, `prospect_followups`, `suppression_list`, lien e-mails ↔ prospects, 2 modèles proposés (premier contact, relance)
+- [x] Fiches prospect avec provenance, date de collecte et base légale obligatoires ; doublons refusés (prospect ou client : nom, e-mail, site ; adresse en opposition)
+- [x] Relances proposées après le premier contact (rempli au premier e-mail envoyé, ou saisi) ; « Préparer la relance » (brouillon, un seul à la fois) ou « Passer » ; arrêt dès que le prospect répond
+- [x] Phrase « répondez STOP » ajoutée d'office à chaque e-mail de prospection ; bouton « Il refuse d'être contacté » → liste d'opposition (adresse ou domaine), brouillons annulés
+- [x] Liste d'opposition vérifiée avant **chaque** envoi (tous types d'e-mails) ; page « Liste d'opposition » (ajout, retrait journalisé)
+- [x] « Transformer en client » : client, contact et site créés en une fois (tout ou rien), e-mails rattachés à la fiche client
+- [x] Conservation : signalement à 3 ans sans contact ; « Supprimer le prospect » efface fiche, relances, e-mails et historique (l'opposition reste)
+- [x] Règles : relances réglables + règles fixes « Prospection et RGPD » ; compteurs sur l'accueil
+- [x] 146 tests réussis le 13/12/2026 (dont 14 sur la prospection) ; compilation réussie
+- [x] Préproduction (13/12/2026, 13 h 18) : migration 008 appliquée, fiches TEST rechargées (3 prospects : à contacter, relance n° 1 à faire, 4 ans sans contact ; 2 rappels), santé ok
+- [ ] Essais par Hugo
+- [ ] Validation par Hugo
+
+## Ajout — modèles d'e-mails HTML (branche `fonction/modeles-html`, partie de l'étape 4)
+
+Demande de Hugo (13/12/2026) : utiliser ses propres e-mails mis en page en HTML au moment des rappels ; d'autres modèles suivront. Choix : seul « dans 30 jours » change automatiquement (selon l'échéance) ; modèle proposé selon le type de prestation ; publié avec l'étape 4.
+
+- [x] Migration `009_modeles_html` : modèles « texte » ou « HTML », reliés à un type de prestation ; modèle « Fin de contrat de maintenance (HTML) » de Hugo installé (copie : `modeles/maintenance-fin-de-contrat.html`), variable `{{delai_echeance}}`
+- [x] E-mails › Modèles : « Nouveau modèle HTML » (code collé, scripts retirés, aperçu) ; « Proposé pour les rappels de… »
+- [x] Rappels : liste de choix du modèle à côté de « Préparer l'e-mail » (modèle proposé présélectionné) ; un autre modèle choisi remplace le brouillon
+- [x] « dans N jours » recalculé à l'affichage du brouillon et juste avant l'envoi ; version texte générée automatiquement ; bandeau de préproduction en haut
+- [x] Brouillon HTML : objet et destinataire modifiables, corps fixe ; renvoi = copie identique
+- [x] 159 tests réussis le 13/12/2026 (dont 13 sur les modèles HTML) ; compilation réussie
+- [ ] Essai par Hugo en préproduction, validation
+
+## Correctif — e-mails en texte simple + signature HTML (branche `correctif/emails-texte-signature`, partie de l'étape 4)
+
+Demande de Hugo (13/12/2026) : tous les e-mails, sauf ses modèles HTML, en texte simple sans mise en page (comme écrits à la main), signés de sa signature HTML, modifiable dans les paramètres.
+
+- [x] Plus de gabarit Com'Hugo (bandeau, fond, cadre) : texte avec la police de la messagerie du destinataire, puis la signature
+- [x] Signature HTML de Hugo optimisée (fragment, largeur souple 560 px max avec bloc fixe pour Outlook, entités, lien du site corrigé) ; version texte après « -- »
+- [x] Page **E-mails › Signature** (aussi dans le menu du haut « Signature e-mail ») : aperçu, code modifiable (page complète acceptée, scripts retirés), « Rétablir la signature d'origine » ; la signature n'est plus dans les réglages d'envoi
+- [x] Brouillons texte remis à jour à l'affichage et avant l'envoi (nouvelle signature appliquée) ; renvois et modèles HTML inchangés
+- [x] 163 tests réussis le 13/12/2026 ; compilation réussie
+- [ ] Essai par Hugo en préproduction, validation
+- Point signalé à Hugo : logo animé de la signature lourd (487 Ko)
+
+## Correctif — e-mail de rappel : proposer le renouvellement et les formules (même branche)
+
+Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** (facturation électronique). L'application n'envoie aucun devis : l'e-mail de rappel annonce l'échéance, rappelle l'importance d'un site à jour et propose le renouvellement ; le client répond avec son choix, Hugo fait le devis dans Henrri puis le note dans l'application (envoyé, signé).
+
+- [x] Migration `010_offre_renouvellement` : résumé court de chaque formule pour l'e-mail (rédigé à partir du contenu « vitrine » saisi par Hugo, modifiable dans Formules) ; nouveau texte du modèle de rappel (s'il n'a pas été modifié)
+- [x] Variable `{{offre_renouvellement}}`, **sans aucun prix** (choix de Hugo : prix uniquement sur le devis) : maintenance → formules n°1/n°2/n°3 de la même taille de site (formule actuelle signalée) + « OPTION : 🌐 Gestion du nom de domaine et de l'hébergement » ; hébergement (+ domaine) → l'hébergement ; formule groupée → contrat actuel + formules de maintenance
+- [x] Formules e-commerce : pas encore de contenu → seul le nom apparaît
+- [x] 170 tests réussis le 13/12/2026 ; compilation réussie
+- [x] Validé par Hugo le 13/12/2026 (prix retirés à sa demande)
+
 ## Décisions techniques
 
 | Date | Décision | Raison |
@@ -113,12 +199,26 @@ Dernière mise à jour : 11 décembre 2026
 | 12/12/2026 | Catalogue de **12 formules** (4 tailles × 3 niveaux) au lieu de 6, tarifs et textes de Hugo ; textes « vitrine » communs aux deux tailles ; textes e-commerce à fournir | Grille tarifaire de Hugo ; validé en préproduction le 12/12/2026, à publier en `v0.3.0` |
 | 12/12/2026 | Prix **par client** sur chaque prestation (maintenance et hébergement), l'écart au catalogue est affiché (remise / majoration) | Remises spéciales de certains clients |
 | 12/12/2026 | Date limite de signature proposée **30 jours avant l'échéance** (modifiable à chaque période) | Choix de Hugo |
+| 12/12/2026 | Rappels : rattrapage « seul le plus récent », arrêt « dès le devis signé », calcul à 7 h ; un seul rappel à traiter par prestation | Choix de Hugo (étape 2) |
+| 12/12/2026 | Page « Règles » : récapitulatif des règles ; réglables = rappels, date limite proposée, TVA proposée ; le reste est fixe (sécurité, anti-doublon) | Demande de Hugo |
+| 13/12/2026 | Prospection : onglet dédié ; relances J+7/J+15/J+30 seulement proposées ; opposition par réponse « STOP » enregistrée par Hugo ; signalement à 3 ans sans suppression automatique | Choix de Hugo (étape 4) |
+| 13/12/2026 | Modèles HTML : envoyés tels quels (pas de gabarit ni de signature ajoutés), valeurs des variables échappées, scripts/cadres/formulaires/attributs « on… » retirés à l'enregistrement, commentaires retirés à l'envoi (sauf « [if mso] ») | Respecter la mise en page de Hugo sans risque d'injection |
+| 13/12/2026 | Liste d'opposition vérifiée avant **tous** les envois (pas seulement la prospection) | Exigence du cahier des charges ; une adresse opposée ne peut recevoir aucun message |
+| 13/12/2026 | E-mails : uniquement ceux envoyés par l'application ; copie cachée à Hugo ; texte simple mis en page ; « Renvoyer » = copie identique | Choix de Hugo (étape 3) |
+| 13/12/2026 | Devis et factures **uniquement dans Henrri** ; l'e-mail de rappel propose le renouvellement et les formules, le client répond avec son choix | Facturation électronique de Hugo ; aucun devis généré par l'application |
+| 13/12/2026 | E-mails texte **sans aucune mise en page** + signature HTML de Hugo (réglage `emails.signature_html`, signature d'origine dans le code) ; les modèles HTML gardent leur propre signature | Demande de Hugo : paraître écrits à la main (image de marque) |
+| 13/12/2026 | Envoi par **Nodemailer** (aucune dépendance) via la boîte `contact@comhugo.xyz` ; mot de passe saisi par Hugo dans l'application, chiffré | Bibliothèque de référence ; aucun secret dans le code |
+| 13/12/2026 | Préproduction : adresse de test `EMAIL_REDIRECTION` = boîte de Hugo `contact@comhugo.xyz` | Aucun client ne peut recevoir un essai |
 | 12/12/2026 | Pièces jointes : PDF uniquement, 10 Mo maximum | Devis signés et contrats ; limite le risque de fichiers malveillants |
 | 12/12/2026 | Calendrier des renouvellements avancé de l'étape 2 à la partie **1c** ; placé sur la **date d'échéance** | Demande de Hugo (visibilité des mois à venir) ; il n'affiche que de vraies prestations, donc après leur création |
 | 12/12/2026 | Type de site : Vitrine, E-commerce, Autre ; les sites saisis avant restent « à préciser » | Choix de Hugo ; aucune donnée inventée |
 | 12/12/2026 | Authentification écrite avec la cryptographie intégrée à Node.js plutôt qu'avec Better Auth ; mysql2 + SQL versionné plutôt que Drizzle | Moins de dépendances externes (sécurité), parcours sur mesure (lien unique, compte unique), entièrement testé sur base réelle |
 
 ## Problèmes connus / points à vérifier
+
+- 13/12/2026 : `npm audit` signale des failles dans des outils de **développement et de compilation** (vitest, postcss interne à Next.js) ; corrections = mises à jour majeures (vitest 5, Next.js 16), à planifier dans une branche dédiée. L'application en ligne n'exécute pas ces outils.
+
+- 12/12/2026 : en ajoutant la ligne `taches.sh` au cron de la **préproduction**, la ligne de sauvegarde de 3 h 15 a été effacée par la commande utilisée ; remise en place 2 minutes plus tard, aucune sauvegarde manquée. Pour la production : écrire le cron complet depuis un fichier, après avoir relu l'existant, et vérifier.
 
 - Inventaire préproduction (11/12/2026) : CloudLinux 8, fuseau du serveur Europe/Paris, Node.js 6 à 24 (22.24.0 retenu), MariaDB 11.4, PostgreSQL 9.6 (obsolète, écarté), git, curl, crontab, `cloudlinux-selector` disponibles.
 - Rattachement d'un sous-domaine personnalisé à une lune : à valider avant la production.

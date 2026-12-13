@@ -6,7 +6,6 @@ import { executer, lignes, transaction, type Requetable } from "@/lib/db";
 import { ajouterJours, aujourdhuiParis, echeanceParDefaut } from "./dates";
 import { lireFormule } from "./formules";
 import {
-  DELAI_DEVIS_JOURS,
   ETAPES_PERIODE,
   inclutHebergement,
   inclutMaintenance,
@@ -17,7 +16,9 @@ import {
   type TypePrestation,
   type TypeSite,
 } from "./libelles";
-import { calculerTtc, parserMontant, parserTaux } from "./montants";
+import { calculerTtc, parserMontant, parserTaux, tauxSaisie } from "./montants";
+import { actualiserRappels } from "./rappels";
+import { lireReglages } from "./reglages";
 import { etatPeriode, type EtatPeriode } from "./renouvellements";
 import { lireSite } from "./sites";
 import {
@@ -297,7 +298,8 @@ const schemaPrestation = z
       ctx.addIssue({ code: "custom", path: ["formule"], message: "Une formule ne s'applique qu'aux prestations avec maintenance." });
   });
 
-const schemaPeriode = z
+const schemaPeriode = (delaiDevisJours: number) =>
+  z
   .object({
     debut: z.string().trim().refine(dateValide, "Indiquez une date de début valide."),
     echeance: dateFacultative,
@@ -313,7 +315,7 @@ const schemaPeriode = z
   .transform((v) => {
     // Échéance par défaut : un an après le début ; date limite par défaut : 30 jours avant l'échéance.
     const echeance = v.echeance ?? (dateValide(v.debut) ? echeanceParDefaut(v.debut) : v.debut);
-    return { ...v, echeance, limite_devis: v.limite_devis ?? ajouterJours(echeance, -DELAI_DEVIS_JOURS) };
+    return { ...v, echeance, limite_devis: v.limite_devis ?? ajouterJours(echeance, -delaiDevisJours) };
   })
   .superRefine((v, ctx) => {
     if (v.echeance <= v.debut) ctx.addIssue({ code: "custom", path: ["echeance"], message: "L'échéance doit être après le début." });
@@ -323,7 +325,7 @@ const schemaPeriode = z
       ctx.addIssue({ code: "custom", path: ["limite_devis"], message: "La date limite de signature doit se situer pendant la période." });
   });
 
-export type ValeursPeriode = z.output<typeof schemaPeriode>;
+export type ValeursPeriode = z.output<ReturnType<typeof schemaPeriode>>;
 
 const schemaEtape = z.enum(cles(ETAPES_PERIODE), { message: "Choisissez une étape." });
 
@@ -386,9 +388,10 @@ export async function creerPrestation(
   auteur: Auteur,
 ): Promise<ResultatMetier<{ id: string }>> {
   if (!estUuid(siteId)) return echec("Site introuvable.");
-  // Valeurs par défaut quand le champ est absent ou vide : prestation active, TVA 20 %.
+  // Valeurs par défaut quand le champ est absent ou vide : prestation active, TVA et délai des réglages.
+  const reglages = await lireReglages(base);
   const a = analyser(schemaPrestation, { ...donnees, statut: donnees.statut || "actif" });
-  const p = analyser(schemaPeriode, { ...donnees, tva: donnees.tva || "20" });
+  const p = analyser(schemaPeriode(reglages.delaiDevisJours), { ...donnees, tva: donnees.tva || tauxSaisie(reglages.tvaDefaut) });
   const erreurs = fusionner(a, p);
   if (erreurs || !a.ok || !p.ok) return echec(MESSAGE_CORRECTIONS, erreurs ?? {});
   const v = a.valeurs;
@@ -418,16 +421,17 @@ export async function creerPrestation(
       details: { libelle: v.intitule || TYPES_PRESTATION[v.type], client_id: site?.clientId, service_id: id, echeance: periode.echeance },
     });
   });
+  await actualiserRappels(base, { periodeId });
   return { ok: true, id };
 }
 
 async function insererPeriode(base: Requetable, id: string, prestationId: string, v: ValeursPeriode & { ht: number }, etape: EtapePeriode) {
   await executer(
     base,
-    `INSERT INTO service_periods (id, service_id, starts_on, ends_on, quote_deadline, price_ht_cents, vat_rate_bp, price_ttc_cents,
-                                  stage, notes, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
-    [id, prestationId, v.debut, v.echeance, v.limite_devis, v.ht, v.tva, calculerTtc(v.ht, v.tva), etape, v.notes_periode],
+    `INSERT INTO service_periods (id, service_id, starts_on, ends_on, quote_deadline, deadline_set_on, price_ht_cents, vat_rate_bp,
+                                  price_ttc_cents, stage, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+    [id, prestationId, v.debut, v.echeance, v.limite_devis, aujourdhuiParis(), v.ht, v.tva, calculerTtc(v.ht, v.tva), etape, v.notes_periode],
   );
 }
 
@@ -486,6 +490,7 @@ export async function modifierPrestation(
     entite: { type: "prestation", id },
     details: detailsJournal(prestation, { libelle: v.intitule || TYPES_PRESTATION[v.type], champs: modifies }),
   });
+  await recalculerPrestation(base, id);
   return { ok: true };
 }
 
@@ -517,6 +522,7 @@ async function changerArchivage(base: Requetable, id: string, archiver: boolean,
       entite: { type: "prestation", id },
       details: detailsJournal(prestation),
     });
+  await recalculerPrestation(base, id);
   return { ok: true };
 }
 
@@ -537,7 +543,7 @@ export async function modifierPeriode(
   const prestation = (await lirePrestation(base, periode.prestationId))!;
   const refus = nonModifiable(prestation);
   if (refus) return echec(refus);
-  const analyse = analyser(schemaPeriode, donnees);
+  const analyse = analyser(schemaPeriode((await lireReglages(base)).delaiDevisJours), donnees);
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
   if (v.ht === null) return echec(MESSAGE_CORRECTIONS, { ht: "Indiquez le tarif annuel HT." });
@@ -556,9 +562,10 @@ export async function modifierPeriode(
   if (modifies.length === 0) return { ok: true };
   await executer(
     base,
-    `UPDATE service_periods SET starts_on = ?, ends_on = ?, quote_deadline = ?, price_ht_cents = ?, vat_rate_bp = ?,
+    `UPDATE service_periods SET starts_on = ?, ends_on = ?, quote_deadline = ?,
+            deadline_set_on = IF(quote_deadline <> ?, ?, deadline_set_on), price_ht_cents = ?, vat_rate_bp = ?,
             price_ttc_cents = ?, notes = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?`,
-    [v.debut, v.echeance, v.limite_devis, v.ht, v.tva, calculerTtc(v.ht, v.tva), v.notes_periode, periodeId],
+    [v.debut, v.echeance, v.limite_devis, v.limite_devis, aujourdhuiParis(), v.ht, v.tva, calculerTtc(v.ht, v.tva), v.notes_periode, periodeId],
   );
   await journaliser(base, {
     ...auteur,
@@ -566,6 +573,8 @@ export async function modifierPeriode(
     entite: { type: "periode", id: periodeId },
     details: detailsJournal(prestation, { champs: modifies, echeance: v.echeance, ancienne_limite: periode.limiteDevis, limite: v.limite_devis }),
   });
+  // Date limite modifiée : rappels en attente réévalués tout de suite (anciens obsolètes, nouveaux calculés).
+  await actualiserRappels(base, { periodeId });
   return { ok: true };
 }
 
@@ -586,14 +595,15 @@ export async function changerEtape(base: Requetable, periodeId: string, etape: u
     entite: { type: "periode", id: periodeId },
     details: detailsJournal(prestation, { avant: periode.etape, apres: analyse.data, echeance: periode.echeance }),
   });
+  await actualiserRappels(base, { periodeId });
   return { ok: true };
 }
 
 /** Valeurs proposées pour renouveler : l'année suivante, même tarif et même TVA. */
-export function propositionRenouvellement(derniere: Periode) {
+export function propositionRenouvellement(derniere: Periode, delaiDevisJours: number) {
   const debut = ajouterJours(derniere.echeance, 1);
   const echeance = echeanceParDefaut(debut);
-  return { debut, echeance, limiteDevis: ajouterJours(echeance, -DELAI_DEVIS_JOURS), ht: derniere.ht, taux: derniere.taux };
+  return { debut, echeance, limiteDevis: ajouterJours(echeance, -delaiDevisJours), ht: derniere.ht, taux: derniere.taux };
 }
 
 /**
@@ -614,7 +624,7 @@ export async function renouveler(
   const derniere = prestation.periode;
   if (!derniere) return echec("Aucune période à renouveler.");
   if (derniere.etape === "resilie") return echec("La dernière période est marquée « résiliée » : changez son étape pour la renouveler.");
-  const analyse = analyser(schemaPeriode, donnees);
+  const analyse = analyser(schemaPeriode((await lireReglages(base)).delaiDevisJours), donnees);
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
   if (v.ht === null) return echec(MESSAGE_CORRECTIONS, { ht: "Indiquez le tarif annuel HT." });
@@ -648,10 +658,17 @@ export async function renouveler(
     if ((erreur as { code?: string }).code === "ER_DUP_ENTRY") return echec("Une période commence déjà à cette date.");
     throw erreur;
   }
+  await actualiserRappels(base, { periodeId: derniere.id });
+  await actualiserRappels(base, { periodeId: id });
   return { ok: true, id };
 }
 
 class ErreurConcurrence extends Error {}
+
+/** Rappels de toutes les périodes d'une prestation (après un changement de statut ou un archivage). */
+async function recalculerPrestation(base: Requetable, prestationId: string) {
+  for (const periode of await listerPeriodes(base, prestationId)) await actualiserRappels(base, { periodeId: periode.id });
+}
 
 // ── Tableau de bord ─────────────────────────────────────────────────────────
 

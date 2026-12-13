@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeEnvironnement } from "@/components/badge-environnement";
-import { Navigation } from "@/components/navigation";
+import { Navigation, NavigationCompte } from "@/components/navigation";
 import { exigerSession } from "@/lib/auth/requete";
 import { actionDeconnexion } from "./actions";
 
@@ -12,6 +12,20 @@ export default async function MiseEnPageApplication({ children }: { children: Re
   const session = await exigerSession();
   return (
     <div className="min-h-dvh">
+      <div className="bg-encre text-[13px]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-1.5 sm:px-8">
+          <span className="truncate text-white/50" title="Compte connecté">{session.email}</span>
+          <nav aria-label="Réglages et compte" className="flex flex-wrap items-center gap-1">
+            <NavigationCompte />
+            <span className="mx-1 h-3.5 w-px bg-white/20" aria-hidden="true" />
+            <form action={actionDeconnexion}>
+              <button type="submit" className="rounded px-2 py-1 text-white/70 transition hover:text-white">
+                Se déconnecter
+              </button>
+            </form>
+          </nav>
+        </div>
+      </div>
       <header className="border-b border-filet bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-4">
@@ -20,17 +34,8 @@ export default async function MiseEnPageApplication({ children }: { children: Re
             </Link>
             <BadgeEnvironnement />
           </div>
-          <nav className="flex flex-wrap items-center gap-1 text-sm">
+          <nav aria-label="Menu principal" className="flex flex-wrap items-center gap-1 text-sm">
             <Navigation />
-            <form action={actionDeconnexion}>
-              <button
-                type="submit"
-                title={`Connecté : ${session.email}`}
-                className="rounded-md px-3 py-2 font-medium text-encre-70 hover:bg-fond hover:text-signal"
-              >
-                Se déconnecter
-              </button>
-            </form>
           </nav>
         </div>
       </header>

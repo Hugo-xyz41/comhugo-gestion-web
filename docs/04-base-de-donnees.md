@@ -11,7 +11,8 @@ clients 1─n contacts
 clients 1─n sites ─n─1 contacts (contact principal)
 sites   1─n services ─n─1 maintenance_plans
 services 1─n service_periods 1─n quotes
-service_periods 1─n reminders 1─1 outbound_emails
+service_periods 1─n reminders 1─n outbound_emails (brouillon, envois, renvois)
+clients 1─n outbound_emails ─n─1 email_templates ; outbound_emails 1─n outbound_emails (renvois)
 sites   1─1 tech_profiles 1─n site_plugins
 sites   1─n seo_audits 1─n seo_audit_pages, seo_issues
 prospects 1─n prospect_followups, outbound_emails
@@ -38,16 +39,18 @@ activity_log → journal des opérations sensibles
 | 1c | `service_periods` | Période annuelle : début, **échéance technique** (`ends_on`), **date limite de signature du devis** (`quote_deadline`, 30 jours avant par défaut), HT en centimes, TVA en points de base (2000 = 20 %), TTC, étape (en cours, à préparer, devis envoyé, devis signé, confirmé, résilié) ; « expiré » est **calculé** (échéance passée sans confirmation). Unicité (prestation, début) et contrôle anti-chevauchement |
 | 1c | `quotes` | Devis d'une période : numéro (unique), montant HT, envoyé le, signé le (saisie manuelle), PDF signé ; l'étape de la période suit sans jamais reculer |
 | 1c | `attachments` | PDF (10 Mo max., signature `%PDF-` vérifiée) stockés sous un nom aléatoire dans `shared/fichiers` (droits 600, compris dans les sauvegardes), empreinte SHA-256, servis par `/fichiers/[id]` après contrôle de session |
-| 2 | `reminder_rules` | Délais de rappel (60, 45, 30, 15, 7, 1 jours), modifiables |
-| 2 | `reminders` | Rappel calculé — **clé unique (période, date limite de signature, délai)** |
-| 2 | `job_runs` | Exécutions des tâches planifiées (verrou, anti double exécution) |
-| 3 | `email_templates` | Modèles HTML (type, délai, objet, contenu, variables) |
-| 3 | `outbound_emails` | Brouillon → à valider → envoi en cours → envoyé / erreur / **à vérifier** / reporté / annulé ; copie du message, destinataire, date, résultat |
-| 3 | `smtp_settings` | Configuration SMTP, mot de passe **chiffré** |
-| 3 | `app_settings` | Coordonnées Com'Hugo, adresse des rapports, limites d'envoi |
-| 4 | `prospects` | Entreprise, contact, site, type, technologie, statut commercial, **provenance, date de collecte, base légale, opposition** |
-| 4 | `prospect_followups` | Relances programmées (J+7, J+15…) |
-| 4 | `suppression_list` | Oppositions et désinscriptions |
+| 2 | `app_settings` | Réglages modifiables par Hugo (page « Règles ») : délais des rappels, rattrapage, arrêt, heure du calcul, délai de la date limite proposée, TVA proposée. Absent = valeur par défaut ; chaque changement est journalisé |
+| 2 | `service_periods.deadline_set_on` | Jour (Paris) où la date limite de signature actuelle a été fixée — sert au réglage « aucun rattrapage » |
+| 2 | `reminders` | Rappel calculé — **clé unique (période, date limite de signature, délai)** ; statut : à traiter, traité, ignoré, remplacé (un plus récent existe), obsolète (date limite modifiée), sans objet (devis signé, prestation arrêtée) ; note et date de traitement |
+| 2 | `job_runs` | Exécutions des tâches planifiées (jour de Paris, automatique ou manuel, réussi / échec, bilan) ; le verrou `GET_LOCK` empêche deux calculs simultanés |
+| 3 | `email_templates` | Modèles modifiables par Hugo (nom, objet, texte avec variables `{{echeance}}`…) ; `rappel_renouvellement` sert aux rappels |
+| 3 | `outbound_emails` | Chaque e-mail, jamais supprimé : libre, rappel, renvoi, essai ; statut brouillon → envoi en cours → envoyé / erreur / **à vérifier** / annulé ; destinataire choisi, adresse réelle d'envoi (`delivered_to`, adresse de test en préproduction), copie cachée, message HTML et texte tels qu'envoyés, réponse du serveur, dates ; `resend_of` relie un renvoi à l'original |
+| 3 | `smtp_settings` | Une ligne : serveur, port, chiffrement (TLS 1.3 minimum), identifiant, mot de passe **chiffré AES-256-GCM**, expéditeur, réponses à, copie cachée, signature |
+| 3 | `app_settings` (créée en 2) | + coordonnées Com'Hugo, adresse des rapports, limites d'envoi |
+| 4 | `prospects` | Entreprise, contact, e-mail, téléphone, site, activité, technologie, ville, statut (à contacter, contacté, intéressé, devis envoyé, gagné, pas intéressé, opposition), **provenance, date de collecte, base légale** (obligatoires), premier et dernier contact, fiche client créée ; e-mail et site uniques |
+| 4 | `prospect_followups` | Relances faites (n° 1, 2, 3…), envoyées ou « passées » — **clé unique (prospect, n°)** ; la prochaine relance est calculée : premier contact + délai réglable (J+7, J+15, J+30) |
+| 4 | `suppression_list` | Adresses et domaines à ne plus contacter (réponse STOP, demande, ajout manuel), **vérifiée avant chaque envoi** ; conservée après suppression du prospect |
+| 4 | `outbound_emails` (+) | `prospect_id`, `followup_rank`, types « prospection » et « relance » (phrase STOP ajoutée d'office) |
 | 5 | `tech_profiles` | CMS, versions, thème, constructeur, PHP, base, hébergeur, registrar, sécurité, sauvegardes, **référence** au gestionnaire de mots de passe |
 | 5 | `site_plugins` | Extensions : nom, version, actif, dernière vérification |
 | 6 | `seo_audits`, `seo_audit_pages`, `seo_issues` | Audits, notes, problèmes (critique / à améliorer / correct / **non vérifié**) |
@@ -57,6 +60,10 @@ activity_log → journal des opérations sensibles
 
 ## Règles anti-doublon (rappel des exigences)
 
-- Contrainte d'unicité en base sur `reminders (service_period_id, quote_deadline, offset_days)`.
-- Si la date limite de signature change : les rappels **non envoyés** de l'ancienne date passent à « obsolète » et de nouveaux sont calculés ; les rappels **envoyés** restent dans l'historique.
-- Un e-mail passe à « envoi en cours » avant l'appel SMTP. Sans confirmation du serveur SMTP : statut « à vérifier », **aucune nouvelle tentative automatique**.
+- Contrainte d'unicité en base sur `reminders (period_id, quote_deadline, offset_days)` (étape 2, testée) ; insertion par `INSERT IGNORE`.
+- Si la date limite de signature change : les rappels **en attente** de l'ancienne date passent à « obsolète » immédiatement et de nouveaux sont calculés ; les rappels **traités** (et plus tard envoyés) restent dans l'historique.
+- Un rappel traité, ignoré ou remplacé n'est jamais recréé ; un seul rappel « à traiter » par période (le plus récent).
+- Un e-mail passe à « envoi en cours » avant l'appel SMTP, par une mise à jour conditionnelle (`WHERE status IN ('brouillon','erreur')`) : deux clics simultanés ne peuvent pas l'envoyer deux fois (testé).
+- Échec avant la transmission (connexion, identifiants, adresse refusée) : « erreur », Hugo peut réessayer. Échec pendant ou après la transmission, ou envoi interrompu depuis plus de 10 minutes : « à vérifier », **aucune nouvelle tentative automatique** ; Hugo indique s'il l'a reçu en copie cachée.
+- Un seul brouillon ouvert par rappel ; le rappel passe « traité » quand son e-mail est parti.
+- « Renvoyer » crée un nouvel e-mail (copie identique du HTML), relié à l'original.

@@ -42,8 +42,6 @@ export const ETAPES_PERIODE = {
 } as const;
 export type EtapePeriode = keyof typeof ETAPES_PERIODE;
 
-/** Délai par défaut entre la date limite de signature du devis et l'échéance (choix de Hugo). */
-export const DELAI_DEVIS_JOURS = 30;
 
 /** Tailles de site du catalogue de maintenance (grille de Hugo). */
 export const TAILLES_FORMULE = {
@@ -54,3 +52,70 @@ export const TAILLES_FORMULE = {
 } as const;
 export type TailleFormule = keyof typeof TAILLES_FORMULE;
 export const NIVEAUX_FORMULE = { 1: "Essentielle", 2: "Classique", 3: "Premium" } as const;
+
+/** Règle de rattrapage des rappels déjà passés (page « Règles »). */
+export const RATTRAPAGES = {
+  dernier: "Seul le rappel le plus récent",
+  aucun: "Aucun rattrapage",
+  tous: "Tous les rappels manqués",
+} as const;
+export type Rattrapage = keyof typeof RATTRAPAGES;
+
+/** Moment où les rappels d'une période s'arrêtent (page « Règles »). */
+export const ARRETS = {
+  devis_signe: "Dès le devis signé",
+  devis_envoye: "Dès le devis envoyé",
+} as const;
+export type Arret = keyof typeof ARRETS;
+
+/** E-mails (étape 3). */
+export const STATUTS_EMAIL = {
+  brouillon: "Brouillon — à envoyer",
+  envoi_en_cours: "Envoi en cours",
+  envoye: "Envoyé",
+  erreur: "Non envoyé (erreur)",
+  a_verifier: "À vérifier",
+  annule: "Annulé",
+} as const;
+export type StatutEmail = keyof typeof STATUTS_EMAIL;
+
+export const TYPES_EMAIL = {
+  libre: "E-mail libre",
+  rappel: "Rappel de renouvellement",
+  renvoi: "Renvoi",
+  essai: "Essai de configuration",
+  prospection: "Prospection",
+  relance: "Relance de prospection",
+} as const;
+export type TypeEmail = keyof typeof TYPES_EMAIL;
+
+/** Prospection (étape 4). */
+export const STATUTS_PROSPECT = {
+  a_contacter: "À contacter",
+  contacte: "Contacté — en attente de réponse",
+  interesse: "Intéressé — en discussion",
+  devis_envoye: "Devis envoyé",
+  gagne: "Gagné (devenu client)",
+  perdu: "Pas intéressé",
+  opposition: "Opposition — ne plus contacter",
+} as const;
+export type StatutProspect = keyof typeof STATUTS_PROSPECT;
+/** Statuts dans lesquels les relances sont proposées (le prospect n'a pas encore répondu). */
+export const STATUTS_RELANCE: StatutProspect[] = ["contacte"];
+
+export const BASES_LEGALES = {
+  interet_legitime: "Intérêt légitime (prospection d'un professionnel, sur son activité)",
+  consentement: "Consentement (la personne a accepté d'être contactée)",
+} as const;
+export type BaseLegale = keyof typeof BASES_LEGALES;
+
+export const RAISONS_OPPOSITION = {
+  reponse_stop: "A répondu « STOP »",
+  demande: "Demande de ne plus être contacté",
+  manuel: "Ajout manuel",
+} as const;
+export type RaisonOpposition = keyof typeof RAISONS_OPPOSITION;
+
+/** Phrase ajoutée automatiquement à chaque e-mail de prospection (droit d'opposition). */
+export const PHRASE_OPPOSITION =
+  "Si vous ne souhaitez plus recevoir de messages de ma part, il vous suffit de répondre « STOP » à cet e-mail.";

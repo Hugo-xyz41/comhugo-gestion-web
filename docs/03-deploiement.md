@@ -67,6 +67,7 @@ Base de données : une migration n'est jamais appliquée sans sauvegarde préala
 |---|---|---|
 | Production | `bin/surveiller-publications.sh` : installe la dernière version `vX.Y.Z` publiée | Toutes les 5 minutes |
 | Production et préproduction | `bin/sauvegarder.sh` : sauvegarde de la base et des pièces jointes | Chaque nuit à 3 h 15 |
+| Production et préproduction (étape 2) | `bin/taches.sh` : appelle `POST /api/taches` avec `CRON_SECRET` (en-tête lu depuis un fichier temporaire, jamais en ligne de commande) ; l'application calcule les rappels une fois par jour à partir de l'heure réglée (7 h par défaut, heure de Paris). Journal : `journaux/taches.log` | Toutes les 15 minutes |
 
 Tant qu'aucune version n'est publiée, la production affiche une page « Aucune version n'est encore publiée » (servie par `lanceur.js`).
 

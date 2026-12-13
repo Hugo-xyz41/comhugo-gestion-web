@@ -7,6 +7,7 @@ import { enregistrerPdf } from "./fichiers";
 import type { EtapePeriode } from "./libelles";
 import { parserMontant } from "./montants";
 import { lirePeriode, lirePrestation } from "./prestations";
+import { actualiserRappels } from "./rappels";
 import { analyser, champsModifies, dateFacultative, echec, estUuid, MESSAGE_CORRECTIONS, texteLibre, type Auteur, type ResultatMetier } from "./validation";
 
 /**
@@ -142,6 +143,7 @@ export async function creerDevis(
     });
     return { ok: true as const, id };
   });
+  if (resultat.ok) await actualiserRappels(base, { periodeId });
   return resultat;
 }
 
@@ -164,7 +166,7 @@ export async function modifierDevis(
   const avant = { numero: devis.numero, ht: devis.ht, envoye_le: devis.envoyeLe, signe_le: devis.signeLe, notes: devis.notes };
   const modifies = champsModifies(avant, v);
   if (modifies.length === 0 && !piece) return { ok: true };
-  return transaction(base, async (cx) => {
+  const resultat = await transaction(base, async (cx) => {
     let pieceId = devis.pieceId;
     if (piece) {
       // L'ancien fichier est conservé (rien n'est supprimé) ; le devis pointe vers le nouveau.
@@ -188,6 +190,8 @@ export async function modifierDevis(
     });
     return { ok: true as const };
   });
+  if (resultat.ok) await actualiserRappels(base, { periodeId: devis.periodeId });
+  return resultat;
 }
 
 async function suivreEtape(base: Requetable, periodeId: string, actuelle: EtapePeriode, v: { envoye_le: string | null; signe_le: string | null }) {

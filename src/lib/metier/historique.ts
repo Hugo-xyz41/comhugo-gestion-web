@@ -24,6 +24,30 @@ const LIBELLES: Record<string, string> = {
   etape_modifiee: "Étape du renouvellement modifiée",
   devis_cree: "Devis enregistré",
   devis_modifie: "Devis modifié",
+  rappel_traite: "Rappel traité",
+  rappel_ignore: "Rappel ignoré",
+  reglages_modifies: "Règles modifiées",
+  email_brouillon: "Brouillon d'e-mail créé",
+  email_modifie: "Brouillon d'e-mail modifié",
+  email_annule: "Brouillon d'e-mail annulé",
+  email_envoye: "E-mail envoyé",
+  email_renvoye: "E-mail renvoyé",
+  email_erreur: "E-mail non envoyé (erreur)",
+  email_a_verifier: "E-mail à vérifier (envoi incertain)",
+  email_verifie_parti: "E-mail vérifié : bien parti",
+  email_verifie_non_parti: "E-mail vérifié : pas parti",
+  smtp_modifie: "Réglages d'envoi des e-mails modifiés",
+  modele_cree: "Modèle d'e-mail créé",
+  modele_modifie: "Modèle d'e-mail modifié",
+  prospect_cree: "Prospect ajouté",
+  prospect_modifie: "Prospect modifié",
+  prospect_statut: "Statut du prospect modifié",
+  prospect_opposition: "Opposition enregistrée",
+  prospect_converti: "Prospect devenu client",
+  prospect_supprime: "Prospect supprimé",
+  relance_passee: "Relance passée",
+  opposition_ajoutee: "Ajout à la liste d'opposition",
+  opposition_retiree: "Retrait de la liste d'opposition",
 };
 
 const CHAMPS: Record<string, string> = {
@@ -59,6 +83,13 @@ const CHAMPS: Record<string, string> = {
   envoye_le: "date d'envoi",
   signe_le: "date de signature",
   piece: "devis signé (PDF)",
+  delaisRappels: "délais des rappels",
+  rattrapage: "rattrapage",
+  arret: "arrêt des rappels",
+  heureCalcul: "heure du calcul",
+  delaiDevisJours: "date limite proposée",
+  tvaDefaut: "TVA proposée",
+  relancesProspection: "relances de prospection",
 };
 
 export type EvenementHistorique = { id: number; quand: Date; texte: string };
@@ -70,13 +101,19 @@ const ETAPES: Record<string, string> = {
   devis_signe: "devis signé",
   confirme: "confirmé",
   resilie: "résilié",
+  a_contacter: "à contacter",
+  contacte: "contacté",
+  interesse: "intéressé",
+  gagne: "gagné",
+  perdu: "pas intéressé",
+  opposition: "opposition",
 };
 
 export async function historiqueClient(base: Requetable, clientId: string, limite = 30): Promise<EvenementHistorique[]> {
   return lire(
     base,
     `(entity_type = 'client' AND entity_id = ?)
-      OR (entity_type IN ('contact', 'site', 'prestation', 'periode', 'devis') AND JSON_VALUE(details, '$.client_id') = ?)`,
+      OR (entity_type IN ('contact', 'site', 'prestation', 'periode', 'devis', 'rappel', 'email') AND JSON_VALUE(details, '$.client_id') = ?)`,
     [clientId, clientId],
     limite,
   );
@@ -87,10 +124,21 @@ export async function historiquePrestation(base: Requetable, prestationId: strin
   return lire(
     base,
     `(entity_type = 'prestation' AND entity_id = ?)
-      OR (entity_type IN ('periode', 'devis') AND JSON_VALUE(details, '$.service_id') = ?)`,
+      OR (entity_type IN ('periode', 'devis', 'rappel') AND JSON_VALUE(details, '$.service_id') = ?)`,
     [prestationId, prestationId],
     limite,
   );
+}
+
+/** Historique d'une fiche hors client (prospect…) : la fiche et les opérations qui la citent (`details.<cle>`). */
+export async function historiqueEntite(base: Requetable, type: string, id: string, cle: string, limite = 50): Promise<EvenementHistorique[]> {
+  if (!/^[a-z_]+$/.test(type) || !/^[a-z_]+$/.test(cle)) return [];
+  return lire(base, `(entity_type = ? AND entity_id = ?) OR JSON_VALUE(details, '$.${cle}') = ?`, [type, id, id], limite);
+}
+
+/** Modifications des règles (page « Règles »). */
+export async function historiqueReglages(base: Requetable, limite = 10): Promise<EvenementHistorique[]> {
+  return lire(base, "entity_type = 'reglages'", [], limite);
 }
 
 async function lire(base: Requetable, condition: string, valeurs: string[], limite: number): Promise<EvenementHistorique[]> {
@@ -104,13 +152,15 @@ async function lire(base: Requetable, condition: string, valeurs: string[], limi
     const details = (typeof l.details === "string" ? JSON.parse(l.details) : l.details) as {
       libelle?: string;
       champs?: string[];
-      avant?: string;
-      apres?: string;
+      avant?: unknown;
+      apres?: unknown;
     } | null;
     let texte = LIBELLES[l.action] ?? l.action;
     if (details?.libelle && !l.action.startsWith("client_")) texte += ` : ${details.libelle}`;
+    if (l.action.startsWith("rappel_") && typeof (details as { note?: unknown } | null)?.note === "string")
+      texte += ` — « ${(details as { note: string }).note} »`;
     if (details?.champs?.length) texte += ` (${details.champs.map((c) => CHAMPS[c] ?? c).join(", ")})`;
-    if (details?.avant && details.apres) texte += ` : ${ETAPES[details.avant] ?? details.avant} → ${ETAPES[details.apres] ?? details.apres}`;
+    if (typeof details?.avant === "string" && typeof details.apres === "string") texte += ` : ${ETAPES[details.avant] ?? details.avant} → ${ETAPES[details.apres] ?? details.apres}`;
     return { id: Number(l.id), quand: l.created_at, texte };
   });
 }

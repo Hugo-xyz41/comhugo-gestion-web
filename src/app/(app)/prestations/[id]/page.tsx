@@ -12,6 +12,7 @@ import { STATUTS_PRESTATION, TYPES_PRESTATION } from "@/lib/metier/libelles";
 import { lireFormule } from "@/lib/metier/formules";
 import { ecartCatalogue, formaterMontant, formaterTaux } from "@/lib/metier/montants";
 import { comprendHebergement, listerPeriodes } from "@/lib/metier/prestations";
+import { listerRappelsPrestation, STATUTS_RAPPEL } from "@/lib/metier/rappels";
 import { delaiTexte, etatPeriode } from "@/lib/metier/renouvellements";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { actionArchivagePrestation, actionChangerEtape } from "../actions";
@@ -23,11 +24,12 @@ const lien = "underline decoration-filet underline-offset-4 hover:decoration-enc
 
 export default async function PagePrestation({ params }: { params: Promise<{ id: string }> }) {
   const { prestation: p, fil, modifiable } = await chargerPrestation(params);
-  const [periodes, devis, historique, formule] = await Promise.all([
+  const [periodes, devis, historique, formule, rappels] = await Promise.all([
     listerPeriodes(db(), p.id),
     listerDevisPrestation(db(), p.id),
     historiquePrestation(db(), p.id),
     p.formuleId ? lireFormule(db(), p.formuleId) : null,
+    listerRappelsPrestation(db(), p.id),
   ]);
   const ecart = p.periode && formule ? ecartCatalogue(p.periode.ht, formule.prix) : null;
   const aujourdhui = aujourdhuiParis();
@@ -232,6 +234,25 @@ export default async function PagePrestation({ params }: { params: Promise<{ id:
             );
           })}
         </ol>
+      </Carte>
+
+      <Carte titre="Rappels" id="rappels" actions={<Link href="/rappels" className={`text-sm font-medium text-encre-70 ${lien}`}>Tous les rappels</Link>}>
+        {rappels.length === 0 ? (
+          <Vide>Aucun rappel pour l&apos;instant. Ils sont calculés chaque matin à partir de la date limite de signature.</Vide>
+        ) : (
+          <ol className="space-y-2 text-sm">
+            {rappels.map((r) => (
+              <li key={r.id} className="grid gap-x-4 sm:grid-cols-[11rem_1fr]">
+                <span className="text-encre-45">{formaterDate(r.date)}</span>
+                <span>
+                  <strong className="font-semibold">J-{r.delai}</strong> avant le {formaterDate(r.limiteDevis)} ·{" "}
+                  <span className={r.statut === "a_traiter" ? "font-semibold text-signal" : "text-encre-70"}>{STATUTS_RAPPEL[r.statut]}</span>
+                  {r.note && <span className="text-encre-70"> · « {r.note} »</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
       </Carte>
 
       <Carte titre="Historique du contrat">
