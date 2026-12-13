@@ -183,7 +183,7 @@ Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** 
 - [x] Mot de passe SMTP saisi par Hugo dans l'application ; e-mail d'essai envoyé avec succès
 - [x] Cron `taches.sh` ajouté (liste complète réécrite, deux tâches existantes conservées, copie : `~/comhugo-gestion/crontab-avant-taches.txt`)
 - [ ] Saisie des vraies données par Hugo ; relecture des résumés des formules
-- [ ] Textes des formules e-commerce à fournir par Hugo
+- [x] Textes des formules e-commerce fournis par Hugo le 13/12/2026 : migration `011_formules_ecommerce` (branche `correctif/formules-ecommerce`), résumés pour l'e-mail rédigés à partir de ces textes — à publier en `v0.4.1`
 - Point signalé : logo animé de la signature lourd (487 Ko)
 
 ## Décisions techniques
