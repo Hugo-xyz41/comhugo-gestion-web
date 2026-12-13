@@ -87,6 +87,7 @@ describe.skipIf(!URL_TEST)("audits SEO sur base réelle", () => {
     expect(a.pagespeed?.note).toBe(62);
     expect(a.constats.find((k) => k.code === "erreurs_http")).toMatchObject({ niveau: "critique", pages: ["https://boulangerie-martin.example/cassee/"] });
     expect(a.precedent).toBeNull();
+    expect(a.constructeur).toBeNull(); // ni fiche technique, ni Divi / Elementor dans le code du site simulé
     const pdf = await genererRapport(a);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   }, 60_000);
@@ -104,6 +105,14 @@ describe.skipIf(!URL_TEST)("audits SEO sur base réelle", () => {
     expect(a.constats.find((k) => k.code === "performance_generale")?.niveau).toBe("non_verifie");
     expect(a.pagespeed).toBeNull();
     expect((await listerSitesSeo(pool)).find((s) => s.siteId === site)?.precedent?.id).toBe(premier.id);
+  }, 60_000);
+
+  it("constructeur pris dans la fiche technique du site", async () => {
+    await executer(pool, "INSERT INTO tech_profiles (site_id, builder, created_at, updated_at) VALUES (?, 'Divi Builder', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))", [site]);
+    idDe(await demanderAudit(pool, site, auteur));
+    await traiterFile(pool, { outils: outils([]) });
+    const [dernier] = await auditsDuSite(pool, site);
+    expect((await lireAudit(pool, dernier.id))?.constructeur).toBe("Divi");
   }, 60_000);
 
   it("audit interrompu par un redémarrage : marqué en échec au passage suivant", async () => {

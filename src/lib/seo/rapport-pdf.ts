@@ -1,6 +1,7 @@
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { AuditComplet } from "@/lib/metier/seo";
+import { astuce } from "./astuces";
 import { LIBELLES_CATEGORIE, LIBELLES_NIVEAU, type Categorie, type Niveau } from "./controles";
 
 /**
@@ -100,6 +101,8 @@ function Constats(a: AuditComplet, cat: Categorie) {
           avant && avant !== k.niveau ? T([s.discret, { marginLeft: 6 }], `(avant : ${LIBELLES_NIVEAU[avant].toLowerCase()})`) : null),
         T(undefined, k.detail),
         k.recommandation ? T(undefined, T(s.gras, "À faire : "), k.recommandation) : null,
+        k.niveau !== "correct" && k.niveau !== "non_verifie" && astuce(k.code, a.constructeur)
+          ? T(undefined, T(s.gras, `Avec ${a.constructeur} : `), astuce(k.code, a.constructeur)!) : null,
         k.pages.length ? T([s.discret, { fontSize: 8 }], `${k.pages.slice(0, 8).join("  ·  ")}${k.pages.length > 8 ? `  ·  et ${k.pages.length - 8} autre(s)` : ""}`) : null,
       );
     }),
@@ -129,7 +132,7 @@ export function documentRapport(a: AuditComplet): ReactElement {
         V(s.filet),
         T(s.titre, `Audit SEO - ${a.site.nom}`),
         T(s.sousTitre, `${a.adresse}  ·  ${a.site.clientNom}`),
-        T(s.sousTitre, `Audit du ${date(a.fin)}  ·  ${a.pages} adresse(s) lue(s)  ·  ${a.declenchement === "campagne" ? "campagne automatique" : "lancé à la main"}  ·  document de travail interne`),
+        T(s.sousTitre, `Audit du ${date(a.fin)}  ·  ${a.pages} adresse(s) lue(s)  ·  ${a.declenchement === "campagne" ? "campagne automatique" : "lancé à la main"}${a.constructeur ? `  ·  site ${a.constructeur}` : ""}  ·  document de travail interne`),
       ),
       Notes(a),
       T([s.discret, { textAlign: "center", marginBottom: 6 }], ORDRE.map((n) => `${LIBELLES_NIVEAU[n]} : ${compte(n)}`).join("   ·   ")),
@@ -144,6 +147,7 @@ export function documentRapport(a: AuditComplet): ReactElement {
               V({ flex: 1 },
                 T(s.gras, `${k.titre}  `, T([s.discret, { fontFamily: "Helvetica" }], `${LIBELLES_CATEGORIE[k.categorie]} · ${LIBELLES_NIVEAU[k.niveau]}`)),
                 T(undefined, k.recommandation ?? ""),
+                astuce(k.code, a.constructeur) ? T(s.discret, `Avec ${a.constructeur} : ${astuce(k.code, a.constructeur)}`) : null,
               )))),
 
       T(s.h2, "Mesures Google PageSpeed"),

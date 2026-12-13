@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { reconnaitreConstructeur, type Constructeur } from "@/lib/seo/astuces";
 import type { Pool } from "mysql2/promise";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, transaction, type Requetable } from "@/lib/db";
@@ -178,6 +179,13 @@ async function realiserAudit(base: Pool, id: string, depart: string, limite: num
   const resultatPs = ps === null ? null : ps.ok ? { mesures: ps.mesures } : { erreur: ps.erreur };
   const constats = evaluer(exploration, resultatPs);
   const notes = noter(constats);
+  // Constructeur de pages : fiche technique du site, sinon repéré dans le code de la page d'accueil.
+  const [fiche] = await lignes<{ builder: string | null }>(
+    base,
+    "SELECT tp.builder FROM seo_audits a JOIN tech_profiles tp ON tp.site_id = a.site_id WHERE a.id = ?",
+    [id],
+  );
+  const constructeur = reconnaitreConstructeur(fiche?.builder) ?? accueil?.analyse?.constructeur ?? exploration.pages.find((p) => p.analyse?.constructeur)?.analyse?.constructeur ?? null;
 
   await transaction(base, async (t) => {
     for (const p of exploration.pages) {
@@ -205,10 +213,11 @@ async function realiserAudit(base: Pool, id: string, depart: string, limite: num
     await executer(
       t,
       `UPDATE seo_audits SET status = 'termine', pages_crawled = ?, score_global = ?, score_technical = ?, score_editorial = ?, score_performance = ?,
-              pagespeed = ?, error = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?`,
+              pagespeed = ?, builder = ?, error = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?`,
       [
         exploration.pages.length, notes.globale, notes.technique, notes.editorial, notes.performance,
         resultatPs && "mesures" in resultatPs ? JSON.stringify(resultatPs.mesures) : null,
+        constructeur,
         resultatPs && "erreur" in resultatPs ? `Google PageSpeed : ${resultatPs.erreur}` : null,
         id,
       ],
@@ -252,6 +261,7 @@ type LigneAudit = {
   id: string; site_id: string; status: StatutAudit; trigger_kind: "manuel" | "campagne"; pages_crawled: number;
   score_global: number | null; score_technical: number | null; score_editorial: number | null; score_performance: number | null;
   error: string | null; requested_at: Date; started_at: Date | null; finished_at: Date | null; start_url: string; pagespeed: unknown;
+  builder: string | null;
 };
 
 const versResume = (l: LigneAudit): ResumeAudit => ({
@@ -323,6 +333,8 @@ export type AuditComplet = ResumeAudit & {
   adresse: string;
   site: { id: string; nom: string; url: string; clientId: string; clientNom: string; logo: string | null; typeSite: string | null };
   pagespeed: Pagespeed | null;
+  /** Constructeur de pages du site (pistes de correction adaptées), ou null. */
+  constructeur: Constructeur | null;
   constats: Constat[];
   pagesLues: PageAuditee[];
   precedent: ResumeAudit | null;
@@ -374,6 +386,7 @@ export async function lireAudit(base: Requetable, id: string): Promise<AuditComp
       ? { id: s.id, nom: s.name, url: s.url, clientId: s.client_id, clientNom: s.client_name, logo: s.logo_version, typeSite: s.site_type }
       : { id: l.site_id, nom: "Site supprimé", url: l.start_url, clientId: "", clientNom: "", logo: null, typeSite: null },
     pagespeed: (typeof l.pagespeed === "string" ? JSON.parse(l.pagespeed) : l.pagespeed) as Pagespeed | null,
+    constructeur: reconnaitreConstructeur(l.builder),
     constats,
     pagesLues,
     precedent: prec ? versResume(prec) : null,

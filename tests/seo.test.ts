@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { debutPeriode, formatCleValide, type AuditComplet } from "@/lib/metier/seo";
 import { evaluer, noter, type Constat } from "@/lib/seo/controles";
 import { analyserHtml, lireSitemap, memeSite } from "@/lib/seo/html";
+import { astuce, detecterConstructeur, reconnaitreConstructeur } from "@/lib/seo/astuces";
 import { lirePagespeed } from "@/lib/seo/pagespeed";
 import { genererRapport, texteSur } from "@/lib/seo/rapport-pdf";
 import { explorer, ipInterne, PAUSE_MIN_MS } from "@/lib/seo/robot";
@@ -176,6 +177,19 @@ describe("réglages et rapport", () => {
     expect(formatCleValide("AIzaSyD-abcdefghijklmnopqrstuvwxyz12345")).toBe(true);
     expect(formatCleValide("mot de passe")).toBe(false);
   });
+  it("constructeur de pages : reconnu, repéré dans le code, pistes adaptées", () => {
+    expect(reconnaitreConstructeur("Divi Builder")).toBe("Divi");
+    expect(reconnaitreConstructeur("Elementor Pro")).toBe("Elementor");
+    expect(reconnaitreConstructeur("Gutenberg")).toBeNull();
+    expect(detecterConstructeur('<div class="et_pb_section et_pb_section_0">')).toBe("Divi");
+    expect(detecterConstructeur('<link href="/wp-content/plugins/elementor/assets/css/frontend.min.css">')).toBe("Elementor");
+    expect(detecterConstructeur(PAGES[`${ORIGINE}/`].corps!)).toBeNull();
+    expect(astuce("h1", "Divi")).toContain("Niveau du titre");
+    expect(astuce("h1", "Elementor")).toContain("Balise HTML");
+    expect(astuce("title", "Divi")).toMatch(/Options du thème.*extension SEO/s);
+    expect(astuce("sitemap", "Elementor")).toContain("extension SEO");
+    expect(astuce("h1", null)).toBeNull();
+  });
   it("texte sûr pour les polices du PDF", () => {
     expect(texteSur("Évolution → 80 ≥ 50 · « œuvre » – ½")).toBe("Évolution -> 80 >= 50 · « œuvre » – ½");
   });
@@ -186,7 +200,7 @@ describe("réglages et rapport", () => {
       id: "a", siteId: "s", statut: "termine", declenchement: "manuel", pages: e.pages.length, notes: noter(constats), erreur: null,
       demandeLe: new Date(), debut: new Date(), fin: new Date(), adresse: `${ORIGINE}/`,
       site: { id: "s", nom: "Boulangerie Martin", url: `${ORIGINE}/`, clientId: "c", clientNom: "Martin SARL", logo: null, typeSite: "vitrine" },
-      pagespeed: lirePagespeed(REPONSE_PAGESPEED, `${ORIGINE}/`), constats,
+      pagespeed: lirePagespeed(REPONSE_PAGESPEED, `${ORIGINE}/`), constructeur: "Divi", constats,
       pagesLues: e.pages.map((p) => ({ url: p.adresse, statut: p.statut, redirection: p.redirection, dureeMs: p.duree, octets: p.octets, titre: p.analyse?.titre ?? null,
         description: null, h1: p.analyse?.h1 ?? null, mots: p.analyse?.mots ?? null, images: p.analyse?.images ?? null, imagesSansAlt: p.analyse?.imagesSansAlt ?? null,
         liensInternes: null, liensExternes: null, canonical: null, robots: null, indexable: true })),

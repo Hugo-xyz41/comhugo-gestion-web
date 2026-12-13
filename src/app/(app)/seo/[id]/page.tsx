@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileText, Gauge, History, ListChecks, LoaderCircle, ScrollText } from "lucide-react";
+import { FileText, Gauge, History, ListChecks, LoaderCircle, ScrollText, Wrench } from "lucide-react";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
 import { LogoSite } from "@/components/logo-site";
 import { Carte, TitrePage } from "@/components/page";
@@ -12,6 +12,7 @@ import type { TypeSite } from "@/lib/metier/libelles";
 import { auditsDuSite, lireAudit, STATUTS_AUDIT } from "@/lib/metier/seo";
 import { formaterHorodatage } from "@/lib/metier/validation";
 import { LIBELLES_CATEGORIE, LIBELLES_NIVEAU, type Categorie, type Constat, type Niveau } from "@/lib/seo/controles";
+import { astuce, type Constructeur } from "@/lib/seo/astuces";
 import type { Pagespeed } from "@/lib/seo/pagespeed";
 import { actionAuditer } from "../actions";
 
@@ -32,7 +33,19 @@ function ListePages({ pages }: { pages: string[] }) {
   );
 }
 
-function LigneConstat({ k, avant }: { k: Constat; avant: Niveau | undefined }) {
+/** Piste propre à Divi ou Elementor, sous la recommandation générale. */
+function Astuce({ code, constructeur }: { code: string; constructeur: Constructeur | null }) {
+  const texte = astuce(code, constructeur);
+  if (!texte) return null;
+  return (
+    <p className="mt-1.5 flex gap-2 rounded-lg bg-fond px-3 py-2 text-sm">
+      <Wrench aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-encre-45" />
+      <span><strong className="font-semibold">Avec {constructeur} : </strong>{texte}</span>
+    </p>
+  );
+}
+
+function LigneConstat({ k, avant, constructeur }: { k: Constat; avant: Niveau | undefined; constructeur: Constructeur | null }) {
   const change = avant && avant !== k.niveau;
   return (
     <li className="border-b border-filet py-3.5 last:border-0">
@@ -43,6 +56,7 @@ function LigneConstat({ k, avant }: { k: Constat; avant: Niveau | undefined }) {
       </div>
       <p className="mt-1 text-sm text-encre-70">{k.detail}</p>
       {k.recommandation && <p className="mt-1 text-sm"><strong className="font-semibold">À faire : </strong>{k.recommandation}</p>}
+      {k.niveau !== "correct" && k.niveau !== "non_verifie" && <Astuce code={k.code} constructeur={constructeur} />}
       <ListePages pages={k.pages} />
     </li>
   );
@@ -111,6 +125,7 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
         {a.adresse} · {STATUTS_AUDIT[a.statut]}
         {a.fin ? ` le ${formaterHorodatage(a.fin)}` : ` (demandé le ${formaterHorodatage(a.demandeLe)})`}
         {fini && ` · ${a.pages} adresse${a.pages > 1 ? "s" : ""} lue${a.pages > 1 ? "s" : ""}`} · {a.declenchement === "campagne" ? "campagne automatique" : "lancé à la main"}
+        {a.constructeur && ` · site fait avec ${a.constructeur} (pistes adaptées)`}
       </TitrePage>
 
       {(a.statut === "en_attente" || a.statut === "en_cours") && (
@@ -151,6 +166,7 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
                     <div className="text-sm">
                       <p className="font-semibold">{k.titre} <span className="font-normal text-encre-45">· {LIBELLES_CATEGORIE[k.categorie]} · {LIBELLES_NIVEAU[k.niveau]}</span></p>
                       <p className="text-encre-70">{k.recommandation}</p>
+                      <Astuce code={k.code} constructeur={a.constructeur} />
                     </div>
                   </li>
                 ))}
@@ -166,7 +182,7 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
             <Carte key={cat} titre={`${LIBELLES_CATEGORIE[cat]} — ${a.notes[cat] === null ? "non vérifié" : `${a.notes[cat]}/100`}`}>
               <ul>
                 {a.constats.filter((k) => k.categorie === cat).sort((x, y) => ORDRE.indexOf(x.niveau) - ORDRE.indexOf(y.niveau)).map((k) => (
-                  <LigneConstat key={k.code} k={k} avant={a.niveauxPrecedents[k.code]} />
+                  <LigneConstat key={k.code} k={k} avant={a.niveauxPrecedents[k.code]} constructeur={a.constructeur} />
                 ))}
               </ul>
             </Carte>

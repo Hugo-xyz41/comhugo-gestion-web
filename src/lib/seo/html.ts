@@ -1,3 +1,4 @@
+import { detecterConstructeur, type Constructeur } from "./astuces";
 import { createHash } from "node:crypto";
 import { parse } from "node-html-parser";
 
@@ -18,6 +19,8 @@ export type AnalysePage = {
   viewport: boolean;
   /** Empreinte du texte visible, pour repérer les contenus identiques. */
   empreinte: string | null;
+  /** Constructeur de pages repéré dans le code (Divi, Elementor). */
+  constructeur: Constructeur | null;
 };
 
 const nettoyer = (t: string | undefined | null) => {
@@ -48,6 +51,7 @@ export function memeSite(a: string, b: string): boolean {
 }
 
 export function analyserHtml(html: string, adresse: string): AnalysePage {
+  const constructeur = detecterConstructeur(html);
   const racine = parse(html, { comment: false, blockTextElements: { script: false, style: false, noscript: false, pre: true } });
   const meta = (nom: string) =>
     racine.querySelectorAll("meta").find((m) => (m.getAttribute("name") ?? "").toLowerCase() === nom)?.getAttribute("content") ?? null;
@@ -85,6 +89,7 @@ export function analyserHtml(html: string, adresse: string): AnalysePage {
     robots: nettoyer(meta("robots")),
     viewport: meta("viewport") !== null,
     empreinte: mots >= 50 ? createHash("sha256").update(texte.toLowerCase()).digest("hex") : null,
+    constructeur,
   };
 }
 
