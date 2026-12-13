@@ -139,7 +139,8 @@ Choix de Hugo (13/12/2026) : onglet **Prospection** dédié ; relances **J+7, J+
 - [x] Conservation : signalement à 3 ans sans contact ; « Supprimer le prospect » efface fiche, relances, e-mails et historique (l'opposition reste)
 - [x] Règles : relances réglables + règles fixes « Prospection et RGPD » ; compteurs sur l'accueil
 - [x] 146 tests réussis le 13/12/2026 (dont 14 sur la prospection) ; compilation réussie
-- [ ] Préproduction : essais par Hugo (3 prospects TEST)
+- [x] Préproduction (13/12/2026, 13 h 18) : migration 008 appliquée, fiches TEST rechargées (3 prospects : à contacter, relance n° 1 à faire, 4 ans sans contact ; 2 rappels), santé ok
+- [ ] Essais par Hugo
 - [ ] Validation par Hugo
 
 ## Décisions techniques
