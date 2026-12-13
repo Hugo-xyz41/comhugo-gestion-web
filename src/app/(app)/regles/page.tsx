@@ -13,6 +13,8 @@ import { lireReglages } from "@/lib/metier/reglages";
 import { formaterHorodatage } from "@/lib/metier/validation";
 import { actionLancerCalcul } from "../rappels/actions";
 import { actionReglagesDevis, actionReglagesRappels } from "./actions";
+import { actionReglagesProspection } from "../prospection/actions";
+import { FormulaireReglagesProspection } from "@/components/fiches/formulaire-prospection";
 
 export const metadata: Metadata = { title: "Règles — COM'HUGO GESTION WEB" };
 
@@ -112,6 +114,14 @@ export default async function PageRegles() {
         </Carte>
       )}
 
+      <Carte titre="Relances de prospection — réglables">
+        <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
+          Aujourd&apos;hui : relances proposées à {fort(r.relancesProspection.map((d) => `J+${d}`).join(", "))} après le premier contact, tant que le
+          prospect n&apos;a pas répondu. Elles sont seulement proposées : vous les préparez et les envoyez.
+        </div>
+        <FormulaireReglagesProspection action={actionReglagesProspection} initial={r.relancesProspection.join(", ")} />
+      </Carte>
+
       <Carte titre="Règles fixes">
         <div className="grid gap-7 md:grid-cols-2">
           <Regles
@@ -136,6 +146,18 @@ export default async function PageRegles() {
               <>Envoi incertain (pas de réponse du serveur) : statut « à vérifier », {fort("jamais de nouvelle tentative automatique")}.</>,
               <>La préproduction n&apos;écrit qu&apos;à votre adresse de test, le développement jamais : aucun client ne peut recevoir un essai.</>,
               <>Mot de passe de la messagerie {fort("chiffré")}, jamais réaffiché ni écrit dans les journaux.</>,
+            ]}
+          />
+          <Regles
+            titre="Prospection et RGPD"
+            regles={[
+              <>Chaque prospect porte sa {fort("provenance")}, sa {fort("date de collecte")} et sa {fort("base légale")} (obligatoires).</>,
+              <>Chaque e-mail de prospection contient d&apos;office la phrase « répondez STOP » ; elle ne peut pas être retirée.</>,
+              <>« Il refuse d&apos;être contacté » inscrit l&apos;adresse (ou tout le domaine) sur la {fort("liste d'opposition")}, vérifiée avant {fort("chaque")} envoi.</>,
+              <>Relances seulement si le prospect n&apos;a pas répondu (statut « contacté ») ; elles s&apos;arrêtent dès qu&apos;il répond, refuse ou devient client.</>,
+              <>Sans contact depuis {fort("3 ans")} : le prospect vous est signalé ; rien n&apos;est supprimé sans vous.</>,
+              <>Suppression définitive possible à tout moment (fiche, e-mails, historique) ; l&apos;opposition reste sur la liste.</>,
+              <>Doublons refusés : même entreprise, e-mail ou site qu&apos;un prospect ou un client existant.</>,
             ]}
           />
           <Regles

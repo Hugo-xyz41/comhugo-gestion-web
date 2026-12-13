@@ -7,7 +7,9 @@ import { creerTransport, destinationEnvoi, issueEchec, messageEchec } from "@/li
 import { ajouterBandeauPreproduction, composerMessage, remplirVariables, variablesInconnues, type Variables } from "@/lib/emails/format";
 import { chiffrer, dechiffrer } from "@/lib/securite/chiffrement";
 import { joursEntre, aujourdhuiParis } from "./dates";
-import { STATUTS_EMAIL, TYPES_EMAIL, TYPES_PRESTATION, type StatutEmail, type TypeEmail, type TypePrestation } from "./libelles";
+import { PHRASE_OPPOSITION, STATUTS_EMAIL, TYPES_EMAIL, TYPES_PRESTATION, type StatutEmail, type TypeEmail, type TypePrestation } from "./libelles";
+import { apresEnvoiProspect, lireProspect, nomContact, oppositionPour, prochaineRelance } from "./prospects";
+import { lireReglages } from "./reglages";
 import { formaterMontant } from "./montants";
 import { analyser, echec, estUuid, formaterDate, motifRecherche, texteLibre, type Auteur, type ResultatMetier } from "./validation";
 
@@ -202,6 +204,9 @@ export type Email = {
   statut: StatutEmail;
   clientId: string | null;
   clientNom: string | null;
+  prospectId: string | null;
+  prospectNom: string | null;
+  rangRelance: number | null;
   contactId: string | null;
   periodeId: string | null;
   rappelId: string | null;
@@ -229,6 +234,9 @@ type LigneEmail = {
   status: StatutEmail;
   client_id: string | null;
   client_name: string | null;
+  prospect_id: string | null;
+  prospect_name: string | null;
+  followup_rank: number | null;
   contact_id: string | null;
   period_id: string | null;
   reminder_id: string | null;
@@ -250,7 +258,8 @@ type LigneEmail = {
   updated_at: Date;
 };
 
-const SELECTION = `SELECT e.*, c.name AS client_name FROM outbound_emails e LEFT JOIN clients c ON c.id = e.client_id`;
+const SELECTION = `SELECT e.*, c.name AS client_name, pr.company_name AS prospect_name FROM outbound_emails e
+  LEFT JOIN clients c ON c.id = e.client_id LEFT JOIN prospects pr ON pr.id = e.prospect_id`;
 
 const versEmail = (l: LigneEmail): Email => ({
   id: l.id,
@@ -258,6 +267,9 @@ const versEmail = (l: LigneEmail): Email => ({
   statut: l.status,
   clientId: l.client_id,
   clientNom: l.client_name,
+  prospectId: l.prospect_id,
+  prospectNom: l.prospect_name,
+  rangRelance: l.followup_rank === null ? null : Number(l.followup_rank),
   contactId: l.contact_id,
   periodeId: l.period_id,
   rappelId: l.reminder_id,
@@ -313,7 +325,7 @@ export const LIMITE_EMAILS = 300;
 /** Liste des e-mails (les plus récents d'abord) : tous, ou ceux d'un client. */
 export async function listerEmails(
   base: Requetable,
-  filtres: { vue?: VueEmails; recherche?: string; clientId?: string; avecEssais?: boolean } = {},
+  filtres: { vue?: VueEmails; recherche?: string; clientId?: string; prospectId?: string; avecEssais?: boolean } = {},
 ): Promise<Email[]> {
   await signalerEnvoisInterrompus(base);
   const conditions = [CONDITIONS_VUE[filtres.vue ?? "tous"]];
@@ -322,11 +334,15 @@ export async function listerEmails(
     conditions.push("e.client_id = ?");
     valeurs.push(filtres.clientId);
   }
+  if (filtres.prospectId) {
+    conditions.push("e.prospect_id = ?");
+    valeurs.push(filtres.prospectId);
+  }
   if (!filtres.avecEssais) conditions.push("e.kind <> 'essai'");
   if (filtres.recherche?.trim()) {
-    conditions.push("(e.to_email LIKE ? OR e.to_name LIKE ? OR e.subject LIKE ? OR c.name LIKE ?)");
+    conditions.push("(e.to_email LIKE ? OR e.to_name LIKE ? OR e.subject LIKE ? OR c.name LIKE ? OR pr.company_name LIKE ?)");
     const motif = motifRecherche(filtres.recherche);
-    valeurs.push(motif, motif, motif, motif);
+    valeurs.push(motif, motif, motif, motif, motif);
   }
   const resultat = await lignes<LigneEmail>(
     base,
@@ -379,10 +395,14 @@ const schemaBrouillon = z.object({
 export type ValeursBrouillon = z.output<typeof schemaBrouillon>;
 
 /** Message mis en page avec la signature actuelle des réglages SMTP. */
-async function mettreEnPage(base: Requetable, objet: string, corps: string) {
+async function mettreEnPage(base: Requetable, objet: string, corps: string, type: TypeEmail) {
   const smtp = await ligneSmtp(base);
-  return composerMessage({ objet, corps, signature: smtp?.signature ?? SMTP_PROPOSE.signature });
+  // Prospection : la phrase d'opposition est ajoutée d'office (obligation légale), après le texte de Hugo.
+  const texte = estProspection(type) ? `${corps.trim()}\n\n${PHRASE_OPPOSITION}` : corps;
+  return composerMessage({ objet, corps: texte, signature: smtp?.signature ?? SMTP_PROPOSE.signature });
 }
+
+const estProspection = (type: TypeEmail) => type === "prospection" || type === "relance";
 
 async function controlerClient(base: Requetable, clientId: string | null, destinataire: string) {
   if (!clientId) return { ok: true as const, contactId: null, nom: null };
@@ -397,28 +417,46 @@ export async function creerBrouillon(
   base: Requetable,
   donnees: Record<string, unknown>,
   auteur: Auteur,
-  lien: { periodeId?: string | null; rappelId?: string | null; modeleId?: string | null; type?: TypeEmail } = {},
+  lien: {
+    periodeId?: string | null;
+    rappelId?: string | null;
+    modeleId?: string | null;
+    type?: TypeEmail;
+    prospectId?: string | null;
+    rangRelance?: number | null;
+  } = {},
 ): Promise<ResultatMetier<{ id: string }>> {
   const analyse = analyser(schemaBrouillon, donnees);
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
   const client = await controlerClient(base, v.client || null, v.destinataire);
   if (!client.ok) return echec("Client introuvable.", { client: "Client introuvable." });
-  const message = await mettreEnPage(base, v.objet, v.message);
+  let nom = client.nom;
+  let type: TypeEmail = lien.type ?? "libre";
+  if (lien.prospectId) {
+    const prospect = await lireProspect(base, lien.prospectId);
+    if (!prospect) return echec("Prospect introuvable.");
+    if (prospect.statut === "opposition") return echec("Ce prospect s'est opposé à être contacté.");
+    if (prospect.email === v.destinataire) nom = nomContact(prospect) || null;
+    if (type === "libre") type = "prospection";
+  }
+  if (await oppositionPour(base, v.destinataire))
+    return echec("Certains champs sont à corriger.", { destinataire: "Cette adresse est sur la liste d'opposition : elle ne doit plus être contactée." });
+  const message = await mettreEnPage(base, v.objet, v.message, type);
   const id = randomUUID();
   await executer(
     base,
-    `INSERT INTO outbound_emails (id, kind, client_id, contact_id, period_id, reminder_id, template_id, to_email, to_name, subject,
-                                  body_source, body_html, body_text, status, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
-    [id, lien.type ?? "libre", v.client || null, client.contactId, lien.periodeId ?? null, lien.rappelId ?? null, lien.modeleId ?? null,
-      v.destinataire, client.nom, v.objet, v.message, message.html, message.texte, auteur.userId],
+    `INSERT INTO outbound_emails (id, kind, client_id, prospect_id, contact_id, period_id, reminder_id, followup_rank, template_id, to_email, to_name,
+                                  subject, body_source, body_html, body_text, status, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+    [id, type, v.client || null, lien.prospectId ?? null, client.contactId, lien.periodeId ?? null, lien.rappelId ?? null, lien.rangRelance ?? null,
+      lien.modeleId ?? null, v.destinataire, nom, v.objet, v.message, message.html, message.texte, auteur.userId],
   );
   await journaliser(base, {
     ...auteur,
     action: "email_brouillon",
     entite: { type: "email", id },
-    details: { libelle: `${v.objet} → ${v.destinataire}`, client_id: v.client || null },
+    details: { libelle: `${v.objet} → ${v.destinataire}`, client_id: v.client || null, prospect_id: lien.prospectId ?? null },
   });
   return { ok: true, id };
 }
@@ -433,20 +471,22 @@ export async function modifierBrouillon(base: Requetable, id: string, donnees: R
   const v = analyse.valeurs;
   const client = await controlerClient(base, actuel.clientId, v.destinataire);
   if (!client.ok) return echec("Client introuvable.");
-  const message = await mettreEnPage(base, v.objet, v.message);
+  if (await oppositionPour(base, v.destinataire))
+    return echec("Certains champs sont à corriger.", { destinataire: "Cette adresse est sur la liste d'opposition : elle ne doit plus être contactée." });
+  const message = await mettreEnPage(base, v.objet, v.message, actuel.type);
   const maj = await executer(
     base,
     `UPDATE outbound_emails SET to_email = ?, to_name = ?, contact_id = ?, subject = ?, body_source = ?, body_html = ?, body_text = ?,
             updated_at = UTC_TIMESTAMP(3)
       WHERE id = ? AND status IN ('brouillon', 'erreur')`,
-    [v.destinataire, client.nom, client.contactId, v.objet, v.message, message.html, message.texte, id],
+    [v.destinataire, actuel.prospectId ? actuel.nomDestinataire : client.nom, client.contactId, v.objet, v.message, message.html, message.texte, id],
   );
   if (maj.affectedRows !== 1) return echec("Cet e-mail ne peut plus être modifié.");
   await journaliser(base, {
     ...auteur,
     action: "email_modifie",
     entite: { type: "email", id },
-    details: { libelle: `${v.objet} → ${v.destinataire}`, client_id: actuel.clientId },
+    details: { libelle: `${v.objet} → ${v.destinataire}`, client_id: actuel.clientId, prospect_id: actuel.prospectId },
   });
   return { ok: true };
 }
@@ -541,10 +581,19 @@ export async function preparerEmailRappel(base: Requetable, rappelId: string, au
 }
 
 /** Texte d'un modèle rempli pour un client (e-mail libre à partir d'un modèle, sans rappel). */
-export async function appliquerModele(base: Requetable, modeleId: string, clientId: string | null): Promise<{ objet: string; message: string } | null> {
+export async function appliquerModele(
+  base: Requetable,
+  modeleId: string,
+  clientId: string | null,
+  prospectId: string | null = null,
+): Promise<{ objet: string; message: string } | null> {
   const modele = await lireModele(base, modeleId);
   if (!modele) return null;
   const variables: Variables = {};
+  if (prospectId) {
+    const p = await lireProspect(base, prospectId);
+    if (p) Object.assign(variables, variablesProspect(p));
+  }
   if (clientId && estUuid(clientId)) {
     const [c] = await lignes<{ name: string }>(base, "SELECT name FROM clients WHERE id = ?", [clientId]);
     variables.client = c?.name;
@@ -588,6 +637,11 @@ export async function envoyerEmail(base: Requetable, id: string, auteur: Auteur,
     copieCachee: smtp.bcc_email,
   });
   if (!destination.ok) return echec(destination.raison);
+  if (email.type !== "essai") {
+    const opposition = await oppositionPour(base, email.destinataire);
+    if (opposition)
+      return echec(`Envoi bloqué : ${opposition.kind === "email" ? "cette adresse" : `le domaine ${opposition.value}`} est sur la liste d'opposition (Prospection › Oppositions).`);
+  }
 
   const prise = await executer(
     base,
@@ -629,14 +683,20 @@ export async function envoyerEmail(base: Requetable, id: string, auteur: Auteur,
         WHERE id = ?`,
       [String(info.messageId ?? messageId).slice(0, 255), String(info.response ?? "").slice(0, 500), id],
     );
-    await journaliser(base, { ...auteur, action: email.type === "renvoi" ? "email_renvoye" : "email_envoye", entite: { type: "email", id }, details: { libelle, client_id: email.clientId } });
+    await journaliser(base, {
+      ...auteur,
+      action: email.type === "renvoi" ? "email_renvoye" : "email_envoye",
+      entite: { type: "email", id },
+      details: { libelle, client_id: email.clientId, prospect_id: email.prospectId },
+    });
     if (email.rappelId) await marquerRappelTraite(base, email.rappelId, auteur);
+    if (email.prospectId) await apresEnvoiProspect(base, { id, prospectId: email.prospectId, type: email.type, rangRelance: email.rangRelance }, auteur);
     return { ok: true, statut: "envoye", id };
   } catch (erreur) {
     const statut = issueEchec(erreur);
     const texte = messageEchec(erreur);
     await executer(base, "UPDATE outbound_emails SET status = ?, error = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?", [statut, texte, id]);
-    await journaliser(base, { ...auteur, action: statut === "erreur" ? "email_erreur" : "email_a_verifier", entite: { type: "email", id }, details: { libelle, client_id: email.clientId, erreur: texte } });
+    await journaliser(base, { ...auteur, action: statut === "erreur" ? "email_erreur" : "email_a_verifier", entite: { type: "email", id }, details: { libelle, client_id: email.clientId, prospect_id: email.prospectId, erreur: texte } });
     return echec(
       statut === "erreur"
         ? `L'e-mail n'est pas parti : ${texte}. Vous pouvez corriger et réessayer.`
@@ -695,16 +755,18 @@ export async function renvoyerEmail(
     copieCachee: null,
   });
   if (!destination.ok) return echec(destination.raison);
+  if (await oppositionPour(base, adresse.data)) return echec("Envoi bloqué : cette adresse est sur la liste d'opposition.");
   const client = await controlerClient(base, original.clientId, adresse.data);
   const nouveau = randomUUID();
   await executer(
     base,
-    `INSERT INTO outbound_emails (id, kind, client_id, contact_id, period_id, reminder_id, template_id, resend_of, to_email, to_name, subject,
-                                  body_source, body_html, body_text, status, created_by, created_at, updated_at)
-     SELECT ?, 'renvoi', client_id, ?, period_id, NULL, template_id, id, ?, ?, subject, body_source, body_html, body_text, 'brouillon', ?,
+    `INSERT INTO outbound_emails (id, kind, client_id, prospect_id, contact_id, period_id, reminder_id, template_id, resend_of, to_email, to_name,
+                                  subject, body_source, body_html, body_text, status, created_by, created_at, updated_at)
+     SELECT ?, 'renvoi', client_id, prospect_id, ?, period_id, NULL, template_id, id, ?, ?, subject, body_source, body_html, body_text, 'brouillon', ?,
             UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)
        FROM outbound_emails WHERE id = ?`,
-    [nouveau, client.ok ? client.contactId : null, adresse.data, client.ok ? client.nom : null, auteur.userId, id],
+    [nouveau, client.ok ? client.contactId : null, adresse.data,
+      (client.ok ? client.nom : null) ?? (adresse.data === original.destinataire ? original.nomDestinataire : null), auteur.userId, id],
   );
   return envoyerEmail(base, nouveau, auteur, options);
 }
@@ -731,6 +793,8 @@ export async function confirmerVerification(base: Requetable, id: string, parti:
     details: { libelle: `${actuel.objet} → ${actuel.envoyeA ?? actuel.destinataire}`, client_id: actuel.clientId },
   });
   if (parti && actuel.rappelId) await marquerRappelTraite(base, actuel.rappelId, auteur);
+  if (parti && actuel.prospectId)
+    await apresEnvoiProspect(base, { id, prospectId: actuel.prospectId, type: actuel.type, rangRelance: actuel.rangRelance }, auteur);
   return { ok: true };
 }
 
@@ -756,4 +820,47 @@ export async function envoyerEssai(base: Requetable, auteur: Auteur, options: Op
 export function resumeEnvoi(e: Pick<Email, "statut" | "destinataire" | "envoyeA">): string {
   const redirige = e.envoyeA && e.envoyeA !== e.destinataire ? ` (redirigé vers ${e.envoyeA})` : "";
   return `${STATUTS_EMAIL[e.statut]}${e.statut === "envoye" ? redirige : ""}`;
+}
+
+// ── Prospection ─────────────────────────────────────────────────────────────
+
+export const CODE_MODELE_PROSPECTION = "prospection_contact";
+export const CODE_MODELE_RELANCE = "prospection_relance";
+
+function variablesProspect(p: NonNullable<Awaited<ReturnType<typeof lireProspect>>>): Variables {
+  return { prenom: p.prenom, nom_contact: nomContact(p) || null, entreprise: p.entreprise, client: p.entreprise, adresse_site: p.site, site: p.site };
+}
+
+/** Identifiant d'un modèle par son code (pour préremplir « Écrire un e-mail »). */
+export async function idModele(base: Requetable, code: string): Promise<string | null> {
+  const [l] = await lignes<{ id: string }>(base, "SELECT id FROM email_templates WHERE code = ?", [code]);
+  return l?.id ?? null;
+}
+
+/**
+ * Prépare le brouillon de la relance due (modèle « Prospection — relance »). Rien n'est envoyé.
+ * Un seul brouillon de relance ouvert par prospect : s'il existe déjà, il est rouvert.
+ */
+export async function preparerRelance(base: Requetable, prospectId: string, auteur: Auteur): Promise<ResultatMetier<{ id: string }>> {
+  const p = await lireProspect(base, prospectId);
+  if (!p) return echec("Prospect introuvable.");
+  const [existant] = await lignes<{ id: string }>(
+    base,
+    "SELECT id FROM outbound_emails WHERE prospect_id = ? AND kind = 'relance' AND status IN ('brouillon', 'erreur') ORDER BY created_at DESC LIMIT 1",
+    [prospectId],
+  );
+  if (existant) return { ok: true, id: existant.id };
+  const { relancesProspection } = await lireReglages(base);
+  const relance = prochaineRelance(p, relancesProspection, aujourdhuiParis());
+  if (relance.etat !== "a_faire") return echec("Aucune relance n'est à faire pour ce prospect.");
+  if (!p.email) return echec("Ce prospect n'a pas d'adresse e-mail : relancez-le par téléphone, puis « Passer cette relance ».");
+  const [modele] = await lignes<LigneModele>(base, "SELECT * FROM email_templates WHERE code = ?", [CODE_MODELE_RELANCE]);
+  if (!modele) return echec("Le modèle « Prospection — relance » est introuvable.");
+  const variables = variablesProspect(p);
+  return creerBrouillon(
+    base,
+    { client: "", destinataire: p.email, objet: remplirVariables(modele.subject, variables), message: remplirVariables(modele.body, variables) },
+    auteur,
+    { type: "relance", prospectId, rangRelance: relance.rang, modeleId: modele.id },
+  );
 }

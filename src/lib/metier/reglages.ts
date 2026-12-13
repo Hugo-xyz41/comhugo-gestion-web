@@ -23,6 +23,8 @@ export type Reglages = {
   delaiDevisJours: number;
   /** TVA proposée, en points de base (2000 = 20 %). */
   tvaDefaut: number;
+  /** Relances de prospection : jours après le premier contact, du plus petit au plus grand. */
+  relancesProspection: number[];
 };
 
 export const REGLAGES_DEFAUT: Reglages = {
@@ -32,6 +34,7 @@ export const REGLAGES_DEFAUT: Reglages = {
   heureCalcul: 7,
   delaiDevisJours: 30,
   tvaDefaut: 2000,
+  relancesProspection: [7, 15, 30],
 };
 
 const CLES: Record<keyof Reglages, string> = {
@@ -41,11 +44,12 @@ const CLES: Record<keyof Reglages, string> = {
   heureCalcul: "rappels.heure",
   delaiDevisJours: "devis.delai_jours",
   tvaDefaut: "tva.defaut",
+  relancesProspection: "prospection.relances",
 };
 
 /** « 60, 45, 30 » → [60, 45, 30] (triés, sans doublon). null si la saisie est invalide. */
 export function lireDelais(saisie: string): number[] | null {
-  const morceaux = saisie.split(/[\s,;]+/).map((m) => m.replace(/^j-?/i, "")).filter(Boolean);
+  const morceaux = saisie.split(/[\s,;]+/).map((m) => m.replace(/^j[-+]?/i, "")).filter(Boolean);
   if (morceaux.length === 0 || morceaux.length > 12 || morceaux.some((m) => !/^\d{1,3}$/.test(m))) return null;
   const nombres = [...new Set(morceaux.map(Number))];
   if (nombres.some((n) => n < 1 || n > 365)) return null;
@@ -68,7 +72,16 @@ export async function lireReglages(base: Requetable): Promise<Reglages> {
   if (valeurs.has(CLES.delaiDevisJours) && Number.isInteger(delaiDevis) && delaiDevis >= 0 && delaiDevis <= 180) r.delaiDevisJours = delaiDevis;
   const tva = Number(valeurs.get(CLES.tvaDefaut));
   if (valeurs.has(CLES.tvaDefaut) && Number.isInteger(tva) && tva >= 0 && tva <= 10000) r.tvaDefaut = tva;
+  const relances = valeurs.get(CLES.relancesProspection);
+  if (relances) r.relancesProspection = lireDelaisRelances(relances) ?? r.relancesProspection;
   return r;
+}
+
+/** « 7, 15, 30 » → [7, 15, 30] : de 1 à 6 relances, triées du plus petit au plus grand. null si invalide. */
+export function lireDelaisRelances(saisie: string): number[] | null {
+  const delais = lireDelais(saisie);
+  if (!delais || delais.length > 6) return null;
+  return [...delais].sort((a, b) => a - b);
 }
 
 const entier = (min: number, max: number, message: string) =>
@@ -130,6 +143,24 @@ export async function modifierReglagesRappels(
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
   const modifies = await enregistrer(base, { delaisRappels: v.delais, rattrapage: v.rattrapage, arret: v.arret, heureCalcul: v.heure }, auteur, "rappels");
+  return { ok: true, modifies };
+}
+
+const schemaProspection = z.object({
+  relances: z
+    .string()
+    .refine((v) => lireDelaisRelances(v) !== null, "Indiquez de 1 à 6 nombres de jours entre 1 et 365, séparés par des virgules.")
+    .transform((v) => lireDelaisRelances(v)!),
+});
+
+export async function modifierReglagesProspection(
+  base: Requetable,
+  donnees: Record<string, unknown>,
+  auteur: Auteur,
+): Promise<ResultatMetier<{ modifies: string[] }>> {
+  const analyse = analyser(schemaProspection, donnees);
+  if (!analyse.ok) return analyse;
+  const modifies = await enregistrer(base, { relancesProspection: analyse.valeurs.relances }, auteur, "prospection");
   return { ok: true, modifies };
 }
 

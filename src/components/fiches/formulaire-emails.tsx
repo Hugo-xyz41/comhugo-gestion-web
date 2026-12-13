@@ -16,9 +16,11 @@ export function FormulaireEmail({
   annuler,
   clients,
   clientFixe,
+  prospect,
   adresses,
   bouton = "Enregistrer et voir l'aperçu",
 }: {
+  prospect?: string;
   action: ActionFormulaire;
   initial: Record<string, string>;
   annuler: string;
@@ -31,12 +33,13 @@ export function FormulaireEmail({
     <CadreFormulaire action={action} initial={initial} annuler={annuler} bouton={bouton}>
       {(valeur, erreur) => (
         <>
-          {clients && !clientFixe && (
+          {clients && clientFixe === undefined && (
             <Liste libelle="Client" name="client" defaultValue={valeur("client")} erreur={erreur("client")}
               options={[{ valeur: "", libelle: "— Aucun client (e-mail général) —" }, ...clients]}
               aide="Rattacher l'e-mail à un client le fait apparaître sur sa fiche." />
           )}
           {clientFixe !== undefined && <input type="hidden" name="client" value={clientFixe} />}
+          {prospect && <input type="hidden" name="prospect" value={prospect} />}
           <div className="space-y-2">
             <Champ libelle="Destinataire" name="destinataire" type="email" required list="adresses-client" autoComplete="off"
               defaultValue={valeur("destinataire")} erreur={erreur("destinataire")} placeholder="adresse@client.fr" />
@@ -47,7 +50,7 @@ export function FormulaireEmail({
             </datalist>
             {adresses.length > 0 && (
               <p className="text-[13px] text-encre-45">
-                Contacts du client : {adresses.map((a) => `${a.nom} (${a.email})`).join(" · ")}
+                {prospect ? "Contact :" : "Contacts du client :"} {adresses.map((a) => `${a.nom} (${a.email})`).join(" · ")}
               </p>
             )}
           </div>

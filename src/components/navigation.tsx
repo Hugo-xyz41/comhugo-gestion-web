@@ -11,6 +11,7 @@ const GESTION = [
   { href: "/prestations", libelle: "Prestations" },
   { href: "/rappels", libelle: "Rappels" },
   { href: "/emails", libelle: "E-mails" },
+  { href: "/prospection", libelle: "Prospection" },
   { href: "/calendrier", libelle: "Calendrier" },
   { href: "/formules", libelle: "Formules" },
 ];

@@ -12,6 +12,7 @@ export const VARIABLES_MODELE: Record<string, string> = {
   prenom: "Prénom du contact",
   nom_contact: "Prénom et nom du contact",
   client: "Nom du client",
+  entreprise: "Nom de l'entreprise prospectée",
   site: "Nom du site",
   adresse_site: "Adresse du site",
   prestation: "Intitulé de la prestation",

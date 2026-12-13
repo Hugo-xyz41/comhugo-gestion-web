@@ -40,7 +40,9 @@ export default async function PageEmail({ params }: { params: Promise<{ id: stri
   const renvoyable = email.statut === "envoye" || email.statut === "a_verifier";
   const fil = email.clientId && email.clientNom
     ? [{ href: "/emails", libelle: "E-mails" }, { href: `/clients/${email.clientId}#emails`, libelle: email.clientNom }]
-    : [{ href: "/emails", libelle: "E-mails" }];
+    : email.prospectId && email.prospectNom
+      ? [{ href: "/emails", libelle: "E-mails" }, { href: `/prospection/${email.prospectId}`, libelle: email.prospectNom }]
+      : [{ href: "/emails", libelle: "E-mails" }];
 
   return (
     <div className="space-y-6">
@@ -65,6 +67,8 @@ export default async function PageEmail({ params }: { params: Promise<{ id: stri
               <Info libelle="Client">{email.clientId && <Link href={`/clients/${email.clientId}`} className="underline decoration-filet underline-offset-4 hover:decoration-encre">{email.clientNom}</Link>}</Info>
               <Info libelle="Envoyé le">{email.envoyeLe && formaterHorodatage(email.envoyeLe)}</Info>
               <Info libelle="Tentative">{!email.envoyeLe && email.tenteLe ? formaterHorodatage(email.tenteLe) : null}</Info>
+              <Info libelle="Prospect">{email.prospectId && <Link href={`/prospection/${email.prospectId}`} className="underline decoration-filet underline-offset-4 hover:decoration-encre">{email.prospectNom}</Link>}</Info>
+              <Info libelle="Relance">{email.rangRelance ? `n° ${email.rangRelance}` : null}</Info>
               <Info libelle="Créé le">{formaterHorodatage(email.creeLe)}</Info>
               <Info libelle="Depuis">{email.environnement === "preproduction" ? "Préproduction" : email.environnement === "production" ? null : email.environnement}</Info>
               <Info libelle="Serveur">{email.reponseSmtp}</Info>

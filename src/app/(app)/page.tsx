@@ -7,6 +7,7 @@ import { compterFiches } from "@/lib/metier/clients";
 import { compterRenouvellements } from "@/lib/metier/prestations";
 import { compterRappelsATraiter } from "@/lib/metier/rappels";
 import { compterEmails } from "@/lib/metier/emails";
+import { compterProspection } from "@/lib/metier/prospects";
 
 function Chiffre({
   valeur,
@@ -54,12 +55,13 @@ function Repartition({ vitrines, ecommerce, autres }: { vitrines: number; ecomme
 
 export default async function Accueil() {
   const session = await exigerSession();
-  const [compte, fiches, renouvellements, rappels, emails] = await Promise.all([
+  const [compte, fiches, renouvellements, rappels, emails, prospection] = await Promise.all([
     etatCompte(db(), session),
     compterFiches(db()),
     compterRenouvellements(db()),
     compterRappelsATraiter(db()),
     compterEmails(db()),
+    compterProspection(db()),
   ]);
   const pluriel = (n: number) => (n > 1 ? "s" : "");
   return (
@@ -117,6 +119,20 @@ export default async function Accueil() {
           <Chiffre valeur={emails.brouillons} libelle={`brouillon${pluriel(emails.brouillons)} à envoyer`} href="/emails?vue=brouillons" />
           <Chiffre valeur={emails.problemes} libelle="à vérifier ou en erreur" href="/emails?vue=problemes" alerte />
           <Chiffre valeur={emails.envoyes30j} libelle={`envoyé${pluriel(emails.envoyes30j)} ces 30 derniers jours`} href="/emails?vue=envoyes" />
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold tracking-tight">Prospection</h2>
+          <Link href="/prospection/nouveau" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
+            Nouveau prospect
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Chiffre valeur={prospection.relancesAFaire} libelle={`relance${pluriel(prospection.relancesAFaire)} à faire`} href="/prospection" alerte />
+          <Chiffre valeur={prospection.enCours} libelle={`prospect${pluriel(prospection.enCours)} en cours`} href="/prospection" />
+          <Chiffre valeur={prospection.aExaminer} libelle="sans contact depuis 3 ans" href="/prospection" alerte />
         </div>
       </section>
 

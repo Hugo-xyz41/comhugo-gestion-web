@@ -24,7 +24,7 @@ export function ListeEmails({ emails, avecClient = true, vide }: { emails: Email
                 <span className="block truncate text-sm text-encre-70">
                   À {e.nomDestinataire ? `${e.nomDestinataire} <${e.destinataire}>` : e.destinataire}
                   {redirige && <span className="text-encre-45"> · redirigé vers {e.envoyeA}</span>}
-                  {avecClient && e.clientNom && <span className="text-encre-45"> · {e.clientNom}</span>}
+                  {avecClient && (e.clientNom || e.prospectNom) && <span className="text-encre-45"> · {e.clientNom ?? `${e.prospectNom} (prospect)`}</span>}
                   {e.type !== "libre" && <span className="text-encre-45"> · {TYPES_EMAIL[e.type]}</span>}
                 </span>
               </span>

@@ -34,6 +34,7 @@ DELETE FROM activity_log WHERE entity_id IN (SELECT id FROM t_entites)
    OR JSON_VALUE(details, '\$.client_id') IN (SELECT id FROM t_clients);
 CREATE TEMPORARY TABLE t_emails AS
   SELECT id FROM outbound_emails WHERE client_id IN (SELECT id FROM t_clients) OR period_id IN (SELECT id FROM t_periodes);
+INSERT INTO t_emails SELECT id FROM outbound_emails WHERE prospect_id IN (SELECT id FROM prospects WHERE company_name LIKE 'TEST · %');
 DELETE FROM activity_log WHERE entity_type = 'email' AND entity_id IN (SELECT id FROM t_emails);
 UPDATE outbound_emails SET resend_of = NULL WHERE id IN (SELECT id FROM t_emails);
 DELETE FROM outbound_emails WHERE id IN (SELECT id FROM t_emails);
@@ -44,7 +45,13 @@ DELETE FROM service_periods WHERE id IN (SELECT id FROM t_periodes);
 DELETE FROM services WHERE id IN (SELECT id FROM t_services);
 DELETE FROM sites WHERE client_id IN (SELECT id FROM t_clients);
 DELETE FROM contacts WHERE client_id IN (SELECT id FROM t_clients);
+UPDATE prospects SET client_id = NULL WHERE client_id IN (SELECT id FROM t_clients);
 DELETE FROM clients WHERE id IN (SELECT id FROM t_clients);
+-- Prospects TEST : fiches, relances (supprimées avec la fiche), historique, oppositions des adresses .example.
+DELETE FROM activity_log WHERE entity_type = 'prospect' AND entity_id IN (SELECT id FROM prospects WHERE company_name LIKE 'TEST · %');
+DELETE FROM activity_log WHERE JSON_VALUE(details, '\$.prospect_id') IN (SELECT id FROM prospects WHERE company_name LIKE 'TEST · %');
+DELETE FROM prospects WHERE company_name LIKE 'TEST · %';
+DELETE FROM suppression_list WHERE value LIKE '%.example';
 INSERT INTO activity_log (action, created_at) VALUES ('donnees_test_effacees', UTC_TIMESTAMP(3));
 SQL
   echo "Fiches TEST effacées. Restant : $(sql -e "SELECT COUNT(*) FROM clients WHERE name LIKE 'TEST · %'")"
@@ -128,5 +135,17 @@ INSERT INTO activity_log (action, entity_type, entity_id, details, created_at) V
   ('client_cree', 'client', @c2, JSON_OBJECT('libelle', 'TEST · Cabinet Durand Avocats', 'source', 'donnees-test'), @t),
   ('client_cree', 'client', @c3, JSON_OBJECT('libelle', 'TEST · Atelier Lefèvre', 'source', 'donnees-test'), @t),
   ('client_cree', 'client', @c4, JSON_OBJECT('libelle', 'TEST · Association Les Jardins', 'source', 'donnees-test'), @t);
+
+-- Prospects : un à contacter, un contacté il y a 8 jours (relance n° 1 à faire), un collecté il y a 4 ans sans contact (à examiner).
+INSERT INTO prospects (id, company_name, name_key, first_name, last_name, job_title, email, phone, website, website_key, activity, technology, city,
+                       status, source, collected_on, legal_basis, first_contacted_on, last_contact_on, client_id, notes, created_at, updated_at) VALUES
+  (UUID(), 'TEST · Garage Petit', 'test garage petit', 'Luc', 'Petit', 'Gérant', 'luc@garage-petit.example', NULL, 'https://garage-petit.example',
+   'garage-petit.example', 'Garage automobile', 'Wix', 'Tours', 'a_contacter', 'Site internet de l''entreprise', @auj, 'interet_legitime', NULL, NULL, NULL, NULL, @t, @t),
+  (UUID(), 'TEST · Fleurs & Co', 'test fleurs et co', 'Emma', 'Roux', NULL, 'emma@fleurs-co.example', '01 99 00 77 88', 'https://fleurs-co.example',
+   'fleurs-co.example', 'Fleuriste', 'WordPress', 'Blois', 'contacte', 'Salon des artisans', @auj - INTERVAL 10 DAY, 'interet_legitime',
+   @auj - INTERVAL 8 DAY, @auj - INTERVAL 8 DAY, NULL, 'Démonstration : relance n° 1 à faire.', @t, @t),
+  (UUID(), 'TEST · Menuiserie Ancienne', 'test menuiserie ancienne', NULL, NULL, NULL, 'contact@menuiserie-ancienne.example', NULL, NULL, NULL,
+   'Menuiserie', NULL, 'Orléans', 'a_contacter', 'Annuaire professionnel', @auj - INTERVAL 4 YEAR, 'interet_legitime', NULL, NULL, NULL,
+   'Démonstration : plus de 3 ans sans contact.', @t, @t);
 SQL
 echo "Fiches TEST créées : $(sql -e "SELECT COUNT(*) FROM clients WHERE name LIKE 'TEST · %'") clients, $(sql -e "SELECT COUNT(*) FROM sites s JOIN clients c ON c.id = s.client_id WHERE c.name LIKE 'TEST · %'") sites, $(sql -e "SELECT COUNT(*) FROM services sv JOIN sites s ON s.id = sv.site_id JOIN clients c ON c.id = s.client_id WHERE c.name LIKE 'TEST · %'") prestations."

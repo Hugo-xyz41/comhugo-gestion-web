@@ -79,5 +79,43 @@ export const STATUTS_EMAIL = {
 } as const;
 export type StatutEmail = keyof typeof STATUTS_EMAIL;
 
-export const TYPES_EMAIL = { libre: "E-mail libre", rappel: "Rappel de renouvellement", renvoi: "Renvoi", essai: "Essai de configuration" } as const;
+export const TYPES_EMAIL = {
+  libre: "E-mail libre",
+  rappel: "Rappel de renouvellement",
+  renvoi: "Renvoi",
+  essai: "Essai de configuration",
+  prospection: "Prospection",
+  relance: "Relance de prospection",
+} as const;
 export type TypeEmail = keyof typeof TYPES_EMAIL;
+
+/** Prospection (étape 4). */
+export const STATUTS_PROSPECT = {
+  a_contacter: "À contacter",
+  contacte: "Contacté — en attente de réponse",
+  interesse: "Intéressé — en discussion",
+  devis_envoye: "Devis envoyé",
+  gagne: "Gagné (devenu client)",
+  perdu: "Pas intéressé",
+  opposition: "Opposition — ne plus contacter",
+} as const;
+export type StatutProspect = keyof typeof STATUTS_PROSPECT;
+/** Statuts dans lesquels les relances sont proposées (le prospect n'a pas encore répondu). */
+export const STATUTS_RELANCE: StatutProspect[] = ["contacte"];
+
+export const BASES_LEGALES = {
+  interet_legitime: "Intérêt légitime (prospection d'un professionnel, sur son activité)",
+  consentement: "Consentement (la personne a accepté d'être contactée)",
+} as const;
+export type BaseLegale = keyof typeof BASES_LEGALES;
+
+export const RAISONS_OPPOSITION = {
+  reponse_stop: "A répondu « STOP »",
+  demande: "Demande de ne plus être contacté",
+  manuel: "Ajout manuel",
+} as const;
+export type RaisonOpposition = keyof typeof RAISONS_OPPOSITION;
+
+/** Phrase ajoutée automatiquement à chaque e-mail de prospection (droit d'opposition). */
+export const PHRASE_OPPOSITION =
+  "Si vous ne souhaitez plus recevoir de messages de ma part, il vous suffit de répondre « STOP » à cet e-mail.";

@@ -6,6 +6,7 @@ import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { lireClient, listerClients } from "@/lib/metier/clients";
 import { adressesClient, appliquerModele, listerModeles } from "@/lib/metier/emails";
+import { lireProspect, nomContact } from "@/lib/metier/prospects";
 import { estUuid } from "@/lib/metier/validation";
 import { actionCreerBrouillon } from "../actions";
 
@@ -19,23 +20,34 @@ export default async function PageNouvelEmail({ searchParams }: Proprietes) {
   const parametres = await searchParams;
   const clientId = premier(parametres.client);
   const client = estUuid(clientId) ? await lireClient(db(), clientId) : null;
+  const prospectId = premier(parametres.prospect);
+  const prospect = !client && estUuid(prospectId) ? await lireProspect(db(), prospectId) : null;
   const modeleId = premier(parametres.modele);
-  const [adresses, modeles, clients, texte] = await Promise.all([
+  const [adressesClientes, modeles, clients, texte] = await Promise.all([
     client ? adressesClient(db(), client.id) : Promise.resolve([]),
     listerModeles(db()),
-    client ? Promise.resolve([]) : listerClients(db()),
-    estUuid(modeleId) ? appliquerModele(db(), modeleId, client?.id ?? null) : Promise.resolve(null),
+    client || prospect ? Promise.resolve([]) : listerClients(db()),
+    estUuid(modeleId) ? appliquerModele(db(), modeleId, client?.id ?? null, prospect?.id ?? null) : Promise.resolve(null),
   ]);
-  const retour = client ? `/clients/${client.id}#emails` : "/emails";
-  const lienModele = (id: string) => `/emails/nouveau?${new URLSearchParams({ ...(client && { client: client.id }), modele: id })}`;
+  const adresses = prospect?.email ? [{ email: prospect.email, nom: nomContact(prospect) || prospect.entreprise }] : adressesClientes;
+  const retour = client ? `/clients/${client.id}#emails` : prospect ? `/prospection/${prospect.id}` : "/emails";
+  const lienModele = (id: string) =>
+    `/emails/nouveau?${new URLSearchParams({ ...(client && { client: client.id }), ...(prospect && { prospect: prospect.id }), modele: id })}`;
 
   return (
     <div className="space-y-6">
       <TitrePage
         titre="Écrire un e-mail"
-        fil={client ? [{ href: "/clients", libelle: "Clients" }, { href: `/clients/${client.id}`, libelle: client.nom }] : [{ href: "/emails", libelle: "E-mails" }]}
+        fil={
+          client
+            ? [{ href: "/clients", libelle: "Clients" }, { href: `/clients/${client.id}`, libelle: client.nom }]
+            : prospect
+              ? [{ href: "/prospection", libelle: "Prospection" }, { href: `/prospection/${prospect.id}`, libelle: prospect.entreprise }]
+              : [{ href: "/emails", libelle: "E-mails" }]
+        }
       >
         {client ? <>Pour <strong className="font-semibold text-encre">{client.nom}</strong>. </> : null}
+        {prospect ? <>E-mail de prospection pour <strong className="font-semibold text-encre">{prospect.entreprise}</strong> : la phrase « STOP » (droit d&apos;opposition) est ajoutée automatiquement. </> : null}
         Écrivez votre message, puis vérifiez l&apos;aperçu avant de l&apos;envoyer.
       </TitrePage>
 
@@ -56,7 +68,8 @@ export default async function PageNouvelEmail({ searchParams }: Proprietes) {
           key={modeleId || "vide"}
           action={actionCreerBrouillon}
           annuler={retour}
-          clientFixe={client?.id}
+          clientFixe={client?.id ?? (prospect ? "" : undefined)}
+          prospect={prospect?.id}
           clients={clients.filter((c) => !c.archiveLe).map((c) => ({ valeur: c.id, libelle: c.nom }))}
           adresses={adresses}
           initial={{ client: client?.id ?? "", destinataire: adresses[0]?.email ?? "", objet: texte?.objet ?? "", message: texte?.message ?? "" }}

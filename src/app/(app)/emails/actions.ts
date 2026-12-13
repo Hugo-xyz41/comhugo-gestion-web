@@ -17,7 +17,7 @@ import {
   preparerEmailRappel,
   renvoyerEmail,
 } from "@/lib/metier/emails";
-import type { Auteur } from "@/lib/metier/validation";
+import { estUuid, type Auteur } from "@/lib/metier/validation";
 
 /**
  * Actions des e-mails. Seules « Envoyer », « Renvoyer » et « Envoyer un essai » font partir un message,
@@ -34,6 +34,7 @@ const lire = (donnees: FormData, champs: string[], max = 20_500) =>
 
 function rafraichir(clientId?: string | null) {
   revalidatePath("/emails");
+  revalidatePath("/prospection", "layout");
   revalidatePath("/rappels");
   revalidatePath("/");
   if (clientId) revalidatePath(`/clients/${clientId}`);
@@ -44,9 +45,11 @@ const confirme = (donnees: FormData) => donnees.get("confirmation") === "oui";
 export async function actionCreerBrouillon(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   const a = await auteur();
   const valeurs = lire(donnees, ["client", "destinataire", "objet", "message"]);
-  const resultat = await creerBrouillon(db(), valeurs, a);
+  const prospect = String(donnees.get("prospect") ?? "");
+  const resultat = await creerBrouillon(db(), valeurs, a, { prospectId: estUuid(prospect) ? prospect : null });
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   rafraichir(valeurs.client);
+  if (estUuid(prospect)) revalidatePath(`/prospection/${prospect}`);
   redirect(`/emails/${resultat.id}`);
 }
 

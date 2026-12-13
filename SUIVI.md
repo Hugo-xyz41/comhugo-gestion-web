@@ -10,7 +10,7 @@ Dernière mise à jour : 13 décembre 2026
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ✅ Terminée — `v0.2.0` en production le 12/12/2026 |
 | 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` |
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` (avec l'étape 2) |
-| 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
+| 4 | Prospection, relances, oppositions et RGPD | 🟡 En préproduction, à valider par Hugo |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
 | 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
@@ -126,6 +126,22 @@ Choix de Hugo (13/12/2026) : page « E-mails » limitée aux e-mails **envoyés 
 - [x] Demande de Hugo : **Règles, Sécurité et Se déconnecter** déplacés dans une barre secondaire en haut de page ; le menu principal ne garde que l'outil de gestion
 - [ ] Fusion dans `main` (étapes 2 et 3) et publication de `v0.4.0` par Hugo, puis cron `taches.sh` en production (accord de Hugo)
 
+## Étape 4 — détail (branche `fonction/etape-4-prospection`, partie de `fonction/etape-3-emails`)
+
+Choix de Hugo (13/12/2026) : onglet **Prospection** dédié ; relances **J+7, J+15 puis J+30** (réglables) ; opposition par **réponse « STOP »** (pas de page publique) ; prospects sans contact depuis **3 ans signalés**, jamais supprimés automatiquement.
+
+- [x] Migration `008_prospection` : `prospects`, `prospect_followups`, `suppression_list`, lien e-mails ↔ prospects, 2 modèles proposés (premier contact, relance)
+- [x] Fiches prospect avec provenance, date de collecte et base légale obligatoires ; doublons refusés (prospect ou client : nom, e-mail, site ; adresse en opposition)
+- [x] Relances proposées après le premier contact (rempli au premier e-mail envoyé, ou saisi) ; « Préparer la relance » (brouillon, un seul à la fois) ou « Passer » ; arrêt dès que le prospect répond
+- [x] Phrase « répondez STOP » ajoutée d'office à chaque e-mail de prospection ; bouton « Il refuse d'être contacté » → liste d'opposition (adresse ou domaine), brouillons annulés
+- [x] Liste d'opposition vérifiée avant **chaque** envoi (tous types d'e-mails) ; page « Liste d'opposition » (ajout, retrait journalisé)
+- [x] « Transformer en client » : client, contact et site créés en une fois (tout ou rien), e-mails rattachés à la fiche client
+- [x] Conservation : signalement à 3 ans sans contact ; « Supprimer le prospect » efface fiche, relances, e-mails et historique (l'opposition reste)
+- [x] Règles : relances réglables + règles fixes « Prospection et RGPD » ; compteurs sur l'accueil
+- [x] 146 tests réussis le 13/12/2026 (dont 14 sur la prospection) ; compilation réussie
+- [ ] Préproduction : essais par Hugo (3 prospects TEST)
+- [ ] Validation par Hugo
+
 ## Décisions techniques
 
 | Date | Décision | Raison |
@@ -150,6 +166,8 @@ Choix de Hugo (13/12/2026) : page « E-mails » limitée aux e-mails **envoyés 
 | 12/12/2026 | Date limite de signature proposée **30 jours avant l'échéance** (modifiable à chaque période) | Choix de Hugo |
 | 12/12/2026 | Rappels : rattrapage « seul le plus récent », arrêt « dès le devis signé », calcul à 7 h ; un seul rappel à traiter par prestation | Choix de Hugo (étape 2) |
 | 12/12/2026 | Page « Règles » : récapitulatif des règles ; réglables = rappels, date limite proposée, TVA proposée ; le reste est fixe (sécurité, anti-doublon) | Demande de Hugo |
+| 13/12/2026 | Prospection : onglet dédié ; relances J+7/J+15/J+30 seulement proposées ; opposition par réponse « STOP » enregistrée par Hugo ; signalement à 3 ans sans suppression automatique | Choix de Hugo (étape 4) |
+| 13/12/2026 | Liste d'opposition vérifiée avant **tous** les envois (pas seulement la prospection) | Exigence du cahier des charges ; une adresse opposée ne peut recevoir aucun message |
 | 13/12/2026 | E-mails : uniquement ceux envoyés par l'application ; copie cachée à Hugo ; texte simple mis en page ; « Renvoyer » = copie identique | Choix de Hugo (étape 3) |
 | 13/12/2026 | Envoi par **Nodemailer** (aucune dépendance) via la boîte `contact@comhugo.xyz` ; mot de passe saisi par Hugo dans l'application, chiffré | Bibliothèque de référence ; aucun secret dans le code |
 | 13/12/2026 | Préproduction : adresse de test `EMAIL_REDIRECTION` = boîte de Hugo `contact@comhugo.xyz` | Aucun client ne peut recevoir un essai |

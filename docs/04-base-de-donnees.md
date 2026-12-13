@@ -47,9 +47,10 @@ activity_log → journal des opérations sensibles
 | 3 | `outbound_emails` | Chaque e-mail, jamais supprimé : libre, rappel, renvoi, essai ; statut brouillon → envoi en cours → envoyé / erreur / **à vérifier** / annulé ; destinataire choisi, adresse réelle d'envoi (`delivered_to`, adresse de test en préproduction), copie cachée, message HTML et texte tels qu'envoyés, réponse du serveur, dates ; `resend_of` relie un renvoi à l'original |
 | 3 | `smtp_settings` | Une ligne : serveur, port, chiffrement (TLS 1.3 minimum), identifiant, mot de passe **chiffré AES-256-GCM**, expéditeur, réponses à, copie cachée, signature |
 | 3 | `app_settings` (créée en 2) | + coordonnées Com'Hugo, adresse des rapports, limites d'envoi |
-| 4 | `prospects` | Entreprise, contact, site, type, technologie, statut commercial, **provenance, date de collecte, base légale, opposition** |
-| 4 | `prospect_followups` | Relances programmées (J+7, J+15…) |
-| 4 | `suppression_list` | Oppositions et désinscriptions |
+| 4 | `prospects` | Entreprise, contact, e-mail, téléphone, site, activité, technologie, ville, statut (à contacter, contacté, intéressé, devis envoyé, gagné, pas intéressé, opposition), **provenance, date de collecte, base légale** (obligatoires), premier et dernier contact, fiche client créée ; e-mail et site uniques |
+| 4 | `prospect_followups` | Relances faites (n° 1, 2, 3…), envoyées ou « passées » — **clé unique (prospect, n°)** ; la prochaine relance est calculée : premier contact + délai réglable (J+7, J+15, J+30) |
+| 4 | `suppression_list` | Adresses et domaines à ne plus contacter (réponse STOP, demande, ajout manuel), **vérifiée avant chaque envoi** ; conservée après suppression du prospect |
+| 4 | `outbound_emails` (+) | `prospect_id`, `followup_rank`, types « prospection » et « relance » (phrase STOP ajoutée d'office) |
 | 5 | `tech_profiles` | CMS, versions, thème, constructeur, PHP, base, hébergeur, registrar, sécurité, sauvegardes, **référence** au gestionnaire de mots de passe |
 | 5 | `site_plugins` | Extensions : nom, version, actif, dernière vérification |
 | 6 | `seo_audits`, `seo_audit_pages`, `seo_issues` | Audits, notes, problèmes (critique / à améliorer / correct / **non vérifié**) |

@@ -39,6 +39,15 @@ const LIBELLES: Record<string, string> = {
   smtp_modifie: "Réglages d'envoi des e-mails modifiés",
   modele_cree: "Modèle d'e-mail créé",
   modele_modifie: "Modèle d'e-mail modifié",
+  prospect_cree: "Prospect ajouté",
+  prospect_modifie: "Prospect modifié",
+  prospect_statut: "Statut du prospect modifié",
+  prospect_opposition: "Opposition enregistrée",
+  prospect_converti: "Prospect devenu client",
+  prospect_supprime: "Prospect supprimé",
+  relance_passee: "Relance passée",
+  opposition_ajoutee: "Ajout à la liste d'opposition",
+  opposition_retiree: "Retrait de la liste d'opposition",
 };
 
 const CHAMPS: Record<string, string> = {
@@ -80,6 +89,7 @@ const CHAMPS: Record<string, string> = {
   heureCalcul: "heure du calcul",
   delaiDevisJours: "date limite proposée",
   tvaDefaut: "TVA proposée",
+  relancesProspection: "relances de prospection",
 };
 
 export type EvenementHistorique = { id: number; quand: Date; texte: string };
@@ -91,6 +101,12 @@ const ETAPES: Record<string, string> = {
   devis_signe: "devis signé",
   confirme: "confirmé",
   resilie: "résilié",
+  a_contacter: "à contacter",
+  contacte: "contacté",
+  interesse: "intéressé",
+  gagne: "gagné",
+  perdu: "pas intéressé",
+  opposition: "opposition",
 };
 
 export async function historiqueClient(base: Requetable, clientId: string, limite = 30): Promise<EvenementHistorique[]> {
@@ -112,6 +128,12 @@ export async function historiquePrestation(base: Requetable, prestationId: strin
     [prestationId, prestationId],
     limite,
   );
+}
+
+/** Historique d'une fiche hors client (prospect…) : la fiche et les opérations qui la citent (`details.<cle>`). */
+export async function historiqueEntite(base: Requetable, type: string, id: string, cle: string, limite = 50): Promise<EvenementHistorique[]> {
+  if (!/^[a-z_]+$/.test(type) || !/^[a-z_]+$/.test(cle)) return [];
+  return lire(base, `(entity_type = ? AND entity_id = ?) OR JSON_VALUE(details, '$.${cle}') = ?`, [type, id, id], limite);
 }
 
 /** Modifications des règles (page « Règles »). */

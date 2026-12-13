@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { STATUTS_CLIENT, STATUTS_EMAIL, TYPES_SITE, type StatutClient, type StatutEmail, type TypeSite } from "@/lib/metier/libelles";
+import { STATUTS_CLIENT, STATUTS_EMAIL, STATUTS_PROSPECT, TYPES_SITE, type StatutClient, type StatutEmail, type StatutProspect, type TypeSite } from "@/lib/metier/libelles";
 import type { EtatPeriode } from "@/lib/metier/renouvellements";
 
 /** Briques de mise en page de l'espace connecté. */
@@ -207,6 +207,24 @@ export function BadgeStatutEmail({ statut }: { statut: StatutEmail }) {
     <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLES_EMAIL[statut]}`}>
       {statut === "envoye" && <span aria-hidden="true" className="mr-1">✓</span>}
       {STATUTS_EMAIL[statut]}
+    </span>
+  );
+}
+
+const STYLES_PROSPECT: Record<StatutProspect, string> = {
+  a_contacter: "border border-encre/40 text-encre",
+  contacte: "bg-fond text-encre-70",
+  interesse: "bg-encre/80 text-white",
+  devis_envoye: "bg-encre text-white",
+  gagne: "bg-emerald-50 text-emerald-800 border border-emerald-600/40",
+  perdu: "border border-dashed border-encre/30 text-encre-45",
+  opposition: "bg-signal text-white",
+};
+
+export function BadgeStatutProspect({ statut }: { statut: StatutProspect }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLES_PROSPECT[statut]}`}>
+      {STATUTS_PROSPECT[statut]}
     </span>
   );
 }
