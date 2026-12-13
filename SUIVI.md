@@ -186,16 +186,18 @@ Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** 
 - [x] Textes des formules e-commerce fournis par Hugo le 13/12/2026 : migration `011_formules_ecommerce` (branche `correctif/formules-ecommerce`), résumés pour l'e-mail rédigés à partir de ces textes — à publier en `v0.4.1`
 - Point signalé : logo animé de la signature lourd (487 Ko)
 
-## Étape 5 — cadrage (13/12/2026, en attente du feu vert de Hugo)
+## Étape 5 — fiches techniques (développée le 13/12/2026, branche `fonction/etape-5-technique`, en préproduction pour essai)
 
 Choix de Hugo : remplissage en **collant les infos « Santé du site »** de WordPress (saisie manuelle toujours possible) ; **contrôles automatiques chaque nuit** (sources publiques uniquement) ; fiche à revérifier au bout de **3 mois** (réglable).
 
-- [ ] Onglet « Informations techniques » sur la fiche site : environnement, sécurité, référence du gestionnaire de mots de passe (jamais de mot de passe)
-- [ ] Extensions WordPress : nom, version, actif/inactif, dernière vérification, commentaires
-- [ ] « Coller les infos Santé du site » : aperçu des changements avant enregistrement
-- [ ] Contrôles de nuit : WordPress et extensions gratuites (wordpress.org), fin de support PHP, expiration du certificat SSL
-- [ ] Alertes internes (aucun e-mail) : fiche, liste « Interventions techniques », accueil ; règles dans « Règles »
-- [ ] Tests, préproduction avec fiches TEST, essai et validation par Hugo
+- [x] Fiche site `/sites/[id]` : alertes, informations techniques (environnement, sécurité), référence du gestionnaire de mots de passe — **un texte qui ressemble à un mot de passe est refusé**
+- [x] Extensions WordPress : nom, version, active/inactive, dernière vérification, commentaires, identifiant wordpress.org (corrigeable)
+- [x] « Coller les infos Santé du site » : aperçu des changements (informations, extensions ajoutées / mises à jour / retirées), puis « Appliquer » ; les champs saisis à la main sont conservés
+- [x] Contrôles de nuit (après les rappels, une fois par jour) : dernière version de WordPress et des extensions gratuites (api.wordpress.org), extensions retirées de l'annuaire, fin de support PHP (endoflife.date), expiration du certificat SSL relevée sur le site ; bouton « Contrôler maintenant » ; au plus 300 extensions interrogées par nuit ; une source injoignable ne change rien
+- [x] Alertes internes (aucun e-mail) : urgent / à prévoir / à compléter, sur la fiche, page « Technique » (interventions), 3 compteurs sur l'accueil, règles et délai réglable dans « Règles »
+- [x] Tests automatiques : lecture Santé du site, versions, alertes, base réelle avec sources simulées (182/182)
+- [ ] Essai par Hugo en préproduction avec un vrai texte « Santé du site », puis validation et publication (v0.5.0)
+- [ ] Note : les contrôles de nuit de préproduction ne tournent que si la tâche planifiée y existe ; « Contrôler maintenant » marche toujours
 
 ## Décisions techniques
 

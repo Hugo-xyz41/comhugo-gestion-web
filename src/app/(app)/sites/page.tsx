@@ -24,7 +24,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
 
   return (
     <>
-      <TitrePage titre="Sites">Un site s&apos;ajoute depuis la fiche de son client.</TitrePage>
+      <TitrePage titre="Sites">Un site s&apos;ajoute depuis la fiche de son client. Cliquez sur un site pour ouvrir sa fiche technique.</TitrePage>
 
       <form className="mb-4 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-[1fr_11rem_auto_auto] sm:items-center" role="search">
         <input name="q" defaultValue={recherche} placeholder="Rechercher un site, une adresse, un client…" aria-label="Rechercher"
@@ -65,7 +65,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
               <li key={s.id} className={`grid gap-1 rounded-xl border border-filet border-l-4 bg-surface px-5 py-4 sm:grid-cols-[1fr_14rem] sm:items-center sm:gap-6 ${couleur.barre} ${archive ? "opacity-60" : couleur.fond}`}>
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className={`font-semibold ${archive ? "text-encre-45" : ""}`}>{s.nom}</span>
+                    <Link href={`/sites/${s.id}`} className={`font-semibold hover:underline ${archive ? "text-encre-45" : ""}`}>{s.nom}</Link>
                     <BadgeTypeSite type={s.type_site} />
                     {s.heberge && <RepereHeberge />}
                     {s.archiveLe && <BadgeArchive />}

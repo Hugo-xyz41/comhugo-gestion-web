@@ -8,6 +8,7 @@ const GESTION = [
   { href: "/", libelle: "Accueil" },
   { href: "/clients", libelle: "Clients" },
   { href: "/sites", libelle: "Sites" },
+  { href: "/technique", libelle: "Technique" },
   { href: "/prestations", libelle: "Prestations" },
   { href: "/rappels", libelle: "Rappels" },
   { href: "/emails", libelle: "E-mails" },

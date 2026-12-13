@@ -25,6 +25,8 @@ export type Reglages = {
   tvaDefaut: number;
   /** Relances de prospection : jours après le premier contact, du plus petit au plus grand. */
   relancesProspection: number[];
+  /** Fiche technique (et sauvegarde vérifiée) signalée « à revérifier » au-delà de ce nombre de jours. */
+  reverificationTechnique: number;
 };
 
 export const REGLAGES_DEFAUT: Reglages = {
@@ -35,6 +37,7 @@ export const REGLAGES_DEFAUT: Reglages = {
   delaiDevisJours: 30,
   tvaDefaut: 2000,
   relancesProspection: [7, 15, 30],
+  reverificationTechnique: 90,
 };
 
 const CLES: Record<keyof Reglages, string> = {
@@ -45,6 +48,7 @@ const CLES: Record<keyof Reglages, string> = {
   delaiDevisJours: "devis.delai_jours",
   tvaDefaut: "tva.defaut",
   relancesProspection: "prospection.relances",
+  reverificationTechnique: "technique.reverification",
 };
 
 /** « 60, 45, 30 » → [60, 45, 30] (triés, sans doublon). null si la saisie est invalide. */
@@ -74,6 +78,9 @@ export async function lireReglages(base: Requetable): Promise<Reglages> {
   if (valeurs.has(CLES.tvaDefaut) && Number.isInteger(tva) && tva >= 0 && tva <= 10000) r.tvaDefaut = tva;
   const relances = valeurs.get(CLES.relancesProspection);
   if (relances) r.relancesProspection = lireDelaisRelances(relances) ?? r.relancesProspection;
+  const reverification = Number(valeurs.get(CLES.reverificationTechnique));
+  if (valeurs.has(CLES.reverificationTechnique) && Number.isInteger(reverification) && reverification >= 7 && reverification <= 730)
+    r.reverificationTechnique = reverification;
   return r;
 }
 
@@ -172,5 +179,18 @@ export async function modifierReglagesDevis(
   const analyse = analyser(schemaDevis, donnees);
   if (!analyse.ok) return analyse;
   const modifies = await enregistrer(base, { delaiDevisJours: analyse.valeurs.delai_devis, tvaDefaut: analyse.valeurs.tva }, auteur, "devis");
+  return { ok: true, modifies };
+}
+
+const schemaTechnique = z.object({ reverification: entier(7, 730, "Indiquez un nombre de jours entre 7 et 730.") });
+
+export async function modifierReglagesTechnique(
+  base: Requetable,
+  donnees: Record<string, unknown>,
+  auteur: Auteur,
+): Promise<ResultatMetier<{ modifies: string[] }>> {
+  const analyse = analyser(schemaTechnique, donnees);
+  if (!analyse.ok) return analyse;
+  const modifies = await enregistrer(base, { reverificationTechnique: analyse.valeurs.reverification }, auteur, "technique");
   return { ok: true, modifies };
 }

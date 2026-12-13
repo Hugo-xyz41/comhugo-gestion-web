@@ -14,6 +14,9 @@ import { formaterHorodatage } from "@/lib/metier/validation";
 import { actionLancerCalcul } from "../rappels/actions";
 import { actionReglagesDevis, actionReglagesRappels } from "./actions";
 import { actionReglagesProspection } from "../prospection/actions";
+import { actionReglagesTechnique } from "../sites/actions";
+import { FormulaireReglagesTechnique } from "@/components/fiches/formulaire-technique";
+import { JOURS_ALERTE_PHP, JOURS_ALERTE_SSL } from "@/lib/technique/alertes";
 import { FormulaireReglagesProspection } from "@/components/fiches/formulaire-prospection";
 
 export const metadata: Metadata = { title: "Règles — COM'HUGO GESTION WEB" };
@@ -122,6 +125,14 @@ export default async function PageRegles() {
         <FormulaireReglagesProspection action={actionReglagesProspection} initial={r.relancesProspection.join(", ")} />
       </Carte>
 
+      <Carte titre="Fiches techniques — réglable">
+        <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
+          Aujourd&apos;hui : une fiche technique non vérifiée depuis {fort(`${r.reverificationTechnique} jours`)} (ou une sauvegarde vérifiée il y a plus
+          longtemps) apparaît dans les interventions techniques.
+        </div>
+        <FormulaireReglagesTechnique action={actionReglagesTechnique} initial={String(r.reverificationTechnique)} />
+      </Carte>
+
       <Carte titre="Règles fixes">
         <div className="grid gap-7 md:grid-cols-2">
           <Regles
@@ -178,6 +189,17 @@ export default async function PageRegles() {
               <>TTC = HT + TVA, arrondie au centime.</>,
               <>Devis : numéro unique ; pièce jointe en PDF uniquement, 10 Mo maximum.</>,
               <>Un devis envoyé fait passer l&apos;étape à « Devis envoyé », un devis signé à « Devis signé » ; jamais de retour en arrière automatique.</>,
+            ]}
+          />
+          <Regles
+            titre="Fiches techniques"
+            regles={[
+              <>{fort("Aucun mot de passe")} dans l&apos;application : seulement l&apos;emplacement dans votre gestionnaire de mots de passe.</>,
+              <>Contrôle automatique chaque nuit : WordPress et extensions gratuites comparés à {fort("wordpress.org")}, fin de support de PHP, certificat SSL relevé sur le site.</>,
+              <>Urgent : certificat expiré ou invalide, PHP plus maintenu, extension retirée de l&apos;annuaire (souvent pour une faille).</>,
+              <>À prévoir : certificat qui expire dans {JOURS_ALERTE_SSL} jours, PHP en fin de support dans {JOURS_ALERTE_PHP} jours, WordPress ou extensions en retard, fiche à revérifier.</>,
+              <>Les extensions payantes (hors annuaire) ne sont pas contrôlées : vérifiez-les à la main.</>,
+              <>Alertes internes uniquement : {fort("aucun e-mail")} n&apos;est envoyé, ni à vous ni aux clients.</>,
             ]}
           />
           <Regles

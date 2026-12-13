@@ -119,7 +119,7 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
                <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1">
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className={`font-semibold ${s.archiveLe ? "text-encre-45" : ""}`}>{s.nom}</span>
+                    <Link href={`/sites/${s.id}`} className={`font-semibold hover:underline ${s.archiveLe ? "text-encre-45" : ""}`}>{s.nom}</Link>
                     <BadgeTypeSite type={s.type_site} />
                     {s.heberge && <RepereHeberge />}
                     {s.archiveLe && <BadgeArchive />}
@@ -139,6 +139,7 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
                 </div>
                 {modifiable && (
                   <div className="flex flex-wrap items-start gap-2">
+                    <LienBouton href={`/sites/${s.id}`} variante="discret">Fiche technique</LienBouton>
                     {!s.archiveLe && (
                       <LienBouton href={`/clients/${id}/sites/${s.id}`} variante="discret">
                         Modifier
