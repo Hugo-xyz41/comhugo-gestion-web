@@ -1,6 +1,6 @@
 # Suivi du projet — COM'HUGO GESTION WEB
 
-Dernière mise à jour : 11 décembre 2026
+Dernière mise à jour : 13 décembre 2026
 
 ## Phases
 
@@ -8,8 +8,8 @@ Dernière mise à jour : 11 décembre 2026
 |---|---|---|
 | 0. Fondations | Architecture, dépôt, documentation, environnements, déploiement continu, squelette applicatif | ✅ Validée par Hugo le 12/12/2026 |
 | 1 | Authentification, base de données, clients, sites, prestations, catalogue des formules de maintenance | ✅ Terminée — `v0.2.0` en production le 12/12/2026 |
-| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | 🟡 En préproduction, à valider par Hugo |
-| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois | ⚪ À faire |
+| 2 | Échéances, calendrier, rappels J-60/J-45/J-30/J-15/J-7/J-1, anti-doublon, page « Règles » | ✅ Validée par Hugo le 13/12/2026 — à publier en `v0.4.0` |
+| 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | 🟡 Cadrage (choix à valider par Hugo) |
 | 4 | Prospection, relances, oppositions et RGPD | ⚪ À faire |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence | ⚪ À faire |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
@@ -103,7 +103,8 @@ Dernière mise à jour : 11 décembre 2026
 - [x] **Aucun e-mail** : la préparation des messages arrive à l'étape 3
 - [x] 101 tests réussis le 12/12/2026 (doublons, rattrapage, date modifiée, arrêt, heure d'été/hiver, verrou, réglages)
 - [x] Préproduction (12/12/2026) : migration 006 appliquée, cron `taches.sh` toutes les 15 min, fiches TEST (2 rappels : J-60 et J-15), `/api/taches` refuse sans secret (401)
-- [ ] Essai et validation par Hugo
+- [x] Essai et validation par Hugo (13/12/2026)
+- [ ] Fusion dans `main` et publication de `v0.4.0` par Hugo
 - [ ] Production : après validation et publication de la version par Hugo, ajouter le cron `taches.sh` (accord de Hugo)
 
 ## Décisions techniques
