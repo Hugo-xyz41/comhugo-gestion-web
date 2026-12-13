@@ -143,6 +143,18 @@ Choix de Hugo (13/12/2026) : onglet **Prospection** dédié ; relances **J+7, J+
 - [ ] Essais par Hugo
 - [ ] Validation par Hugo
 
+## Ajout — modèles d'e-mails HTML (branche `fonction/modeles-html`, partie de l'étape 4)
+
+Demande de Hugo (13/12/2026) : utiliser ses propres e-mails mis en page en HTML au moment des rappels ; d'autres modèles suivront. Choix : seul « dans 30 jours » change automatiquement (selon l'échéance) ; modèle proposé selon le type de prestation ; publié avec l'étape 4.
+
+- [x] Migration `009_modeles_html` : modèles « texte » ou « HTML », reliés à un type de prestation ; modèle « Fin de contrat de maintenance (HTML) » de Hugo installé (copie : `modeles/maintenance-fin-de-contrat.html`), variable `{{delai_echeance}}`
+- [x] E-mails › Modèles : « Nouveau modèle HTML » (code collé, scripts retirés, aperçu) ; « Proposé pour les rappels de… »
+- [x] Rappels : liste de choix du modèle à côté de « Préparer l'e-mail » (modèle proposé présélectionné) ; un autre modèle choisi remplace le brouillon
+- [x] « dans N jours » recalculé à l'affichage du brouillon et juste avant l'envoi ; version texte générée automatiquement ; bandeau de préproduction en haut
+- [x] Brouillon HTML : objet et destinataire modifiables, corps fixe ; renvoi = copie identique
+- [x] 159 tests réussis le 13/12/2026 (dont 13 sur les modèles HTML) ; compilation réussie
+- [ ] Essai par Hugo en préproduction, validation
+
 ## Décisions techniques
 
 | Date | Décision | Raison |
@@ -168,6 +180,7 @@ Choix de Hugo (13/12/2026) : onglet **Prospection** dédié ; relances **J+7, J+
 | 12/12/2026 | Rappels : rattrapage « seul le plus récent », arrêt « dès le devis signé », calcul à 7 h ; un seul rappel à traiter par prestation | Choix de Hugo (étape 2) |
 | 12/12/2026 | Page « Règles » : récapitulatif des règles ; réglables = rappels, date limite proposée, TVA proposée ; le reste est fixe (sécurité, anti-doublon) | Demande de Hugo |
 | 13/12/2026 | Prospection : onglet dédié ; relances J+7/J+15/J+30 seulement proposées ; opposition par réponse « STOP » enregistrée par Hugo ; signalement à 3 ans sans suppression automatique | Choix de Hugo (étape 4) |
+| 13/12/2026 | Modèles HTML : envoyés tels quels (pas de gabarit ni de signature ajoutés), valeurs des variables échappées, scripts/cadres/formulaires/attributs « on… » retirés à l'enregistrement, commentaires retirés à l'envoi (sauf « [if mso] ») | Respecter la mise en page de Hugo sans risque d'injection |
 | 13/12/2026 | Liste d'opposition vérifiée avant **tous** les envois (pas seulement la prospection) | Exigence du cahier des charges ; une adresse opposée ne peut recevoir aucun message |
 | 13/12/2026 | E-mails : uniquement ceux envoyés par l'application ; copie cachée à Hugo ; texte simple mis en page ; « Renvoyer » = copie identique | Choix de Hugo (étape 3) |
 | 13/12/2026 | Envoi par **Nodemailer** (aucune dépendance) via la boîte `contact@comhugo.xyz` ; mot de passe saisi par Hugo dans l'application, chiffré | Bibliothèque de référence ; aucun secret dans le code |

@@ -13,7 +13,8 @@ import { delaiTexte } from "@/lib/metier/renouvellements";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { actionLancerCalcul, actionTraiterRappel } from "./actions";
 import { actionPreparerRappel } from "../emails/actions";
-import { BoutonAction } from "@/components/fiches/formulaire-emails";
+import { FormulairePreparerRappel } from "@/components/fiches/formulaire-emails";
+import { listerModeles, modelePropose } from "@/lib/metier/emails";
 
 export const metadata: Metadata = { title: "Rappels — COM'HUGO GESTION WEB" };
 
@@ -23,11 +24,14 @@ const lienFiltre = (actif: boolean) =>
 export default async function PageRappels({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await exigerSession();
   const historique = (await searchParams).vue === "historique";
-  const [rappels, executions, reglages] = await Promise.all([
+  const [rappels, executions, reglages, modeles] = await Promise.all([
     listerRappels(db(), { historique }),
     dernieresExecutions(db(), 1),
     lireReglages(db()),
+    listerModeles(db()),
   ]);
+  const pourRappels = modeles.filter((m) => !m.code.startsWith("prospection_"));
+  const choixModeles = pourRappels.map((m) => ({ valeur: m.id, libelle: `${m.nom}${m.format === "html" ? " · HTML" : ""}` }));
   const aujourdhui = aujourdhuiParis();
   const derniere = executions[0];
   return (
@@ -86,9 +90,8 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
                     </div>
                     {r.statut === "a_traiter" && (
                       <div className="w-full space-y-2 sm:w-auto sm:min-w-96">
-                        <BoutonAction action={actionPreparerRappel.bind(null, r.id)} enCours="Préparation…" variante="secondaire">
-                          Préparer l&apos;e-mail
-                        </BoutonAction>
+                        <FormulairePreparerRappel action={actionPreparerRappel.bind(null, r.id)} modeles={choixModeles}
+                          propose={modelePropose(pourRappels, r.type)?.id ?? ""} />
                         <FormulaireTraiterRappel action={actionTraiterRappel.bind(null, r.id)} />
                       </div>
                     )}

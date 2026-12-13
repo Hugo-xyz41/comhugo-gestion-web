@@ -16,6 +16,7 @@ import {
   modifierReglagesSmtp,
   preparerEmailRappel,
   renvoyerEmail,
+  TAILLE_MAX_HTML,
 } from "@/lib/metier/emails";
 import { estUuid, type Auteur } from "@/lib/metier/validation";
 
@@ -99,9 +100,10 @@ export async function actionVerification(id: string, clientId: string | null, _:
   return { tentative: Date.now() };
 }
 
-export async function actionPreparerRappel(rappelId: string): Promise<EtatFormulaire> {
+export async function actionPreparerRappel(rappelId: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   const a = await auteur();
-  const resultat = await preparerEmailRappel(db(), rappelId, a);
+  const modele = String(donnees.get("modele") ?? "");
+  const resultat = await preparerEmailRappel(db(), rappelId, a, estUuid(modele) ? modele : null);
   if (!resultat.ok) return { erreur: resultat.erreur, tentative: Date.now() };
   rafraichir();
   redirect(`/emails/${resultat.id}`);
@@ -129,7 +131,7 @@ export async function actionEssai(_: EtatFormulaire, donnees: FormData): Promise
 
 export async function actionModele(id: string | null, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   const a = await auteur();
-  const valeurs = lire(donnees, ["nom", "objet", "corps"]);
+  const valeurs = lire(donnees, ["nom", "format", "type_prestation", "objet", "corps"], TAILLE_MAX_HTML + 1);
   const resultat = await enregistrerModele(db(), id, valeurs, a);
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   revalidatePath("/emails/modeles");

@@ -4,7 +4,19 @@ import { z } from "zod";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, type Requetable } from "@/lib/db";
 import { creerTransport, destinationEnvoi, issueEchec, messageEchec } from "@/lib/emails/envoi";
-import { ajouterBandeauPreproduction, composerMessage, remplirVariables, variablesInconnues, type Variables } from "@/lib/emails/format";
+import {
+  ajouterAvantFinCorps,
+  ajouterBandeauPreproduction,
+  composerMessage,
+  delaiEcheance,
+  echapperHtml,
+  htmlVersTexte,
+  nettoyerHtml,
+  remplirVariables,
+  rendreModeleHtml,
+  variablesInconnues,
+  type Variables,
+} from "@/lib/emails/format";
 import { chiffrer, dechiffrer } from "@/lib/securite/chiffrement";
 import { joursEntre, aujourdhuiParis } from "./dates";
 import { PHRASE_OPPOSITION, STATUTS_EMAIL, TYPES_EMAIL, TYPES_PRESTATION, type StatutEmail, type TypeEmail, type TypePrestation } from "./libelles";
@@ -144,9 +156,28 @@ export async function modifierReglagesSmtp(base: Requetable, donnees: Record<str
 
 // ── Modèles ─────────────────────────────────────────────────────────────────
 
-export type Modele = { id: string; code: string; nom: string; objet: string; corps: string; modifieLe: Date };
-type LigneModele = { id: string; code: string; name: string; subject: string; body: string; updated_at: Date };
-const versModele = (l: LigneModele): Modele => ({ id: l.id, code: l.code, nom: l.name, objet: l.subject, corps: l.body, modifieLe: l.updated_at });
+export type FormatEmail = "texte" | "html";
+export type Modele = {
+  id: string; code: string; nom: string; format: FormatEmail; typePrestation: TypePrestation | null; objet: string; corps: string; modifieLe: Date;
+};
+type LigneModele = {
+  id: string; code: string; name: string; format: FormatEmail; service_kind: TypePrestation | null; subject: string; body: string; updated_at: Date;
+};
+const versModele = (l: LigneModele): Modele => ({
+  id: l.id, code: l.code, nom: l.name, format: l.format, typePrestation: l.service_kind, objet: l.subject, corps: l.body, modifieLe: l.updated_at,
+});
+
+/** Taille maximale d'un modèle HTML (le modèle de maintenance de Hugo fait environ 46 000 caractères). */
+export const TAILLE_MAX_HTML = 300_000;
+
+/**
+ * Modèle proposé pour un rappel : celui relié au type de la prestation (le plus récemment modifié),
+ * sinon le modèle texte « Rappel de renouvellement ».
+ */
+export function modelePropose(modeles: Modele[], type: TypePrestation): Modele | null {
+  const relies = modeles.filter((m) => m.typePrestation === type).sort((a, b) => +b.modifieLe - +a.modifieLe);
+  return relies[0] ?? modeles.find((m) => m.code === CODE_MODELE_RAPPEL) ?? null;
+}
 
 export const CODE_MODELE_RAPPEL = "rappel_renouvellement";
 
@@ -163,10 +194,19 @@ export async function lireModele(base: Requetable, id: string): Promise<Modele |
 const schemaModele = z
   .object({
     nom: sansRetourLigne(120, "Donnez un nom au modèle."),
+    format: z.enum(["texte", "html"], { errorMap: () => ({ message: "Format invalide." }) }),
+    type_prestation: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || v in TYPES_PRESTATION, "Type de prestation invalide.")
+      .transform((v) => (v === "" ? null : (v as TypePrestation))),
     objet: sansRetourLigne(250, "Indiquez l'objet."),
-    corps: z.string().trim().min(1, "Écrivez le message.").max(20_000, "20 000 caractères au maximum."),
+    corps: z.string().trim().min(1, "Écrivez le message.").max(TAILLE_MAX_HTML, "Modèle trop long."),
   })
   .superRefine((v, ctx) => {
+    if (v.format === "texte" && v.corps.length > 20_000) ctx.addIssue({ code: "custom", path: ["corps"], message: "20 000 caractères au maximum." });
+    if (v.format === "html" && !/<body[\s>]/i.test(v.corps))
+      ctx.addIssue({ code: "custom", path: ["corps"], message: "Collez le code HTML complet de l'e-mail (avec <html> et <body>)." });
     for (const champ of ["objet", "corps"] as const) {
       const inconnues = variablesInconnues(v[champ]);
       if (inconnues.length) ctx.addIssue({ code: "custom", path: [champ], message: `Variable inconnue : {{${inconnues.join("}}, {{")}}}.` });
@@ -177,19 +217,24 @@ export async function enregistrerModele(base: Requetable, id: string | null, don
   const analyse = analyser(schemaModele, donnees);
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
+  const corps = v.format === "html" ? nettoyerHtml(v.corps) : v.corps;
   let cible = id;
   if (cible) {
-    if (!(await lireModele(base, cible))) return echec("Modèle introuvable.");
-    await executer(base, "UPDATE email_templates SET name = ?, subject = ?, body = ?, updated_by = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?", [
-      v.nom, v.objet, v.corps, auteur.userId, cible,
-    ]);
+    const actuel = await lireModele(base, cible);
+    if (!actuel) return echec("Modèle introuvable.");
+    if (actuel.format !== v.format) return echec("Le format d'un modèle ne peut pas être changé.");
+    await executer(
+      base,
+      "UPDATE email_templates SET name = ?, service_kind = ?, subject = ?, body = ?, updated_by = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?",
+      [v.nom, v.type_prestation, v.objet, corps, auteur.userId, cible],
+    );
   } else {
     cible = randomUUID();
     await executer(
       base,
-      `INSERT INTO email_templates (id, code, name, subject, body, updated_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
-      [cible, `modele_${cible.slice(0, 8)}`, v.nom, v.objet, v.corps, auteur.userId],
+      `INSERT INTO email_templates (id, code, name, format, service_kind, subject, body, updated_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+      [cible, `modele_${cible.slice(0, 8)}`, v.nom, v.format, v.type_prestation, v.objet, corps, auteur.userId],
     );
   }
   await journaliser(base, { ...auteur, action: id ? "modele_modifie" : "modele_cree", entite: { type: "modele", id: cible }, details: { libelle: v.nom } });
@@ -215,6 +260,9 @@ export type Email = {
   nomDestinataire: string | null;
   objet: string;
   source: string;
+  /** « html » : modèle mis en page par Hugo (le corps n'est pas modifiable message par message). */
+  format: FormatEmail;
+  modeleId: string | null;
   html: string;
   texte: string;
   environnement: string | null;
@@ -245,6 +293,8 @@ type LigneEmail = {
   to_name: string | null;
   subject: string;
   body_source: string;
+  body_format: FormatEmail;
+  template_id: string | null;
   body_html: string;
   body_text: string;
   environment: string | null;
@@ -278,6 +328,8 @@ const versEmail = (l: LigneEmail): Email => ({
   nomDestinataire: l.to_name,
   objet: l.subject,
   source: l.body_source,
+  format: l.body_format,
+  modeleId: l.template_id,
   html: l.body_html,
   texte: l.body_text,
   environnement: l.environment,
@@ -391,11 +443,19 @@ const schemaBrouillon = z.object({
   objet: sansRetourLigne(250, "Indiquez l'objet."),
   message: z.string().trim().min(1, "Écrivez le message.").max(20_000, "20 000 caractères au maximum."),
 });
+const schemaBrouillonHtml = schemaBrouillon.extend({ message: z.string().trim().min(1).max(TAILLE_MAX_HTML) });
 
 export type ValeursBrouillon = z.output<typeof schemaBrouillon>;
 
-/** Message mis en page avec la signature actuelle des réglages SMTP. */
-async function mettreEnPage(base: Requetable, objet: string, corps: string, type: TypeEmail) {
+/** Message mis en page avec la signature actuelle des réglages SMTP (ou tel quel pour un modèle HTML). */
+async function mettreEnPage(base: Requetable, objet: string, corps: string, type: TypeEmail, format: FormatEmail = "texte") {
+  if (format === "html") {
+    // Modèle HTML de Hugo : sa propre mise en page et sa signature ; la phrase d'opposition est ajoutée en bas pour la prospection.
+    const html = estProspection(type)
+      ? ajouterAvantFinCorps(corps, `<p style="margin:16px auto;max-width:560px;padding:0 16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#4A3A55">${echapperHtml(PHRASE_OPPOSITION)}</p>`)
+      : corps;
+    return { html, texte: htmlVersTexte(html) };
+  }
   const smtp = await ligneSmtp(base);
   // Prospection : la phrase d'opposition est ajoutée d'office (obligation légale), après le texte de Hugo.
   const texte = estProspection(type) ? `${corps.trim()}\n\n${PHRASE_OPPOSITION}` : corps;
@@ -424,9 +484,11 @@ export async function creerBrouillon(
     type?: TypeEmail;
     prospectId?: string | null;
     rangRelance?: number | null;
+    format?: FormatEmail;
   } = {},
 ): Promise<ResultatMetier<{ id: string }>> {
-  const analyse = analyser(schemaBrouillon, donnees);
+  const format = lien.format ?? "texte";
+  const analyse = analyser(format === "html" ? schemaBrouillonHtml : schemaBrouillon, donnees);
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
   const client = await controlerClient(base, v.client || null, v.destinataire);
@@ -442,15 +504,15 @@ export async function creerBrouillon(
   }
   if (await oppositionPour(base, v.destinataire))
     return echec("Certains champs sont à corriger.", { destinataire: "Cette adresse est sur la liste d'opposition : elle ne doit plus être contactée." });
-  const message = await mettreEnPage(base, v.objet, v.message, type);
+  const message = await mettreEnPage(base, v.objet, v.message, type, format);
   const id = randomUUID();
   await executer(
     base,
     `INSERT INTO outbound_emails (id, kind, client_id, prospect_id, contact_id, period_id, reminder_id, followup_rank, template_id, to_email, to_name,
-                                  subject, body_source, body_html, body_text, status, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+                                  subject, body_source, body_format, body_html, body_text, status, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
     [id, type, v.client || null, lien.prospectId ?? null, client.contactId, lien.periodeId ?? null, lien.rappelId ?? null, lien.rangRelance ?? null,
-      lien.modeleId ?? null, v.destinataire, nom, v.objet, v.message, message.html, message.texte, auteur.userId],
+      lien.modeleId ?? null, v.destinataire, nom, v.objet, v.message, format, message.html, message.texte, auteur.userId],
   );
   await journaliser(base, {
     ...auteur,
@@ -466,14 +528,16 @@ export async function modifierBrouillon(base: Requetable, id: string, donnees: R
   const actuel = await lireEmail(base, id);
   if (!actuel) return echec("E-mail introuvable.");
   if (actuel.statut !== "brouillon" && actuel.statut !== "erreur") return echec("Cet e-mail ne peut plus être modifié.");
-  const analyse = analyser(schemaBrouillon, { ...donnees, client: actuel.clientId ?? "" });
+  // Modèle HTML : seuls le destinataire et l'objet se modifient ; le corps reste celui du modèle.
+  const html = actuel.format === "html";
+  const analyse = analyser(html ? schemaBrouillonHtml : schemaBrouillon, { ...donnees, client: actuel.clientId ?? "", ...(html && { message: actuel.source }) });
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
   const client = await controlerClient(base, actuel.clientId, v.destinataire);
   if (!client.ok) return echec("Client introuvable.");
   if (await oppositionPour(base, v.destinataire))
     return echec("Certains champs sont à corriger.", { destinataire: "Cette adresse est sur la liste d'opposition : elle ne doit plus être contactée." });
-  const message = await mettreEnPage(base, v.objet, v.message, actuel.type);
+  const message = await mettreEnPage(base, v.objet, v.message, actuel.type, actuel.format);
   const maj = await executer(
     base,
     `UPDATE outbound_emails SET to_email = ?, to_name = ?, contact_id = ?, subject = ?, body_source = ?, body_html = ?, body_text = ?,
@@ -541,6 +605,7 @@ async function contexteRappel(base: Requetable, rappelId: string) {
     prestation: l.kind === "autre" && l.label ? l.label : TYPES_PRESTATION[l.kind].toLowerCase(),
     formule: l.plan_name,
     echeance: formaterDate(l.ends_on),
+    delai_echeance: delaiEcheance(joursEntre(aujourdhuiParis(), l.ends_on)),
     date_limite: formaterDate(l.quote_deadline),
     jours_restants: String(Math.max(joursEntre(aujourdhuiParis(), l.quote_deadline), 0)),
     montant_ht: formaterMontant(Number(l.price_ht_cents)),
@@ -549,34 +614,70 @@ async function contexteRappel(base: Requetable, rappelId: string) {
   return { ligne: l, contact, variables };
 }
 
+/** Objet et corps d'un modèle remplis pour un rappel (valeurs échappées dans un modèle HTML). */
+function remplirModele(modele: Modele, variables: Variables) {
+  return {
+    objet: remplirVariables(modele.objet, variables),
+    message: modele.format === "html" ? rendreModeleHtml(modele.corps, variables) : remplirVariables(modele.corps, variables),
+  };
+}
+
 /**
- * Prépare le brouillon d'un rappel à partir du modèle « Rappel de renouvellement ». Rien n'est envoyé.
- * Un seul brouillon par rappel : s'il existe déjà, il est rouvert.
+ * Prépare le brouillon d'un rappel avec le modèle choisi par Hugo (à défaut, celui proposé pour le type de prestation). Rien n'est envoyé.
+ * Un seul brouillon par rappel : s'il existe déjà avec ce modèle, il est rouvert ; préparé avec un autre modèle, l'ancien brouillon est annulé.
  */
-export async function preparerEmailRappel(base: Requetable, rappelId: string, auteur: Auteur): Promise<ResultatMetier<{ id: string }>> {
+export async function preparerEmailRappel(
+  base: Requetable,
+  rappelId: string,
+  auteur: Auteur,
+  modeleChoisi: string | null = null,
+): Promise<ResultatMetier<{ id: string }>> {
   if (!estUuid(rappelId)) return echec("Rappel introuvable.");
-  const [existant] = await lignes<{ id: string }>(
-    base,
-    "SELECT id FROM outbound_emails WHERE reminder_id = ? AND status IN ('brouillon', 'erreur') ORDER BY created_at DESC LIMIT 1",
-    [rappelId],
-  );
-  if (existant) return { ok: true, id: existant.id };
   const contexte = await contexteRappel(base, rappelId);
   if (!contexte) return echec("Rappel introuvable.");
-  const [modele] = await lignes<LigneModele>(base, "SELECT * FROM email_templates WHERE code = ?", [CODE_MODELE_RAPPEL]);
-  if (!modele) return echec("Le modèle « Rappel de renouvellement » est introuvable.");
+  const modele = modeleChoisi ? await lireModele(base, modeleChoisi) : modelePropose(await listerModeles(base), contexte.ligne.kind);
+  if (!modele) return echec(modeleChoisi ? "Modèle introuvable." : "Le modèle « Rappel de renouvellement » est introuvable.");
+  const [existant] = await lignes<{ id: string; template_id: string | null }>(
+    base,
+    "SELECT id, template_id FROM outbound_emails WHERE reminder_id = ? AND status IN ('brouillon', 'erreur') ORDER BY created_at DESC LIMIT 1",
+    [rappelId],
+  );
+  if (existant && (existant.template_id === modele.id || !modeleChoisi)) {
+    await actualiserBrouillonRappel(base, existant.id);
+    return { ok: true, id: existant.id };
+  }
   if (!contexte.contact)
     return echec("Ce client n'a aucun contact avec une adresse e-mail : ajoutez-en un sur sa fiche, ou écrivez un e-mail libre.");
+  if (existant) {
+    const annule = await annulerBrouillon(base, existant.id, auteur);
+    if (!annule.ok) return annule;
+  }
   return creerBrouillon(
     base,
-    {
-      client: contexte.ligne.client_id,
-      destinataire: contexte.contact.email,
-      objet: remplirVariables(modele.subject, contexte.variables),
-      message: remplirVariables(modele.body, contexte.variables),
-    },
+    { client: contexte.ligne.client_id, destinataire: contexte.contact.email, ...remplirModele(modele, contexte.variables) },
     auteur,
-    { type: "rappel", periodeId: contexte.ligne.period_id, rappelId, modeleId: modele.id },
+    { type: "rappel", periodeId: contexte.ligne.period_id, rappelId, modeleId: modele.id, format: modele.format },
+  );
+}
+
+/**
+ * Brouillon de rappel fait avec un modèle HTML : le corps est recalculé à partir du modèle (le « dans 30 jours » suit la date du jour).
+ * Appelé à l'affichage du brouillon et juste avant l'envoi, pour que l'aperçu corresponde à ce qui part.
+ */
+export async function actualiserBrouillonRappel(base: Requetable, id: string): Promise<void> {
+  const email = await lireEmail(base, id);
+  if (!email || email.format !== "html" || !email.rappelId || !email.modeleId) return;
+  if (email.statut !== "brouillon" && email.statut !== "erreur") return;
+  const [modele, contexte] = await Promise.all([lireModele(base, email.modeleId), contexteRappel(base, email.rappelId)]);
+  if (!modele || modele.format !== "html" || !contexte) return;
+  const corps = rendreModeleHtml(modele.corps, contexte.variables);
+  if (corps === email.source) return;
+  const message = await mettreEnPage(base, email.objet, corps, email.type, "html");
+  await executer(
+    base,
+    `UPDATE outbound_emails SET body_source = ?, body_html = ?, body_text = ?, updated_at = UTC_TIMESTAMP(3)
+      WHERE id = ? AND status IN ('brouillon', 'erreur')`,
+    [corps, message.html, message.texte, id],
   );
 }
 
@@ -588,7 +689,8 @@ export async function appliquerModele(
   prospectId: string | null = null,
 ): Promise<{ objet: string; message: string } | null> {
   const modele = await lireModele(base, modeleId);
-  if (!modele) return null;
+  // Les modèles HTML servent aux rappels ; un e-mail libre part d'un modèle texte.
+  if (!modele || modele.format === "html") return null;
   const variables: Variables = {};
   if (prospectId) {
     const p = await lireProspect(base, prospectId);
@@ -624,6 +726,7 @@ export type ResultatEnvoi = ResultatMetier<{ statut: StatutEmail; id: string }>;
  * Le passage à « envoi en cours » est conditionnel : deux clics simultanés ne peuvent pas envoyer deux fois.
  */
 export async function envoyerEmail(base: Requetable, id: string, auteur: Auteur, options: OptionsEnvoi = {}): Promise<ResultatEnvoi> {
+  await actualiserBrouillonRappel(base, id);
   const email = await lireEmail(base, id);
   if (!email) return echec("E-mail introuvable.");
   if (email.statut !== "brouillon" && email.statut !== "erreur") return echec(`Cet e-mail ne peut pas être envoyé : il est « ${STATUTS_EMAIL[email.statut]} ».`);
@@ -761,8 +864,9 @@ export async function renvoyerEmail(
   await executer(
     base,
     `INSERT INTO outbound_emails (id, kind, client_id, prospect_id, contact_id, period_id, reminder_id, template_id, resend_of, to_email, to_name,
-                                  subject, body_source, body_html, body_text, status, created_by, created_at, updated_at)
-     SELECT ?, 'renvoi', client_id, prospect_id, ?, period_id, NULL, template_id, id, ?, ?, subject, body_source, body_html, body_text, 'brouillon', ?,
+                                  subject, body_source, body_format, body_html, body_text, status, created_by, created_at, updated_at)
+     SELECT ?, 'renvoi', client_id, prospect_id, ?, period_id, NULL, template_id, id, ?, ?, subject, body_source, body_format, body_html, body_text,
+            'brouillon', ?,
             UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)
        FROM outbound_emails WHERE id = ?`,
     [nouveau, client.ok ? client.contactId : null, adresse.data,

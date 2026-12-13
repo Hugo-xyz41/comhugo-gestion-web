@@ -5,6 +5,7 @@ import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { VARIABLES_MODELE } from "@/lib/emails/format";
 import { CODE_MODELE_RAPPEL, listerModeles } from "@/lib/metier/emails";
+import { TYPES_PRESTATION } from "@/lib/metier/libelles";
 import { formaterHorodatage } from "@/lib/metier/validation";
 
 export const metadata: Metadata = { title: "Modèles d'e-mails — COM'HUGO GESTION WEB" };
@@ -15,9 +16,15 @@ export default async function PageModeles() {
   return (
     <div className="space-y-6">
       <TitrePage titre="Modèles d'e-mails" fil={[{ href: "/emails", libelle: "E-mails" }]}
-        actions={<LienBouton href="/emails/modeles/nouveau">Nouveau modèle</LienBouton>}>
-        Textes de départ, que vous pouvez toujours retoucher message par message avant l&apos;envoi. Le modèle « Rappel de renouvellement » sert au
-        bouton « Préparer l&apos;e-mail » de la page Rappels.
+        actions={
+          <>
+            <LienBouton href="/emails/modeles/nouveau?format=html" variante="discret">Nouveau modèle HTML</LienBouton>
+            <LienBouton href="/emails/modeles/nouveau">Nouveau modèle texte</LienBouton>
+          </>
+        }>
+        Deux sortes de modèles : <strong className="font-semibold text-encre">texte</strong> (mis en page automatiquement, retouchable message par message) et{" "}
+        <strong className="font-semibold text-encre">HTML</strong> (votre propre mise en page, envoyée telle quelle). Sur la page Rappels, « Préparer
+        l&apos;e-mail » propose le modèle relié au type de prestation, sinon « Rappel de renouvellement » ; vous pouvez en choisir un autre.
       </TitrePage>
       <Carte>
         {modeles.length === 0 ? (
@@ -28,7 +35,11 @@ export default async function PageModeles() {
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <Link href={`/emails/modeles/${m.id}`} className="font-semibold hover:underline">{m.nom}</Link>
-                  {m.code === CODE_MODELE_RAPPEL && <span className="ml-2 rounded-full bg-fond px-2 py-0.5 text-xs font-medium text-encre-70">utilisé par les rappels</span>}
+                  {m.format === "html" && <span className="ml-2 rounded-full bg-encre px-2 py-0.5 text-xs font-medium text-white">HTML</span>}
+                  {m.code === CODE_MODELE_RAPPEL && <span className="ml-2 rounded-full bg-fond px-2 py-0.5 text-xs font-medium text-encre-70">rappels (par défaut)</span>}
+                  {m.typePrestation && (
+                    <span className="ml-2 rounded-full bg-fond px-2 py-0.5 text-xs font-medium text-encre-70">proposé pour : {TYPES_PRESTATION[m.typePrestation]}</span>
+                  )}
                   <p className="truncate text-sm text-encre-70">Objet : {m.objet}</p>
                   <p className="text-[13px] text-encre-45">Modifié le {formaterHorodatage(m.modifieLe)}</p>
                 </div>

@@ -18,6 +18,7 @@ export const VARIABLES_MODELE: Record<string, string> = {
   prestation: "Intitulé de la prestation",
   formule: "Formule de maintenance",
   echeance: "Date d'échéance",
+  delai_echeance: "Délai avant l'échéance : « dans 30 jours », « demain », « aujourd'hui »",
   date_limite: "Date limite de signature du devis",
   jours_restants: "Jours restants avant la date limite",
   montant_ht: "Montant HT du renouvellement",
@@ -123,4 +124,76 @@ export function ajouterBandeauPreproduction(message: Message, destinatairePrevu:
     html: message.html.replace(/<body([^>]*)>/, `<body$1>\n${bandeau}`),
     texte: `[ESSAI DE PRÉPRODUCTION — destinataire prévu : ${destinatairePrevu}. Aucun client ne l'a reçu.]\n\n${message.texte}`,
   };
+}
+
+// ── Modèles HTML (mis en page par Hugo) ─────────────────────────────────────
+
+/** « dans 30 jours », « demain », « aujourd'hui », « dépassée depuis 3 jours » (jours restants avant l'échéance). */
+export function delaiEcheance(jours: number): string {
+  if (jours > 1) return `dans ${jours} jours`;
+  if (jours === 1) return "demain";
+  if (jours === 0) return "aujourd'hui";
+  return `dépassée depuis ${-jours} jour${jours < -1 ? "s" : ""}`;
+}
+
+/** Comme remplirVariables, mais chaque valeur est échappée : un nom de client ne peut pas casser la mise en page. */
+export function remplirVariablesHtml(modele: string, variables: Variables): string {
+  return modele.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, nom: string) => echapperHtml(variables[nom] ?? ""));
+}
+
+/**
+ * Retire d'un modèle HTML ce qui n'a rien à faire dans un e-mail et pourrait être dangereux : scripts, cadres,
+ * formulaires, attributs « on… » et liens « javascript: ». La mise en page (tableaux, styles, images) est conservée.
+ */
+export function nettoyerHtml(html: string): string {
+  return html
+    .replace(/<(script|iframe|object|embed|form|frameset)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<\/?(script|iframe|object|embed|form|frame|frameset|base|link)\b[^>]*>/gi, "")
+    .replace(/<meta\s+http-equiv\s*=\s*["']?refresh[^>]*>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(["'])\s*(javascript|vbscript|data):[^"']*\2/gi, '$1="#"');
+}
+
+const ENTITES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", eacute: "é", egrave: "è", agrave: "à", ccedil: "ç", rsquo: "’", laquo: "«", raquo: "»", hellip: "…" };
+const decoder = (t: string) =>
+  t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
+    e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTITES[e.toLowerCase()] ?? m));
+
+/** Version texte d'un e-mail HTML (pour les messageries qui n'affichent pas le HTML, et contre le classement en indésirable). */
+export function htmlVersTexte(html: string): string {
+  return decoder(
+    html
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<(head|style|title)\b[\s\S]*?<\/\1\s*>/gi, "")
+      .replace(/<div[^>]*display:\s*none[^>]*>[\s\S]*?<\/div>/gi, "")
+      // Lien le plus intérieur d'abord (un bouton est parfois un lien dans un lien).
+      .replace(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>((?:(?!<a\b)[\s\S])*?)<\/a>/gi, (_, lien: string, contenu: string) => {
+        const texte = contenu.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        const cible = lien.startsWith("mailto:") ? lien.slice(7).split("?")[0] : lien;
+        if (!texte) return "";
+        return texte === cible || !/^(https?:|mailto:)/.test(lien) ? texte : `${texte} (${cible})`;
+      })
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|tr|h[1-6]|li|table)>/gi, "\n")
+      .replace(/<hr[^>]*>/gi, "\n----\n")
+      .replace(/<[^>]+>/g, " "),
+  )
+    .split("\n")
+    .map((l) => l.replace(/[ \t\u00a0]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * Modèle HTML rempli, prêt à envoyer : variables remplacées (valeurs échappées) et commentaires retirés
+ * (notes de travail du modèle) — sauf les commentaires conditionnels « [if mso] » utiles à Outlook.
+ */
+export function rendreModeleHtml(modele: string, variables: Variables): string {
+  return remplirVariablesHtml(modele, variables).replace(/<!--(?!\[if)[\s\S]*?-->/g, "").trim();
+}
+
+/** Ajoute un fragment HTML juste avant </body> (ou à la fin s'il n'y en a pas). */
+export function ajouterAvantFinCorps(html: string, fragment: string): string {
+  return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${fragment}\n</body>`) : `${html}\n${fragment}`;
 }

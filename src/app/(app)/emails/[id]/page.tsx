@@ -7,7 +7,7 @@ import { ListeEmails } from "@/components/liste-emails";
 import { BadgeStatutEmail, Carte, Info, LienBouton, TitrePage } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
-import { lireEmail, lireReglagesSmtp, listerRenvois } from "@/lib/metier/emails";
+import { lireEmail, lireReglagesSmtp, listerRenvois, actualiserBrouillonRappel } from "@/lib/metier/emails";
 import { TYPES_EMAIL } from "@/lib/metier/libelles";
 import { formaterHorodatage } from "@/lib/metier/validation";
 import { actionAnnuler, actionEnvoyer, actionRenvoyer, actionVerification } from "../actions";
@@ -28,6 +28,7 @@ function cibleEnvironnement(): { redirection: string | null; bloque: string | nu
 export default async function PageEmail({ params }: { params: Promise<{ id: string }> }) {
   await exigerSession();
   const { id } = await params;
+  await actualiserBrouillonRappel(db(), id);
   const email = await lireEmail(db(), id);
   if (!email) notFound();
   const [renvois, origine, smtp] = await Promise.all([

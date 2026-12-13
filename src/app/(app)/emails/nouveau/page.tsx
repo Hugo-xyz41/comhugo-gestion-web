@@ -25,7 +25,7 @@ export default async function PageNouvelEmail({ searchParams }: Proprietes) {
   const modeleId = premier(parametres.modele);
   const [adressesClientes, modeles, clients, texte] = await Promise.all([
     client ? adressesClient(db(), client.id) : Promise.resolve([]),
-    listerModeles(db()),
+    listerModeles(db()).then((liste) => liste.filter((m) => m.format === "texte")),
     client || prospect ? Promise.resolve([]) : listerClients(db()),
     estUuid(modeleId) ? appliquerModele(db(), modeleId, client?.id ?? null, prospect?.id ?? null) : Promise.resolve(null),
   ]);

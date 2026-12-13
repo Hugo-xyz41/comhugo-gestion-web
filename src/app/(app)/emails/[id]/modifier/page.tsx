@@ -24,6 +24,7 @@ export default async function PageModifierEmail({ params }: { params: Promise<{ 
           action={actionModifierBrouillon.bind(null, id)}
           annuler={`/emails/${id}`}
           adresses={adresses}
+          html={email.format === "html"}
           initial={{ destinataire: email.destinataire, objet: email.objet, message: email.source }}
         />
       </Carte>

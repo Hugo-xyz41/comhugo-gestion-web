@@ -18,9 +18,12 @@ export function FormulaireEmail({
   clientFixe,
   prospect,
   adresses,
+  html = false,
   bouton = "Enregistrer et voir l'aperçu",
 }: {
   prospect?: string;
+  /** Brouillon fait avec un modèle HTML : le corps n'est pas modifiable ici. */
+  html?: boolean;
   action: ActionFormulaire;
   initial: Record<string, string>;
   annuler: string;
@@ -55,8 +58,15 @@ export function FormulaireEmail({
             )}
           </div>
           <Champ libelle="Objet" name="objet" required maxLength={250} defaultValue={valeur("objet")} erreur={erreur("objet")} autoComplete="off" />
-          <ZoneTexte libelle="Message" name="message" required rows={14} maxLength={20000} defaultValue={valeur("message")}
-            erreur={erreur("message")} aide={AIDE_MESSAGE} />
+          {html ? (
+            <Alerte type="info">
+              Message fait avec un modèle HTML : son contenu se modifie dans E-mails › Modèles (le nombre de jours avant l&apos;échéance se met à jour
+              tout seul).
+            </Alerte>
+          ) : (
+            <ZoneTexte libelle="Message" name="message" required rows={14} maxLength={20000} defaultValue={valeur("message")}
+              erreur={erreur("message")} aide={AIDE_MESSAGE} />
+          )}
           <Alerte type="info">Rien n&apos;est envoyé à cette étape : vous verrez l&apos;aperçu, puis vous confirmerez l&apos;envoi.</Alerte>
         </>
       )}
@@ -244,16 +254,55 @@ export function BoutonEssai({ action, adresse }: { action: ActionFormulaire; adr
   );
 }
 
-export function FormulaireModele({ action, initial, annuler }: { action: ActionFormulaire; initial: Record<string, string>; annuler: string }) {
+export function FormulaireModele({ action, initial, annuler, typesPrestation }: {
+  action: ActionFormulaire;
+  initial: Record<string, string>;
+  annuler: string;
+  typesPrestation: { valeur: string; libelle: string }[];
+}) {
+  const html = initial.format === "html";
   return (
     <CadreFormulaire action={action} initial={initial} annuler={annuler} bouton="Enregistrer le modèle">
       {(valeur, erreur) => (
         <>
-          <Champ libelle="Nom du modèle" name="nom" required maxLength={120} defaultValue={valeur("nom")} erreur={erreur("nom")} autoComplete="off" />
+          <input type="hidden" name="format" value={initial.format} />
+          <Grille>
+            <Champ libelle="Nom du modèle" name="nom" required maxLength={120} defaultValue={valeur("nom")} erreur={erreur("nom")} autoComplete="off" />
+            <Liste libelle="Proposé pour les rappels de" name="type_prestation" defaultValue={valeur("type_prestation")} erreur={erreur("type_prestation")}
+              options={[{ valeur: "", libelle: "— Aucun type (choix manuel) —" }, ...typesPrestation]}
+              aide="Au moment de « Préparer l'e-mail », ce modèle sera proposé d'office pour ce type de prestation." />
+          </Grille>
           <Champ libelle="Objet" name="objet" required maxLength={250} defaultValue={valeur("objet")} erreur={erreur("objet")} autoComplete="off" />
-          <ZoneTexte libelle="Message" name="corps" required rows={16} maxLength={20000} defaultValue={valeur("corps")} erreur={erreur("corps")} aide={AIDE_MESSAGE} />
+          {html ? (
+            <ZoneTexte libelle="Code HTML de l'e-mail" name="corps" required rows={20} defaultValue={valeur("corps")} erreur={erreur("corps")}
+              style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12, lineHeight: 1.5 }} spellCheck={false}
+              aide="Collez le code complet (de <!DOCTYPE …> à </html>). Les variables {{…}} sont remplacées ; les scripts éventuels sont retirés à l'enregistrement." />
+          ) : (
+            <ZoneTexte libelle="Message" name="corps" required rows={16} maxLength={20000} defaultValue={valeur("corps")} erreur={erreur("corps")} aide={AIDE_MESSAGE} />
+          )}
         </>
       )}
     </CadreFormulaire>
+  );
+}
+
+/** « Préparer l'e-mail » d'un rappel, avec le choix du modèle (le modèle proposé est présélectionné). */
+export function FormulairePreparerRappel({ action, modeles, propose }: {
+  action: ActionFormulaire;
+  modeles: { valeur: string; libelle: string }[];
+  propose: string;
+}) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  return (
+    <form action={envoyer} className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <select name="modele" defaultValue={propose} aria-label="Modèle d'e-mail"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-filet bg-white px-3 text-sm">
+          {modeles.map((m) => <option key={m.valeur} value={m.valeur}>{m.libelle}</option>)}
+        </select>
+        <BoutonEnvoi enCours="Préparation…" variante="secondaire">Préparer l&apos;e-mail</BoutonEnvoi>
+      </div>
+      {etat.erreur && <p className="max-w-sm text-[13px] font-medium text-signal">{etat.erreur}</p>}
+    </form>
   );
 }
