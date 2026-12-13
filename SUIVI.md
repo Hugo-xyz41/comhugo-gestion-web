@@ -172,10 +172,10 @@ Demande de Hugo (13/12/2026) : tous les e-mails, sauf ses modèles HTML, en text
 Demande de Hugo (13/12/2026) : ses devis et factures sont faits dans **Henrri** (facturation électronique). L'application n'envoie aucun devis : l'e-mail de rappel annonce l'échéance, rappelle l'importance d'un site à jour et propose le renouvellement ; le client répond avec son choix, Hugo fait le devis dans Henrri puis le note dans l'application (envoyé, signé).
 
 - [x] Migration `010_offre_renouvellement` : résumé court de chaque formule pour l'e-mail (rédigé à partir du contenu « vitrine » saisi par Hugo, modifiable dans Formules) ; nouveau texte du modèle de rappel (s'il n'a pas été modifié)
-- [x] Variable `{{offre_renouvellement}}` : maintenance → formules n°1/n°2/n°3 de la même taille de site (prix du client pour sa formule actuelle) + « OPTION : 🌐 Gestion du nom de domaine et de l'hébergement » ; hébergement (+ domaine) → l'hébergement et son prix ; formule groupée → prix actuel + formules de maintenance
-- [x] Formules e-commerce : pas encore de contenu → seuls le nom et le prix apparaissent
+- [x] Variable `{{offre_renouvellement}}`, **sans aucun prix** (choix de Hugo : prix uniquement sur le devis) : maintenance → formules n°1/n°2/n°3 de la même taille de site (formule actuelle signalée) + « OPTION : 🌐 Gestion du nom de domaine et de l'hébergement » ; hébergement (+ domaine) → l'hébergement ; formule groupée → contrat actuel + formules de maintenance
+- [x] Formules e-commerce : pas encore de contenu → seul le nom apparaît
 - [x] 170 tests réussis le 13/12/2026 ; compilation réussie
-- [ ] Essai par Hugo en préproduction, validation
+- [x] Validé par Hugo le 13/12/2026 (prix retirés à sa demande)
 
 ## Décisions techniques
 

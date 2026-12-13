@@ -24,7 +24,7 @@ export const VARIABLES_MODELE: Record<string, string> = {
   jours_restants: "Jours restants avant la date limite",
   montant_ht: "Montant HT du renouvellement",
   montant_ttc: "Montant TTC du renouvellement",
-  offre_renouvellement: "Rappels : formules de maintenance n°1, n°2, n°3 avec leurs prix (ou l'hébergement), selon la prestation",
+  offre_renouvellement: "Rappels : formules de maintenance n°1, n°2, n°3 et leur résumé (ou l'hébergement), selon la prestation, sans prix",
 };
 
 export function echapperHtml(texte: string): string {

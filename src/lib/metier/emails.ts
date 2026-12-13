@@ -644,11 +644,11 @@ async function contexteRappel(base: Requetable, rappelId: string) {
     : [];
   // Formules proposées : celles de la même taille de site que la formule actuelle (n°1, n°2, n°3).
   const formules = l.plan_id
-    ? (await lignes<{ id: string; level: number; annual_price_cents: number | null; email_summary: string | null }>(
+    ? (await lignes<{ id: string; level: number; email_summary: string | null }>(
         base,
-        "SELECT id, level, annual_price_cents, email_summary FROM maintenance_plans WHERE site_type = ? AND size = ? ORDER BY level",
+        "SELECT id, level, email_summary FROM maintenance_plans WHERE site_type = ? AND size = ? ORDER BY level",
         [l.plan_site_type, l.plan_size],
-      )).map((f) => ({ id: f.id, niveau: Number(f.level), prix: f.annual_price_cents === null ? null : Number(f.annual_price_cents), resume: f.email_summary }))
+      )).map((f) => ({ id: f.id, niveau: Number(f.level), resume: f.email_summary }))
     : [];
   const variables: Variables = {
     prenom: prenom?.first_name ?? null,
@@ -667,7 +667,6 @@ async function contexteRappel(base: Requetable, rappelId: string) {
     offre_renouvellement: offreRenouvellement({
       type: l.kind,
       libelle: l.label,
-      prixActuel: l.price_ht_cents === null ? null : Number(l.price_ht_cents),
       formuleActuelle: l.plan_id,
       formules: l.kind === "maintenance" || l.kind === "hebergement_domaine_maintenance" ? formules : [],
     }),

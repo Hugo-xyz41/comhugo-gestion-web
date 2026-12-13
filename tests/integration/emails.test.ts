@@ -307,7 +307,8 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       expect(e.source).toContain("Bonjour Anne,");
       expect(e.source).toContain("**30 juin 2030**");
       // Hébergement seul : l'offre est l'hébergement à son prix ; le client répond, le devis est fait ensuite (hors application).
-      expect(e.source).toContain("🌐 **Hébergement de votre site** : 120 € HT/an");
+      expect(e.source).toContain("🌐 **Hébergement de votre site**");
+      expect(e.source).not.toMatch(/€|HT/); // aucun prix : il figure uniquement sur le devis
       expect(e.source).toContain("je vous enverrai ensuite le devis correspondant");
       expect(e.source).not.toContain("Voici les formules");
       expect(e.source).not.toContain("{{");
@@ -317,7 +318,7 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       expect((await listerRappelsPrestation(pool, prestation))[0]).toMatchObject({ statut: "traite", note: "E-mail envoyé" });
     });
 
-    it("maintenance : les formules n°1, n°2, n°3 de la même taille de site, avec prix et résumé ; prix du client pour sa formule", async () => {
+    it("maintenance : les formules n°1, n°2, n°3 de la même taille de site, avec leur résumé, sans aucun prix", async () => {
       const formules = Object.fromEntries((await listerFormules(pool)).map((f) => [f.code, f.id]));
       const prestation = idDe(
         await creerPrestation(pool, site, {
@@ -332,13 +333,14 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       const e = (await lireEmail(pool, id))!;
       expect(e.format).toBe("texte");
       expect(e.source).toContain("Un site à jour, c'est un site protégé contre le piratage");
-      expect(e.source).toContain("**n°1 — Maintenance Essentielle** : 360 € HT/an\n🔒 Surveillance du site");
-      expect(e.source).toContain("**n°2 — Maintenance Classique** : 650 € HT/an (votre formule actuelle)\nTout ce que comprend la n°1");
-      expect(e.source).toContain("**n°3 — Maintenance Premium** : 1 440 € HT/an");
+      expect(e.source).toContain("**n°1 — Maintenance Essentielle**\n🔒 Surveillance du site");
+      expect(e.source).toContain("**n°2 — Maintenance Classique** (votre formule actuelle)\nTout ce que comprend la n°1");
+      expect(e.source).toContain("**n°3 — Maintenance Premium**\nTout ce que comprend la n°2");
+      expect(e.source).not.toMatch(/€|HT\b/);
       expect(e.source).toContain("OPTION : 🌐 Gestion du nom de domaine et de l'hébergement");
       expect(e.source).not.toContain("Vitrine importante");
       expect(e.html).toContain("<b>n°2 — Maintenance Classique</b>");
-      expect(e.texte).toContain("n°3 — Maintenance Premium : 1 440 € HT/an");
+      expect(e.texte).toContain("n°3 — Maintenance Premium\nTout ce que comprend la n°2");
       await annulerBrouillon(pool, id, auteur);
     });
 

@@ -168,7 +168,7 @@ export function FormulaireFormule(props: { action: ActionFormulaire; initial: Re
             aide="Une prestation par ligne, par exemple." />
           <ZoneTexte libelle="Non inclus et conditions" name="conditions" defaultValue={valeur("conditions")} erreur={erreur("conditions")} maxLength={10000} rows={5} />
           <ZoneTexte libelle="Résumé pour l'e-mail de rappel" name="resume" defaultValue={valeur("resume")} erreur={erreur("resume")} maxLength={2000} rows={6}
-            aide="Quelques lignes courtes (émojis possibles), affichées sous le nom et le prix de la formule dans l'e-mail qui propose le renouvellement." />
+            aide="Quelques lignes courtes (émojis possibles), affichées sous le nom de la formule dans l'e-mail qui propose le renouvellement." />
         </>
       )}
     </CadreFormulaire>
