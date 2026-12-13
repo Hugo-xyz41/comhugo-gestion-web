@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BadgeEnvironnement } from "@/components/badge-environnement";
+import { ICONES, Picto } from "@/components/icones";
 import { Navigation, NavigationCompte } from "@/components/navigation";
 import { exigerSession } from "@/lib/auth/requete";
 import { actionDeconnexion } from "./actions";
@@ -19,14 +20,15 @@ export default async function MiseEnPageApplication({ children }: { children: Re
             <NavigationCompte />
             <span className="mx-1 h-3.5 w-px bg-white/20" aria-hidden="true" />
             <form action={actionDeconnexion}>
-              <button type="submit" className="rounded px-2 py-1 text-white/70 transition hover:text-white">
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-white/70 transition hover:text-white">
+                <Picto icone={ICONES.deconnexion} className="size-3.5" />
                 Se déconnecter
               </button>
             </form>
           </nav>
         </div>
       </div>
-      <header className="border-b border-filet bg-surface">
+      <header className="border-b-2 border-encre/15 bg-surface shadow-[0_1px_3px_rgb(17_0_32/0.06)]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-4">
             <Link href="/" className="text-sm font-semibold tracking-[0.18em] text-encre">

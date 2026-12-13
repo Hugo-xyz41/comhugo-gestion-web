@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BoutonTechnique, FormulaireSante } from "@/components/fiches/formulaire-technique";
 import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
+import { ChoixLogo } from "@/components/fiches/choix-logo";
+import { LogoSite } from "@/components/logo-site";
 import { ListeAlertes } from "@/components/technique";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -10,7 +12,7 @@ import { lireSite } from "@/lib/metier/sites";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
-import { actionControler, actionSante, actionVerifiee } from "../actions";
+import { actionControler, actionLogo, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
 
 export const metadata: Metadata = { title: "Fiche site — COM'HUGO GESTION WEB" };
 
@@ -37,7 +39,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   return (
     <div className="space-y-6">
       <TitrePage
-        titre={site.nom}
+        titre={<span className="flex items-center gap-4"><LogoSite site={site} taille={72} />{site.nom}</span>}
         fil={[{ href: "/sites", libelle: "Sites" }, { href: `/clients/${site.clientId}#sites`, libelle: site.clientNom }]}
         actions={!site.archiveLe && !site.clientArchive && <LienBouton href={`/clients/${site.clientId}/sites/${site.id}`} variante="discret">Modifier le site</LienBouton>}
       >
@@ -48,6 +50,10 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           {site.archiveLe && <BadgeArchive />}
         </span>
       </TitrePage>
+
+      <Carte titre="Logo du site">
+        <ChoixLogo envoyer={actionLogo.bind(null, id)} retirer={actionRetirerLogo.bind(null, id)} aLogo={Boolean(site.logo)} />
+      </Carte>
 
       <Carte titre="Alertes techniques">
         {fiche.alertes.length ? <ListeAlertes alertes={fiche.alertes} /> : <p className="text-sm text-emerald-700">Aucune alerte : tout est à jour.</p>}

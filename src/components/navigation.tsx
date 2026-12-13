@@ -2,26 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ICONES, Picto } from "./icones";
 
 /** Menu principal : l'outil de gestion. */
 const GESTION = [
-  { href: "/", libelle: "Accueil" },
-  { href: "/clients", libelle: "Clients" },
-  { href: "/sites", libelle: "Sites" },
-  { href: "/technique", libelle: "Technique" },
-  { href: "/prestations", libelle: "Prestations" },
-  { href: "/rappels", libelle: "Rappels" },
-  { href: "/emails", libelle: "E-mails" },
-  { href: "/prospection", libelle: "Prospection" },
-  { href: "/calendrier", libelle: "Calendrier" },
-  { href: "/formules", libelle: "Formules" },
+  { href: "/", libelle: "Accueil", icone: ICONES.accueil },
+  { href: "/clients", libelle: "Clients", icone: ICONES.clients },
+  { href: "/sites", libelle: "Sites", icone: ICONES.sites },
+  { href: "/technique", libelle: "Technique", icone: ICONES.technique },
+  { href: "/prestations", libelle: "Prestations", icone: ICONES.prestations },
+  { href: "/rappels", libelle: "Rappels", icone: ICONES.rappels },
+  { href: "/emails", libelle: "E-mails", icone: ICONES.emails },
+  { href: "/prospection", libelle: "Prospection", icone: ICONES.prospection },
+  { href: "/calendrier", libelle: "Calendrier", icone: ICONES.calendrier },
+  { href: "/formules", libelle: "Formules", icone: ICONES.formules },
 ];
 
 /** Menu secondaire (barre du haut) : réglages de l'application et du compte. */
 const COMPTE = [
-  { href: "/regles", libelle: "Règles" },
-  { href: "/emails/signature", libelle: "Signature e-mail" },
-  { href: "/securite", libelle: "Sécurité" },
+  { href: "/regles", libelle: "Règles", icone: ICONES.regles },
+  { href: "/emails/signature", libelle: "Signature e-mail", icone: ICONES.signature },
+  { href: "/securite", libelle: "Sécurité", icone: ICONES.securite },
 ];
 
 const estActif = (chemin: string, href: string) => (href === "/" ? chemin === "/" : chemin === href || chemin.startsWith(`${href}/`));
@@ -30,17 +31,18 @@ export function Navigation() {
   const chemin = usePathname();
   return (
     <>
-      {GESTION.map(({ href, libelle }) => {
+      {GESTION.map(({ href, libelle, icone }) => {
         const actif = estActif(chemin, href);
         return (
           <Link
             key={href}
             href={href}
             aria-current={actif ? "page" : undefined}
-            className={`rounded-md px-3 py-2 font-medium transition ${
-              actif ? "bg-fond text-encre" : "text-encre-70 hover:bg-fond hover:text-encre"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-medium transition ${
+              actif ? "bg-encre text-white shadow-sm" : "text-encre-70 hover:bg-fond hover:text-encre"
             }`}
           >
+            <Picto icone={icone} className={`size-4 ${actif ? "text-signal" : ""}`} />
             {libelle}
           </Link>
         );
@@ -53,15 +55,16 @@ export function NavigationCompte() {
   const chemin = usePathname();
   return (
     <>
-      {COMPTE.map(({ href, libelle }) => {
+      {COMPTE.map(({ href, libelle, icone }) => {
         const actif = estActif(chemin, href);
         return (
           <Link
             key={href}
             href={href}
             aria-current={actif ? "page" : undefined}
-            className={`rounded px-2 py-1 transition ${actif ? "font-semibold text-white" : "text-white/70 hover:text-white"}`}
+            className={`inline-flex items-center gap-1.5 rounded px-2 py-1 transition ${actif ? "font-semibold text-white" : "text-white/70 hover:text-white"}`}
           >
+            <Picto icone={icone} className="size-3.5" />
             {libelle}
           </Link>
         );

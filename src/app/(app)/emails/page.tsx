@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ICONES, Picto } from "@/components/icones";
 import { ListeEmails } from "@/components/liste-emails";
 import { Alerte } from "@/components/formulaire";
 import { LienBouton, TitrePage } from "@/components/page";
@@ -65,7 +66,8 @@ export default async function PageEmails({ searchParams }: Proprietes) {
           {vue !== "tous" && <input type="hidden" name="vue" value={vue} />}
           <input name="q" defaultValue={recherche} placeholder="Destinataire, objet, client…" aria-label="Rechercher un e-mail"
             className="h-10 w-full rounded-lg border border-filet bg-surface px-3.5 text-[15px] outline-none focus:border-encre sm:w-72" />
-          <button className="h-10 rounded-lg bg-encre px-4 text-sm font-semibold text-white">Rechercher</button>
+          <button className="h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-encre px-4 text-sm font-semibold text-white">
+          <Picto icone={ICONES.recherche} />Rechercher</button>
         </form>
       </div>
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeArchive, BadgeTypeSite, COULEURS_SITE, LegendeSites, RepereHeberge, TitrePage, Vide } from "@/components/page";
+import { ICONES, Picto } from "@/components/icones";
+import { BadgeArchive, BadgeTypeSite, COULEURS_SITE, LegendeSites, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
+import { LogoSite } from "@/components/logo-site";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { TYPES_DEBUT, TYPES_SITE } from "@/lib/metier/libelles";
@@ -24,7 +26,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
 
   return (
     <>
-      <TitrePage titre="Sites">Un site s&apos;ajoute depuis la fiche de son client. Cliquez sur un site pour ouvrir sa fiche technique.</TitrePage>
+      <TitrePage titre="Sites" actions={<LienBouton href="/calendrier/fiches" variante="secondaire" icone={ICONES.fiches}>Vue en fiches</LienBouton>}>Un site s&apos;ajoute depuis la fiche de son client. Cliquez sur un site pour ouvrir sa fiche technique.</TitrePage>
 
       <form className="mb-4 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-[1fr_11rem_auto_auto] sm:items-center" role="search">
         <input name="q" defaultValue={recherche} placeholder="Rechercher un site, une adresse, un client…" aria-label="Rechercher"
@@ -40,7 +42,8 @@ export default async function PageSites({ searchParams }: Proprietes) {
           <input type="checkbox" name="archives" value="1" defaultChecked={archives} className="size-4 accent-[#110020]" />
           Archivés
         </label>
-        <button type="submit" className="h-11 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white hover:bg-encre/90">Filtrer</button>
+        <button type="submit" className="h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white hover:bg-encre/90">
+          <Picto icone={ICONES.recherche} />Filtrer</button>
       </form>
       <div className="mb-6"><LegendeSites /></div>
 
@@ -63,6 +66,8 @@ export default async function PageSites({ searchParams }: Proprietes) {
             const couleur = COULEURS_SITE[s.type_site ?? "inconnu"];
             return (
               <li key={s.id} className={`grid gap-1 rounded-xl border border-filet border-l-4 bg-surface px-5 py-4 sm:grid-cols-[1fr_14rem] sm:items-center sm:gap-6 ${couleur.barre} ${archive ? "opacity-60" : couleur.fond}`}>
+                <div className="flex min-w-0 items-center gap-4">
+                <Link href={`/sites/${s.id}`} tabIndex={-1} aria-hidden="true"><LogoSite site={s} taille={52} /></Link>
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2">
                     <Link href={`/sites/${s.id}`} className={`font-semibold hover:underline ${archive ? "text-encre-45" : ""}`}>{s.nom}</Link>
@@ -80,6 +85,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
                       {s.date_debut && ` le ${formaterDate(s.date_debut)}`}
                     </p>
                   )}
+                </div>
                 </div>
                 <div className="text-sm sm:text-right">
                   <Link href={`/clients/${s.clientId}#sites`} className="font-medium hover:underline">{s.clientNom}</Link>

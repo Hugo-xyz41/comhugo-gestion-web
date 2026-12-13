@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { SQL_VERSION_LOGO } from "./logos";
 import { z } from "zod";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, type Requetable } from "@/lib/db";
@@ -65,6 +66,8 @@ export type Site = Omit<ValeursSite, "type_site"> & {
   clientArchive: boolean;
   contactNom: string | null;
   contactArchive: boolean;
+  /** Version du logo (null : pas de logo), pour construire son adresse. */
+  logo: string | null;
   /** Une prestation active comprend l'hébergement ou le nom de domaine (repère vert). */
   heberge: boolean;
   archiveLe: Date | null;
@@ -85,6 +88,7 @@ type LigneSite = {
   contact_last_name: string | null;
   contact_archived: number | null;
   hosted: number;
+  logo_version: string | null;
   started_on: string | null;
   start_kind: TypeDebut | null;
   notes: string | null;
@@ -98,7 +102,8 @@ const SELECTION = `
          k.first_name AS contact_first_name, k.last_name AS contact_last_name,
          k.archived_at IS NOT NULL AS contact_archived,
          EXISTS (SELECT 1 FROM services sv WHERE sv.site_id = s.id AND sv.archived_at IS NULL
-                    AND sv.status <> 'resilie' AND sv.kind LIKE 'hebergement%') AS hosted
+                    AND sv.status <> 'resilie' AND sv.kind LIKE 'hebergement%') AS hosted,
+         ${SQL_VERSION_LOGO} AS logo_version
     FROM sites s
     JOIN clients c ON c.id = s.client_id
     LEFT JOIN contacts k ON k.id = s.main_contact_id`;
@@ -115,6 +120,7 @@ const versSite = (l: LigneSite): Site => ({
   contactNom: l.contact_last_name ? nomComplet({ prenom: l.contact_first_name, nom: l.contact_last_name }) : null,
   contactArchive: Boolean(l.contact_archived),
   heberge: Boolean(l.hosted),
+  logo: l.logo_version,
   date_debut: l.started_on,
   type_debut: l.start_kind,
   notes: l.notes,

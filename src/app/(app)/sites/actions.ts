@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { EtatFormulaire } from "@/components/formulaire";
 import { contexteRequete, exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
+import { enregistrerLogo, POIDS_MAX_LOGO, supprimerLogo } from "@/lib/metier/logos";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
 import {
   apercuSante,
@@ -113,4 +114,26 @@ export async function actionReglagesTechnique(_: EtatFormulaire, donnees: FormDa
   revalidatePath("/technique");
   revalidatePath("/");
   return { message: resultat.modifies.length ? "Délai enregistré." : "Aucun changement.", tentative: Date.now() };
+}
+
+// ── Logo ────────────────────────────────────────────────────────────────────
+
+export async function actionLogo(siteId: string, donnees: FormData): Promise<{ erreur?: string; message?: string }> {
+  const a = await auteur();
+  const fichier = donnees.get("logo");
+  if (!(fichier instanceof Blob) || fichier.size > POIDS_MAX_LOGO) return { erreur: "Image non reconnue ou trop lourde." };
+  const resultat = await enregistrerLogo(db(), siteId, Buffer.from(await fichier.arrayBuffer()), a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  rafraichir(siteId);
+  revalidatePath("/calendrier/fiches");
+  return { message: "Logo enregistré." };
+}
+
+export async function actionRetirerLogo(siteId: string): Promise<{ erreur?: string; message?: string }> {
+  const a = await auteur();
+  const resultat = await supprimerLogo(db(), siteId, a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  rafraichir(siteId);
+  revalidatePath("/calendrier/fiches");
+  return { message: "Logo retiré." };
 }

@@ -196,8 +196,19 @@ Choix de Hugo : remplissage en **collant les infos « Santé du site »** de Wor
 - [x] Contrôles de nuit (après les rappels, une fois par jour) : dernière version de WordPress et des extensions gratuites (api.wordpress.org), extensions retirées de l'annuaire, fin de support PHP (endoflife.date), expiration du certificat SSL relevée sur le site ; bouton « Contrôler maintenant » ; au plus 300 extensions interrogées par nuit ; une source injoignable ne change rien
 - [x] Alertes internes (aucun e-mail) : urgent / à prévoir / à compléter, sur la fiche, page « Technique » (interventions), 3 compteurs sur l'accueil, règles et délai réglable dans « Règles »
 - [x] Tests automatiques : lecture Santé du site, versions, alertes, base réelle avec sources simulées (182/182)
-- [ ] Essai par Hugo en préproduction avec un vrai texte « Santé du site », puis validation et publication (v0.5.0)
+- [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
 - [ ] Note : les contrôles de nuit de préproduction ne tournent que si la tâche planifiée y existe ; « Contrôler maintenant » marche toujours
+
+## Vue en fiches, logos, pictogrammes (13/12/2026, branche `fonction/vue-fiches-logos`, en préproduction pour essai)
+
+Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d'échéance ; logo **ajusté entier sur fond blanc** ; **icônes dessinées** (jeu libre Lucide).
+
+- [x] Vue en fiches `/calendrier/fiches` (onglet « Fiches » du calendrier, bouton sur la page Sites) : 12 colonnes Janvier → Décembre selon l'échéance la plus proche, « Hors suivi », « Archivés » (option) ; fiche = logo, couleurs (type, hébergement, alerte urgente), client, période colorée (rouge dépassée, orange < 60 j, vert réglée), étape du devis, nombre de prestations, alertes techniques, tarif annuel HT ; ouverture sur le mois en cours
+- [x] Logo par site : préparé dans le navigateur (carré blanc 256 × 256 PNG, image d'origine jamais envoyée), vérifié par le serveur, stocké en base (inclus dans les sauvegardes) ; affiché sur la fiche site, la liste des sites, la fiche client et les fiches ; sans logo : initiale aux couleurs du type
+- [x] Pictogrammes : menu, boutons (choisis automatiquement d'après leur texte), titres de cartes, accueil
+- [x] Contraste : fond plus marqué, filets et textes secondaires plus foncés, en-têtes de cartes teintés, menu actif en violet foncé
+- [x] Tests : 187/187
+- [ ] Essai et validation par Hugo, puis publication (avec l'étape 5 et les formules e-commerce)
 
 ## Décisions techniques
 

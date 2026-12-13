@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { iconeBouton, iconeTitre, ICONES, Picto, type Icone } from "./icones";
 import { STATUTS_CLIENT, STATUTS_EMAIL, STATUTS_PROSPECT, TYPES_SITE, type StatutClient, type StatutEmail, type StatutProspect, type TypeSite } from "@/lib/metier/libelles";
 import type { EtatPeriode } from "@/lib/metier/renouvellements";
 
@@ -29,7 +30,7 @@ export function TitrePage({
           ))}
         </nav>
       )}
-      <span className="mb-5 block h-1 w-12 bg-signal" aria-hidden="true" />
+      <span className="mb-5 block h-1.5 w-14 rounded-full bg-signal" aria-hidden="true" />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">{titre}</h1>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -44,22 +45,44 @@ export function Carte({
   actions,
   children,
   id,
+  icone,
 }: {
   titre?: string;
   actions?: React.ReactNode;
   children: React.ReactNode;
   id?: string;
+  /** Icône du titre ; par défaut, choisie d'après le titre. */
+  icone?: Icone;
 }) {
   return (
-    <section id={id} className="scroll-mt-6 rounded-2xl border border-filet bg-surface p-5 sm:p-7">
+    <section id={id} className="scroll-mt-6 overflow-hidden rounded-2xl border border-filet bg-surface shadow-[0_1px_2px_rgb(17_0_32/0.06)]">
       {(titre || actions) && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          {titre && <h2 className="text-lg font-semibold tracking-tight">{titre}</h2>}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-filet bg-encre/[0.035] px-5 py-3.5 sm:px-7">
+          {titre && (
+            <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-encre text-white" aria-hidden="true">
+                <Picto icone={icone ?? iconeTitre(titre)} />
+              </span>
+              {titre}
+            </h2>
+          )}
           {actions}
         </div>
       )}
-      {children}
+      <div className="p-5 sm:p-7">{children}</div>
     </section>
+  );
+}
+
+/** Titre de section (accueil, listes) avec son pictogramme. */
+export function TitreSection({ children, icone }: { children: string; icone?: Icone }) {
+  return (
+    <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+      <span className="inline-flex size-7 items-center justify-center rounded-lg bg-signal text-white" aria-hidden="true">
+        <Picto icone={icone ?? iconeTitre(children)} className="size-3.5" />
+      </span>
+      {children}
+    </h2>
   );
 }
 
@@ -67,18 +90,22 @@ export function LienBouton({
   href,
   children,
   variante = "principal",
+  icone,
 }: {
   href: string;
   children: React.ReactNode;
   variante?: "principal" | "secondaire" | "discret";
+  icone?: Icone | null;
 }) {
+  const I = icone === null ? null : (icone ?? iconeBouton(children));
   const styles = {
     principal: "h-11 bg-encre px-5 text-[15px] text-white hover:bg-encre/90",
     secondaire: "h-11 border border-filet bg-surface px-5 text-[15px] text-encre hover:border-encre/40",
     discret: "h-9 border border-filet bg-surface px-3.5 text-sm text-encre-70 hover:border-encre/40 hover:text-encre",
   }[variante];
   return (
-    <Link href={href} className={`inline-flex items-center justify-center rounded-lg font-semibold transition ${styles}`}>
+    <Link href={href} className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition ${styles}`}>
+      <Picto icone={I} className={variante === "discret" ? "size-3.5" : "size-4"} />
       {children}
     </Link>
   );
@@ -166,7 +193,12 @@ export function BadgeEtat({ etat }: { etat: EtatPeriode }) {
 }
 
 export function Alarme({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1 text-xs font-semibold text-signal">▲ {children}</span>;
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-semibold text-signal">
+      <Picto icone={ICONES.alerte} className="size-3.5" />
+      {children}
+    </span>
+  );
 }
 
 export function BadgeArchive({ texte = "Archivé" }: { texte?: string }) {

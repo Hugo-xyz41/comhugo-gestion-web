@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { iconeBouton, ICONES, Picto } from "./icones";
 
 /** Éléments de formulaire communs, aux couleurs de Com'Hugo. */
 
@@ -136,12 +137,16 @@ export function BoutonEnvoi({
   children,
   enCours,
   variante = "principal",
+  icone,
 }: {
   children: React.ReactNode;
   enCours: string;
   variante?: "principal" | "secondaire" | "discret";
+  /** Icône imposée ; par défaut, choisie d'après le texte du bouton. */
+  icone?: keyof typeof ICONES | "aucune";
 }) {
   const { pending } = useFormStatus();
+  const I = icone === "aucune" ? null : icone ? ICONES[icone] : iconeBouton(children);
   const styles = {
     principal: "h-11 w-full bg-encre px-5 text-white hover:bg-encre/90 sm:w-auto",
     secondaire: "h-11 w-full border border-filet bg-surface px-5 text-encre hover:border-encre/40 sm:w-auto",
@@ -151,8 +156,9 @@ export function BoutonEnvoi({
     <button
       type="submit"
       disabled={pending}
-      className={`inline-flex items-center justify-center rounded-lg text-[15px] font-semibold transition disabled:cursor-wait disabled:opacity-60 ${styles}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg text-[15px] font-semibold transition disabled:cursor-wait disabled:opacity-60 ${styles}`}
     >
+      <Picto icone={pending ? ICONES.horloge : I} className={variante === "discret" ? "size-3.5" : "size-4"} />
       {pending ? enCours : children}
     </button>
   );
