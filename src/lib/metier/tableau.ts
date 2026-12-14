@@ -24,11 +24,11 @@ export function categorieEcheance(type: TypePrestation): CategorieEcheance {
 }
 
 /** Prestations en cours (non résiliées) de chaque site, échéance la plus proche d'abord. */
-export function echeancesParSite(prestations: Prestation[]): Map<string, (LignePrestationFiche & { ht: number })[]> {
-  const parSite = new Map<string, (LignePrestationFiche & { ht: number })[]>();
+export function echeancesParSite(prestations: Prestation[]): Map<string, (LignePrestationFiche & { ht: number; niveau: number | null })[]> {
+  const parSite = new Map<string, (LignePrestationFiche & { ht: number; niveau: number | null })[]>();
   for (const p of prestations) {
     if (!p.periode || !p.etat || p.etat.code === "resilie") continue;
-    const ligne = { id: p.id, type: p.type, libelle: p.libelle, debut: p.periode.debut, echeance: p.periode.echeance, etat: p.etat, ht: p.periode.ht };
+    const ligne = { id: p.id, type: p.type, libelle: p.libelle, debut: p.periode.debut, echeance: p.periode.echeance, etat: p.etat, ht: p.periode.ht, niveau: p.formuleNiveau };
     parSite.set(p.siteId, [...(parSite.get(p.siteId) ?? []), ligne]);
   }
   for (const l of parSite.values()) l.sort((a, b) => a.echeance.localeCompare(b.echeance));

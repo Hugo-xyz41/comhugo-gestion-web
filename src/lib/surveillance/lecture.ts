@@ -55,7 +55,12 @@ const ERREURS: Record<string, string> = {
   UNABLE_TO_VERIFY_LEAF_SIGNATURE: "chaîne de certificat SSL incomplète",
 };
 
-async function visiteReelle(adresse: string, options: { agent: "surveillance" | "google" }): Promise<Visite> {
+type Lecture =
+  | { ok: true; statut: number; urlFinale: string; redirections: string[]; duree: number; octets: Buffer; type: string | null; tronque: boolean }
+  | { ok: false; erreur: string; duree: number; urlFinale: string; redirections: string[] };
+
+/** Lecture d'une adresse publique (jamais une adresse interne), redirections suivies, poids limité. */
+async function lire(adresse: string, options: { agent: keyof typeof AGENTS; accept: string; poidsMax: number }): Promise<Lecture> {
   const debut = performance.now();
   const duree = () => Math.round(performance.now() - debut);
   const redirections: string[] = [];
@@ -73,7 +78,7 @@ async function visiteReelle(adresse: string, options: { agent: "surveillance" | 
       const reponse = await fetch(url, {
         redirect: "manual",
         signal: AbortSignal.timeout(DELAI_MS),
-        headers: { "User-Agent": AGENTS[options.agent], Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", "Accept-Language": "fr-FR,fr;q=0.9" },
+        headers: { "User-Agent": AGENTS[options.agent], Accept: options.accept, "Accept-Language": "fr-FR,fr;q=0.9" },
       });
       const emplacement = reponse.headers.get("location");
       if (reponse.status >= 300 && reponse.status < 400 && emplacement) {
@@ -82,24 +87,24 @@ async function visiteReelle(adresse: string, options: { agent: "surveillance" | 
         redirections.push(courante);
         continue;
       }
-      let corps = "";
+      const morceaux: Uint8Array[] = [];
+      let tronque = false;
       if (reponse.body) {
         const lecteur = reponse.body.getReader();
-        const morceaux: Uint8Array[] = [];
         let total = 0;
         for (;;) {
           const { done, value } = await lecteur.read();
           if (done) break;
           total += value.byteLength;
           morceaux.push(value);
-          if (total > POIDS_MAX) {
+          if (total > options.poidsMax) {
+            tronque = true;
             await lecteur.cancel();
             break;
           }
         }
-        corps = Buffer.concat(morceaux).toString("utf8");
       }
-      return { ok: true, statut: reponse.status, urlFinale: url.href, redirections, duree: duree(), corps };
+      return { ok: true, statut: reponse.status, urlFinale: url.href, redirections, duree: duree(), octets: Buffer.concat(morceaux), type: reponse.headers.get("content-type"), tronque };
     } catch (erreur) {
       const e = erreur as { name?: string; cause?: { code?: string } };
       const code = e.cause?.code;
@@ -109,5 +114,16 @@ async function visiteReelle(adresse: string, options: { agent: "surveillance" | 
   }
   return { ok: false, erreur: "trop de redirections (boucle ?)", duree: duree(), urlFinale: courante, redirections };
 }
+
+async function visiteReelle(adresse: string, options: { agent: "surveillance" | "google" }): Promise<Visite> {
+  const r = await lire(adresse, { agent: options.agent, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", poidsMax: POIDS_MAX });
+  if (!r.ok) return r;
+  return { ok: true, statut: r.statut, urlFinale: r.urlFinale, redirections: r.redirections, duree: r.duree, corps: r.octets.toString("utf8") };
+}
+
+/** Téléchargement d'un fichier (image) : octets bruts, au plus `poidsMax` (au-delà : « tronque »). */
+export type Telechargeur = (adresse: string, poidsMax: number) => Promise<Lecture>;
+export const TELECHARGEUR_REEL: Telechargeur = (adresse, poidsMax) =>
+  lire(adresse, { agent: "surveillance", accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5", poidsMax });
 
 export const LECTEUR_REEL: Lecteur = visiteReelle;

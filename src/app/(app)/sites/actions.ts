@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import type { EtatFormulaire } from "@/components/formulaire";
 import { contexteRequete, exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
-import { enregistrerLogo, POIDS_MAX_LOGO, supprimerLogo } from "@/lib/metier/logos";
+import { enregistrerLogo, noterEssaiFavicon, POIDS_MAX_LOGO, supprimerLogo } from "@/lib/metier/logos";
+import { lireSite } from "@/lib/metier/sites";
+import { chercherFavicon } from "@/lib/sites/favicon";
+import { adresseEssai } from "@/lib/surveillance/lecture";
 import { enregistrerMiseAJour } from "@/lib/metier/mises-a-jour";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
 import {
@@ -128,6 +131,21 @@ export async function actionLogo(siteId: string, donnees: FormData): Promise<{ e
   rafraichir(siteId);
   revalidatePath("/calendrier/fiches");
   return { message: "Logo enregistré." };
+}
+
+/**
+ * Favicon du site (vignette automatique ou bouton « Récupérer le favicon ») : renvoyé tel quel au navigateur,
+ * qui l'ajuste en carré de 256 pixels puis l'enregistre comme un logo choisi à la main (actionLogo).
+ */
+export async function actionChercherFavicon(siteId: string): Promise<{ image?: string; source?: string; erreur?: string }> {
+  await auteur();
+  const site = await lireSite(db(), siteId);
+  if (!site) return { erreur: "Site introuvable." };
+  if (adresseEssai(site.url)) return { erreur: "Adresse d'essai : aucun favicon à récupérer." };
+  await noterEssaiFavicon(db(), siteId);
+  const r = await chercherFavicon(site.url);
+  if (!r.ok) return { erreur: r.erreur };
+  return { image: `data:${r.type};base64,${r.image.toString("base64")}`, source: r.source };
 }
 
 export async function actionRetirerLogo(siteId: string): Promise<{ erreur?: string; message?: string }> {

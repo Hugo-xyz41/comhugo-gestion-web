@@ -331,6 +331,17 @@ Demandée par Hugo le 14/12/2026 (« début du contrat » et « début de la pé
 - [x] Tests : 290/290
 - [ ] Essai par Hugo en préproduction, puis publication
 
+## Favicon automatique et ergonomie page par page (14/12/2026, branche `fonction/favicon-et-ergonomie`, en préproduction pour essai)
+
+Demandé par Hugo le 14/12/2026 : vignette du site récupérée automatiquement depuis son favicon (modifiable) ; reprise du contraste et de l'ergonomie page par page.
+
+- [x] Favicon : le serveur lit la page d'accueil (icônes déclarées, la plus grande d'abord : SVG, apple-touch-icon, 192 px…, puis /favicon.ico), télécharge l'image par le lecteur sécurisé de la surveillance (adresses internes refusées, 500 Ko au plus, type vérifié sur les octets : PNG, JPEG, GIF, WebP, ICO, SVG) ; le navigateur l'ajuste en carré de 256 px et l'enregistre comme un logo choisi à la main (même contrôle serveur)
+- [x] Automatique pour les sites sans logo (liste des sites et fiche du site), un essai par mois au plus par site (`sites.favicon_checked_at`, migration 021) ; bouton « Récupérer le favicon du site » / « Remplacer par le favicon » ; « Changer le logo » toujours possible ; clic sur la vignette en tête de fiche → carte « Vignette du site »
+- [x] Essai réel : favicons de comhugo.xyz, les3paniers.com et les3chemins.com trouvés
+- [x] Page 1, liste des sites : vignettes plus grandes, noms plus visibles, cartes plus contrastées, visuel de la formule à côté de chaque échéance, clic sur une échéance → maintenance de la fiche du site
+- [x] Tests : 296/296
+- [ ] Essai par Hugo en préproduction ; pages suivantes à reprendre une par une
+
 ## Décisions techniques
 
 | Date | Décision | Raison |

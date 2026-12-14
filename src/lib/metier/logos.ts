@@ -54,3 +54,25 @@ export const adresseLogo = (siteId: string, version: string) => `/logos/${siteId
 
 /** Expression SQL de la version du logo d'un site (alias s = sites), ou NULL. */
 export const SQL_VERSION_LOGO = "(SELECT DATE_FORMAT(sl.updated_at, '%Y%m%d%H%i%s%f') FROM site_logos sl WHERE sl.site_id = s.id)";
+
+/** Délai avant un nouvel essai automatique de récupération du favicon d'un site sans logo. */
+export const JOURS_ENTRE_ESSAIS_FAVICON = 30;
+
+/** Sites actifs sans logo dont le favicon n'a pas été cherché depuis un mois (récupération automatique). */
+export async function faviconsAChercher(base: Requetable, siteId?: string): Promise<{ id: string; url: string }[]> {
+  const sites = await lignes<{ id: string; url: string }>(
+    base,
+    `SELECT s.id, s.url FROM sites s JOIN clients c ON c.id = s.client_id
+      WHERE s.archived_at IS NULL AND c.archived_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM site_logos sl WHERE sl.site_id = s.id)
+        AND (s.favicon_checked_at IS NULL OR s.favicon_checked_at < UTC_TIMESTAMP(3) - INTERVAL ? DAY)
+        ${siteId ? "AND s.id = ?" : ""}
+      ORDER BY s.name LIMIT 50`,
+    siteId ? [JOURS_ENTRE_ESSAIS_FAVICON, siteId] : [JOURS_ENTRE_ESSAIS_FAVICON],
+  );
+  return sites;
+}
+
+export async function noterEssaiFavicon(base: Requetable, siteId: string): Promise<void> {
+  if (estUuid(siteId)) await executer(base, "UPDATE sites SET favicon_checked_at = UTC_TIMESTAMP(3) WHERE id = ?", [siteId]);
+}
