@@ -2,7 +2,7 @@ import type { Pool } from "mysql2/promise";
 import { executer, lignes, type Requetable } from "@/lib/db";
 import { ajouterJours, aujourdhuiParis, joursEntre } from "./dates";
 import { contextePeriode, creerBrouillon, envoyerEmail, listerModeles, modelePropose, remplirModele, type Modele, type OptionsEnvoi } from "./emails";
-import type { EtapePeriode, TypePrestation } from "./libelles";
+import { TYPES_PRESTATION, type EtapePeriode, type TypePrestation } from "./libelles";
 import { adresseHugo, TACHE_PLANIFIEE } from "./messages-hugo";
 import { etapesArret, heureParis } from "./rappels";
 import { lireReglages, type Reglages } from "./reglages";
@@ -31,14 +31,14 @@ export function palierDu(echeance: string, aujourdhui: string, paliers: number[]
   return palier - jours <= RATTRAPAGE_MAX ? palier : null;
 }
 
-type Candidat = { periodeId: string; echeance: string; type: TypePrestation; siteNom: string; clientNom: string; clientId: string; siteId: string };
+type Candidat = { periodeId: string; echeance: string; type: TypePrestation; prestation: string; siteNom: string; clientNom: string; clientId: string; siteId: string };
 
 /** Périodes en cours concernées : prestation active, dernière période du contrat, renouvellement pas encore avancé. */
 async function candidats(base: Requetable, aujourdhui: string, reglages: Reglages, horizon: number): Promise<Candidat[]> {
   const arret = etapesArret(reglages.arret);
-  const l = await lignes<{ id: string; ends_on: string; kind: TypePrestation; site_name: string; client_name: string; client_id: string; site_id: string }>(
+  const l = await lignes<{ id: string; ends_on: string; kind: TypePrestation; label: string | null; site_name: string; client_name: string; client_id: string; site_id: string }>(
     base,
-    `SELECT p.id, p.ends_on, sv.kind, s.name AS site_name, c.name AS client_name, c.id AS client_id, s.id AS site_id
+    `SELECT p.id, p.ends_on, sv.kind, sv.label, s.name AS site_name, c.name AS client_name, c.id AS client_id, s.id AS site_id
        FROM service_periods p
        JOIN services sv ON sv.id = p.service_id
        JOIN sites s ON s.id = sv.site_id
@@ -50,7 +50,7 @@ async function candidats(base: Requetable, aujourdhui: string, reglages: Reglage
       ORDER BY p.ends_on, c.name`,
     [aujourdhui, ajouterJours(aujourdhui, horizon), ...(arret as EtapePeriode[])],
   );
-  return l.map((x) => ({ periodeId: x.id, echeance: x.ends_on, type: x.kind, siteNom: x.site_name, clientNom: x.client_name, clientId: x.client_id, siteId: x.site_id }));
+  return l.map((x) => ({ periodeId: x.id, echeance: x.ends_on, type: x.kind, prestation: x.kind === "autre" && x.label ? x.label : TYPES_PRESTATION[x.kind], siteNom: x.site_name, clientNom: x.client_name, clientId: x.client_id, siteId: x.site_id }));
 }
 
 /** Modèle HTML relié au type de prestation (seuls ces types sont envoyés automatiquement). */
@@ -166,7 +166,7 @@ export async function lancerFinsDeContrat(
 
 // ── Aperçu pour Hugo (page Règles et rappels) ───────────────────────────────
 
-export type EnvoiPrevu = { date: string; palier: number; periodeId: string; siteId: string; siteNom: string; clientNom: string; echeance: string; sansModele: boolean };
+export type EnvoiPrevu = { date: string; palier: number; periodeId: string; siteId: string; siteNom: string; clientNom: string; echeance: string; prestation: string; sansModele: boolean };
 
 /** Prochains envois automatiques (dans les `jours` à venir), même si l'envoi automatique est désactivé (pour le montrer). */
 export async function prochainsEnvois(base: Requetable, jours = 30, aujourdhui = aujourdhuiParis()): Promise<EnvoiPrevu[]> {
@@ -184,7 +184,7 @@ export async function prochainsEnvois(base: Requetable, jours = 30, aujourdhui =
     for (const palier of reglages.paliersFinContrat) {
       const date = palier === dejaDu ? aujourdhui : ajouterJours(c.echeance, -palier);
       if (date < aujourdhui || joursEntre(aujourdhui, date) > jours || envoyes.has(`${c.periodeId}:${palier}`)) continue;
-      prevus.push({ date, palier, periodeId: c.periodeId, siteId: c.siteId, siteNom: c.siteNom, clientNom: c.clientNom, echeance: c.echeance, sansModele });
+      prevus.push({ date, palier, periodeId: c.periodeId, siteId: c.siteId, siteNom: c.siteNom, clientNom: c.clientNom, echeance: c.echeance, prestation: c.prestation, sansModele });
     }
   }
   return prevus.sort((a, b) => a.date.localeCompare(b.date) || a.siteNom.localeCompare(b.siteNom, "fr"));
@@ -204,4 +204,92 @@ export async function envoisFaits(base: Requetable, periodes?: string[]): Promis
     periodes ?? [],
   );
   return l.map((e) => ({ id: e.id, palier: e.auto_step === null ? null : Number(e.auto_step), periodeId: e.period_id, statut: e.status, destinataire: e.to_email, objet: e.subject, date: e.created_at, clientNom: e.client_name }));
+}
+
+// ── Page « E-mails automatiques » : suivi par site ───────────────────────────
+
+export type EtatPalier =
+  | { palier: number; etat: "envoye" | "erreur" | "a_verifier" | "envoi_en_cours" | "brouillon"; date: string; emailId: string; destinataire: string; copie: string | null }
+  | { palier: number; etat: "prevu"; date: string }
+  | { palier: number; etat: "non_envoye"; date: string };
+
+export type SuiviContrat = { periodeId: string; echeance: string; prestation: string; paliers: EtatPalier[] };
+export type SuiviSite = { siteId: string; siteNom: string; siteUrl: string; clientId: string; clientNom: string; logo: string | null; dernier: string; contrats: SuiviContrat[] };
+
+/**
+ * E-mails de fin de contrat, regroupés par site puis par contrat (période), avec chaque palier : envoyé (date, lien),
+ * prévu (date à venir) ou non envoyé (palier passé sans e-mail : envoi désactivé, devis déjà signé…).
+ * Recherche : nom ou adresse du site, nom du client. Sans recherche : les sites des envois les plus récents.
+ */
+export async function suiviEnvoisAuto(base: Requetable, recherche = "", aujourdhui = aujourdhuiParis()): Promise<SuiviSite[]> {
+  const reglages = await lireReglages(base);
+  const q = recherche.trim().slice(0, 100);
+  const motif = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const filtre = q ? "AND (s.name LIKE ? OR s.url LIKE ? OR c.name LIKE ?)" : "";
+  const params = q ? [motif, motif, motif] : [];
+  const emails = await lignes<{
+    id: string; auto_step: number | null; status: string; created_at: Date; sent_at: Date | null; to_email: string; cc_email: string | null;
+    period_id: string; ends_on: string; kind: TypePrestation; label: string | null;
+    site_id: string; site_name: string; url: string; client_id: string; client_name: string; logo_version: string | null;
+  }>(
+    base,
+    `SELECT e.id, e.auto_step, e.status, e.created_at, e.sent_at, e.to_email, e.cc_email, p.id AS period_id, p.ends_on, sv.kind, sv.label,
+            s.id AS site_id, s.name AS site_name, s.url, c.id AS client_id, c.name AS client_name,
+            (SELECT DATE_FORMAT(sl.updated_at, '%Y%m%d%H%i%s%f') FROM site_logos sl WHERE sl.site_id = s.id) AS logo_version
+       FROM outbound_emails e
+       JOIN service_periods p ON p.id = e.period_id
+       JOIN services sv ON sv.id = p.service_id
+       JOIN sites s ON s.id = sv.site_id
+       JOIN clients c ON c.id = s.client_id
+      WHERE e.kind = 'fin_contrat' AND e.status <> 'annule' AND e.auto_step IS NOT NULL ${filtre}
+      ORDER BY e.created_at DESC LIMIT 600`,
+    params,
+  );
+  // Contrats à venir (pas encore d'e-mail) : seulement en recherche, pour voir ce qui est prévu pour ce site.
+  const prevus = q ? await prochainsEnvois(base, 120, aujourdhui) : [];
+  const motifMin = q.toLowerCase();
+
+  const sites = new Map<string, SuiviSite>();
+  const contrats = new Map<string, SuiviContrat & { envoyes: Map<number, EtatPalier> }>();
+  const contrat = (siteId: string, periodeId: string, echeance: string, prestation: string) => {
+    let k = contrats.get(periodeId);
+    if (!k) {
+      k = { periodeId, echeance, prestation, paliers: [], envoyes: new Map() };
+      contrats.set(periodeId, k);
+      sites.get(siteId)!.contrats.push(k);
+    }
+    return k;
+  };
+  const jour = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);
+  for (const e of emails) {
+    if (!sites.has(e.site_id))
+      sites.set(e.site_id, { siteId: e.site_id, siteNom: e.site_name, siteUrl: e.url, clientId: e.client_id, clientNom: e.client_name, logo: e.logo_version, dernier: jour(e.created_at), contrats: [] });
+    const k = contrat(e.site_id, e.period_id, e.ends_on, e.kind === "autre" && e.label ? e.label : TYPES_PRESTATION[e.kind]);
+    const palier = Number(e.auto_step);
+    if (!k.envoyes.has(palier))
+      k.envoyes.set(palier, { palier, etat: e.status as "envoye", date: jour(e.sent_at ?? e.created_at), emailId: e.id, destinataire: e.to_email, copie: e.cc_email });
+  }
+  for (const p of prevus) {
+    if (motifMin && !`${p.siteNom} ${p.clientNom}`.toLowerCase().includes(motifMin)) continue;
+    if (!sites.has(p.siteId)) {
+      const [s] = await lignes<{ url: string; client_id: string; logo_version: string | null }>(
+        base,
+        `SELECT s.url, s.client_id, (SELECT DATE_FORMAT(sl.updated_at, '%Y%m%d%H%i%s%f') FROM site_logos sl WHERE sl.site_id = s.id) AS logo_version FROM sites s WHERE s.id = ?`,
+        [p.siteId],
+      );
+      sites.set(p.siteId, { siteId: p.siteId, siteNom: p.siteNom, siteUrl: s?.url ?? "", clientId: s?.client_id ?? "", clientNom: p.clientNom, logo: s?.logo_version ?? null, dernier: "", contrats: [] });
+    }
+    contrat(p.siteId, p.periodeId, p.echeance, p.prestation);
+  }
+  for (const k of contrats.values()) {
+    const paliers = [...new Set([...reglages.paliersFinContrat, ...k.envoyes.keys()])].sort((a, b) => b - a);
+    k.paliers = paliers.map((palier) => {
+      const fait = k.envoyes.get(palier);
+      if (fait) return fait;
+      const date = ajouterJours(k.echeance, -palier);
+      return date >= aujourdhui ? { palier, etat: "prevu", date } : { palier, etat: "non_envoye", date };
+    });
+  }
+  for (const s of sites.values()) s.contrats.sort((a, b) => b.echeance.localeCompare(a.echeance));
+  return [...sites.values()].slice(0, q ? 50 : 30);
 }

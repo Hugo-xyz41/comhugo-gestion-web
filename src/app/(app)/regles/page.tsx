@@ -258,7 +258,8 @@ export default async function PageRegles() {
             )}
           </div>
           <div>
-            <h3 className="mb-2 flex items-center gap-2 text-[15px] font-semibold"><MailCheck aria-hidden="true" className="size-4 text-heberge" />Derniers envois automatiques</h3>
+            <h3 className="mb-2 flex items-center gap-2 text-[15px] font-semibold"><MailCheck aria-hidden="true" className="size-4 text-heberge" />Derniers envois automatiques
+              <Link href="/emails/automatiques" className="ml-auto text-sm font-semibold underline decoration-signal underline-offset-4">Tout voir, site par site</Link></h3>
             {faits.length === 0 ? <p className="text-sm text-encre-70">Aucun pour l&apos;instant.</p> : (
               <ul className="divide-y divide-filet rounded-xl ring-1 ring-filet">
                 {faits.slice(0, 10).map((e) => (

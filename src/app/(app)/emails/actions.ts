@@ -157,3 +157,10 @@ export async function actionModele(id: string | null, _: EtatFormulaire, donnees
   revalidatePath("/emails/modeles");
   redirect("/emails/modeles");
 }
+
+/** Recherche instantanée de la page « E-mails automatiques » (sans recharger la page). */
+export async function actionSuiviEnvoisAuto(recherche: string) {
+  await exigerSession();
+  const { suiviEnvoisAuto } = await import("@/lib/metier/relances-auto");
+  return suiviEnvoisAuto(db(), String(recherche ?? "").slice(0, 100));
+}

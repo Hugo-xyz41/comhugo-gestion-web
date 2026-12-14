@@ -10,7 +10,7 @@ import { ajouterJours, aujourdhuiParis } from "@/lib/metier/dates";
 import { CODE_MODELE_RELANCE_FIN, lireEmail, modeleRappelParDefaut, modifierReglagesSmtp } from "@/lib/metier/emails";
 import { creerPrestation, lirePrestation } from "@/lib/metier/prestations";
 import { lireReglages, modifierReglagesFinContrat } from "@/lib/metier/reglages";
-import { envoyerFinsDeContrat, prochainsEnvois } from "@/lib/metier/relances-auto";
+import { envoyerFinsDeContrat, prochainsEnvois, suiviEnvoisAuto } from "@/lib/metier/relances-auto";
 import { creerSite } from "@/lib/metier/sites";
 import { preparerBase, URL_TEST } from "./base";
 
@@ -101,6 +101,14 @@ describe.skipIf(!URL_TEST)("e-mails de fin de contrat automatiques", () => {
     // Les rappels proposent alors la relance en texte simple.
     expect((await modeleRappelParDefaut(pool, "maintenance"))?.code).toBe(CODE_MODELE_RELANCE_FIN);
     expect((await modeleRappelParDefaut(pool, "hebergement"))?.format).toBe("texte");
+    // Page « E-mails automatiques » : recherche par site, paliers envoyés / prévus / non envoyés.
+    const [suivi] = await suiviEnvoisAuto(pool, "fleurs");
+    expect(suivi.siteNom).toBe("Fleurs Durand");
+    const k = suivi.contrats.find((x) => x.periodeId === maintenance)!;
+    expect(k.paliers.map((p) => [p.palier, p.etat])).toEqual([[90, "non_envoye"], [60, "non_envoye"], [45, "envoye"], [30, "prevu"], [15, "prevu"], [7, "prevu"]]);
+    expect(suivi.contrats.some((x) => x.periodeId === loin)).toBe(true); // contrat à venir, sans e-mail encore
+    expect(await suiviEnvoisAuto(pool, "introuvable-xyz")).toEqual([]);
+    expect((await suiviEnvoisAuto(pool)).map((x) => x.siteNom)).toEqual(["Fleurs Durand"]);
   });
 
   it("arrêt dès le devis signé ; client sans contact signalé ; préproduction : adresse de test seule, sans copie", async () => {
