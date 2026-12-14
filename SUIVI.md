@@ -299,6 +299,20 @@ Demandée par Hugo le 14/12/2026.
 - [x] Tests : 276/276
 - [ ] Essai par Hugo en préproduction, puis publication
 
+## Google Search Console (14/12/2026, branche `fonction/search-console`, en préproduction pour essai)
+
+Demandée par Hugo le 14/12/2026. Choix : connexion par **compte de service** (lecture seule), données **Recherches Google** et **Sitemaps** (pas l'indexation de l'accueil).
+L'API ne donne ni les « Problèmes de sécurité » ni les « Actions manuelles » : non proposés.
+
+- [x] Connexion : fichier de clé JSON collé sur la page Audits SEO, vérifié auprès de Google, chiffré (`app_settings` « searchconsole.compte »), jamais réaffiché ; jeton signé RS256 avec `node:crypto` (aucune bibliothèque ajoutée) ; retrait possible (clé et données effacées)
+- [x] Choix automatique de la propriété de chaque site : préfixe d'URL de même origine (avec ou sans www) d'abord, sinon propriété « domaine »
+- [x] Recherches : clics, impressions, taux de clic, position sur 28 jours (finissant 3 jours avant aujourd'hui), comparés aux 28 précédents ; 10 principales requêtes et pages
+- [x] Sitemaps : dernière lecture par Google, erreurs, avertissements ; alerte s'il y a une erreur ou aucun sitemap (rejoint les alertes techniques du site et les interventions)
+- [x] Actualisation chaque jour à partir de 6 h (tâche planifiée), ou à la demande (tous les sites ou un site) ; table `search_console_sites` (migration 020) ; aucun e-mail
+- [x] Affichage : carte sur la fiche du site, liste des sites sur la page Audits SEO, section « Recherches Google » dans le PDF d'audit
+- [x] Tests (Google simulé, clé RSA générée pour l'essai) : 290/290
+- [ ] Hugo : créer le compte de service, l'ajouter aux propriétés, coller la clé ; essai en préproduction, puis publication
+
 ## Décisions techniques
 
 | Date | Décision | Raison |

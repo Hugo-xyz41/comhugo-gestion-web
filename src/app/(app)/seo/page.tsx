@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Hourglass, KeyRound, LoaderCircle } from "lucide-react";
-import { BoutonSeo, FormulaireClePagespeed } from "@/components/fiches/formulaire-seo";
+import { BoutonSeo, FormulaireClePagespeed, FormulaireSearchConsole } from "@/components/fiches/formulaire-seo";
+import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
+import { etatSearchConsole, HEURE_SEARCH_CONSOLE, listerSearchConsole } from "@/lib/metier/search-console";
 import { LogoSite } from "@/components/logo-site";
 import { Carte, TitrePage, Vide } from "@/components/page";
 import { Evolution, PastilleNote } from "@/components/seo";
@@ -11,13 +13,13 @@ import type { TypeSite } from "@/lib/metier/libelles";
 import { CAMPAGNES_SEO, lireReglages } from "@/lib/metier/reglages";
 import { etatClePagespeed, etatFile, LIMITE_PAGES, listerSitesSeo } from "@/lib/metier/seo";
 import { formaterHorodatage } from "@/lib/metier/validation";
-import { actionAuditer, actionCampagne, actionClePagespeed, actionRetirerCle } from "./actions";
+import { actionActualiserSearchConsole, actionAuditer, actionCampagne, actionClePagespeed, actionCompteSearchConsole, actionRetirerCle, actionRetirerSearchConsole } from "./actions";
 
 export const metadata: Metadata = { title: "Audits SEO — COM'HUGO GESTION WEB" };
 
 export default async function PageSeo() {
   await exigerSession();
-  const [sites, file, cle, reglages] = await Promise.all([listerSitesSeo(db()), etatFile(db()), etatClePagespeed(db()), lireReglages(db())]);
+  const [sites, file, cle, reglages, gsc, gscSites] = await Promise.all([listerSitesSeo(db()), etatFile(db()), etatClePagespeed(db()), lireReglages(db()), etatSearchConsole(db()), listerSearchConsole(db())]);
   const audites = sites.filter((s) => s.dernier?.statut === "termine");
   const moyenne = audites.length ? Math.round(audites.reduce((t, s) => t + (s.dernier!.notes.globale ?? 0), 0) / audites.length) : null;
   return (
@@ -114,6 +116,47 @@ export default async function PageSeo() {
           </details>
         </div>
         <FormulaireClePagespeed action={actionClePagespeed} retirer={actionRetirerCle} configuree={cle.configuree} />
+      </Carte>
+
+      <Carte titre="Google Search Console" id="search-console" icone={KeyRound}
+        actions={gsc.configuree && <BoutonRapport action={actionActualiserSearchConsole.bind(null, null)} enCours="Actualisation…" variante="discret">Actualiser maintenant</BoutonRapport>}>
+        <div className="mb-5 space-y-3 text-sm leading-relaxed text-encre-70">
+          <p>
+            {gsc.configuree ? (
+              <>
+                Reliée par le compte de service <strong className="select-all font-semibold text-encre">{gsc.email}</strong>
+                {gsc.modifieeLe ? ` depuis le ${formaterHorodatage(gsc.modifieeLe)}` : ""} (lecture seule, clé chiffrée). Recherches Google (28 jours) et sitemaps
+                de chaque site, actualisés chaque jour à partir de {HEURE_SEARCH_CONSOLE} h ; visibles sur la fiche de chaque site et dans le PDF d&apos;audit.
+              </>
+            ) : (
+              "Non reliée : les recherches Google (clics, impressions, position, requêtes) et l'état des sitemaps ne sont pas récupérés."
+            )}
+          </p>
+          <details className="rounded-lg bg-fond px-4 py-3">
+            <summary className="cursor-pointer font-semibold text-encre">Comment relier la Search Console (10 minutes)</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Sur console.cloud.google.com, ouvrez le même projet que pour la clé PageSpeed.</li>
+              <li>« API et services › Bibliothèque » : cherchez « Google Search Console API », puis « Activer ».</li>
+              <li>« IAM et administration › Comptes de service » : « Créer un compte de service », nom « comhugo-search-console », « OK » (aucun rôle à donner).</li>
+              <li>Ouvrez ce compte, onglet « Clés » : « Ajouter une clé › Créer une clé › JSON ». Un fichier .json est téléchargé.</li>
+              <li>Ouvrez ce fichier avec TextEdit, copiez tout, collez-le ci-dessous et cliquez sur « Relier ». Puis supprimez le fichier du Mac (et videz la corbeille).</li>
+              <li>Dans search.google.com/search-console, pour chaque site : « Paramètres › Utilisateurs et autorisations › Ajouter un utilisateur », collez l&apos;adresse du compte de service (affichée ici une fois relié), autorisation « Restreint ».</li>
+            </ol>
+          </details>
+        </div>
+        <FormulaireSearchConsole action={actionCompteSearchConsole} retirer={actionRetirerSearchConsole} configuree={gsc.configuree} />
+        {gsc.configuree && gscSites.length > 0 && (
+          <ul className="mt-6 divide-y divide-filet border-t border-filet text-sm">
+            {gscSites.map((g) => (
+              <li key={g.siteId} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+                <Link href={`/sites/${g.siteId}#search-console`} className="font-semibold hover:underline">{g.siteNom}</Link>
+                <span className={g.propriete && !g.erreur ? "text-encre-70" : "text-amber-800"}>
+                  {g.actualiseLe === null ? "pas encore actualisé" : g.erreur ? g.erreur : `${g.propriete} · ${g.clics ?? 0} clic${(g.clics ?? 0) > 1 ? "s" : ""} en 28 jours`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Carte>
     </div>
   );

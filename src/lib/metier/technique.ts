@@ -6,6 +6,8 @@ import { executer, lignes, transaction, type Requetable } from "@/lib/db";
 import { alertesSite, type Alerte, type CyclePhp, type References } from "@/lib/technique/alertes";
 import { lireSanteSite, TAILLE_MAX_SANTE, type SanteSite } from "@/lib/technique/sante-site";
 import { chercherExtension, cyclesPhp, derniereVersionWordpress, infoExtension, OUTILS_REELS, type Outils } from "@/lib/technique/sources";
+import type { AlerteSitemap } from "@/lib/google/search-console";
+import { alertesSitemapsParSite, searchConsoleDuSite } from "./search-console";
 import { aujourdhuiParis } from "./dates";
 import { lireReglages } from "./reglages";
 import { heureParis } from "./rappels";
@@ -403,6 +405,13 @@ function calculerAlertes(
   });
 }
 
+/** Alertes de sitemaps (Search Console) ajoutées aux alertes techniques, les plus importantes d'abord. */
+function avecSitemaps(alertes: Alerte[], sitemaps: AlerteSitemap[] | undefined): Alerte[] {
+  if (!sitemaps?.length) return alertes;
+  const rang = { urgent: 0, attention: 1, info: 2 } as const;
+  return [...alertes, ...sitemaps.map((a) => ({ code: "sitemap", niveau: a.niveau, message: a.message }))].sort((x, y) => rang[x.niveau] - rang[y.niveau]);
+}
+
 export type FicheTechnique = {
   profil: Profil | null;
   extensions: Extension[];
@@ -412,19 +421,20 @@ export type FicheTechnique = {
 };
 
 export async function lireFicheTechnique(base: Requetable, siteId: string): Promise<FicheTechnique> {
-  const [profil, extensions, controle, references, reglages] = await Promise.all([
+  const [profil, extensions, controle, references, reglages, searchConsole] = await Promise.all([
     lireProfil(base, siteId),
     listerExtensions(base, siteId),
     lireControle(base, siteId),
     lireReferences(base),
     lireReglages(base),
+    searchConsoleDuSite(base, siteId),
   ]);
   return {
     profil,
     extensions,
     controle,
     references,
-    alertes: calculerAlertes(aujourdhuiParis(), reglages.reverificationTechnique, profil, extensions, controle, references),
+    alertes: avecSitemaps(calculerAlertes(aujourdhuiParis(), reglages.reverificationTechnique, profil, extensions, controle, references), searchConsole?.alertes),
   };
 }
 
@@ -432,7 +442,7 @@ export type Intervention = { siteId: string; siteNom: string; url: string; clien
 
 /** Sites actifs (non archivés, client non archivé) qui ont au moins une alerte, les plus urgents d'abord. */
 export async function listerInterventions(base: Requetable, options: { avecFichesVides?: boolean } = {}): Promise<Intervention[]> {
-  const [sites, profils, extensions, controles, references, reglages] = await Promise.all([
+  const [sites, profils, extensions, controles, references, reglages, sitemaps] = await Promise.all([
     lignes<{ id: string; name: string; url: string; client_id: string; client_name: string }>(
       base,
       `SELECT s.id, s.name, s.url, c.id AS client_id, c.name AS client_name FROM sites s JOIN clients c ON c.id = s.client_id
@@ -443,6 +453,7 @@ export async function listerInterventions(base: Requetable, options: { avecFiche
     lignes<{ site_id: string; checked_at: Date; ssl_expires_on: string | null; ssl_issuer: string | null; ssl_error: string | null }>(base, "SELECT * FROM tech_checks"),
     lireReferences(base),
     lireReglages(base),
+    alertesSitemapsParSite(base),
   ]);
   const aujourdhui = aujourdhuiParis();
   const rang = { urgent: 0, attention: 1, info: 2 } as const;
@@ -450,14 +461,14 @@ export async function listerInterventions(base: Requetable, options: { avecFiche
     .map((s) => {
       const p = profils.find((l) => l.site_id === s.id);
       const c = controles.find((l) => l.site_id === s.id);
-      const alertes = calculerAlertes(
+      const alertes = avecSitemaps(calculerAlertes(
         aujourdhui,
         reglages.reverificationTechnique,
         p ? versProfil(p) : null,
         extensions.filter((e) => e.site_id === s.id).map(versExtension),
         c ? { controleLe: c.checked_at, sslExpireLe: c.ssl_expires_on, sslEmetteur: c.ssl_issuer, sslErreur: c.ssl_error } : null,
         references,
-      ).filter((a) => options.avecFichesVides || a.code !== "fiche_vide");
+      ), sitemaps.get(s.id)).filter((a) => options.avecFichesVides || a.code !== "fiche_vide");
       return { siteId: s.id, siteNom: s.name, url: s.url, clientId: s.client_id, clientNom: s.client_name, alertes };
     })
     .filter((i) => i.alertes.length > 0)

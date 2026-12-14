@@ -14,6 +14,10 @@ import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
 import { actionControler, actionLogo, actionMiseAJour, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
 import { ancienneteMiseAJour, listerMisesAJour } from "@/lib/metier/mises-a-jour";
+import { etatSearchConsole, searchConsoleDuSite } from "@/lib/metier/search-console";
+import { DetailSearchConsole } from "@/components/search-console";
+import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
+import { actionActualiserSearchConsole } from "../../seo/actions";
 import { aujourdhuiParis } from "@/lib/metier/dates";
 import { actionAuditer } from "../../seo/actions";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
@@ -39,7 +43,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const site = await lireSite(db(), id);
   if (!site) notFound();
-  const [fiche, audits, misesAJour] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id)]);
+  const [fiche, audits, misesAJour, gsc, gscEtat] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db())]);
   const aujourdhui = aujourdhuiParis();
   const derniereMaj = misesAJour[0] ?? null;
   const termines = audits.filter((a) => a.statut === "termine");
@@ -82,6 +86,24 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           </div>
         ) : (
           !auditEnFile && <p className="text-sm text-encre-45">{actif ? "Jamais audité." : "Site archivé : il n'est pas audité."}</p>
+        )}
+      </Carte>
+
+      <Carte titre="Google Search Console" id="search-console"
+        actions={gscEtat.configuree && actif && <BoutonRapport action={actionActualiserSearchConsole.bind(null, id)} enCours="Actualisation…" variante="discret">Actualiser</BoutonRapport>}>
+        {!gscEtat.configuree ? (
+          <p className="text-sm text-encre-45">
+            Search Console non reliée : <Link href="/seo#search-console" className="underline decoration-signal underline-offset-4">la relier</Link> pour voir les recherches Google et les sitemaps de ce site.
+          </p>
+        ) : !gsc ? (
+          <p className="text-sm text-encre-45">Pas encore actualisé : les données arrivent avec l&apos;actualisation quotidienne, ou cliquez sur « Actualiser ».</p>
+        ) : gsc.donnees ? (
+          <>
+            <DetailSearchConsole d={gsc.donnees} />
+            <p className="mt-4 text-[12px] text-encre-45">Actualisé le {formaterHorodatage(gsc.actualiseLe)}.</p>
+          </>
+        ) : (
+          <p className="text-sm text-amber-800">{gsc.erreur} <span className="text-encre-45">(vérifié le {formaterHorodatage(gsc.actualiseLe)})</span></p>
         )}
       </Carte>
 

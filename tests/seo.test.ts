@@ -237,5 +237,14 @@ describe("réglages et rapport", () => {
     const pdf = await genererRapport(audit);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(pdf.length).toBeGreaterThan(3000);
+    // Avec les recherches Google (Search Console) : section en plus.
+    const avecGsc = await genererRapport(audit, undefined, {
+      propriete: "sc-domain:boulangerie.fr", periode: { debut: "2030-04-20", fin: "2030-05-17" }, precedente: { debut: "2030-03-23", fin: "2030-04-19" },
+      totaux: { clics: 1234, impressions: 56789, ctr: 0.0217, position: 11.5 }, totauxPrecedents: { clics: 1000, impressions: 50000, ctr: 0.02, position: 13 },
+      requetes: [{ cle: "boulangerie tours", clics: 40, impressions: 900, ctr: 0.044, position: 3.2 }], pages: [],
+      sitemaps: [{ adresse: "https://boulangerie.fr/sitemap.xml", envoyeLe: null, luLe: "2030-05-18", enAttente: false, index: false, erreurs: 1, avertissements: 0, urlsEnvoyees: 12 }],
+    });
+    expect(avecGsc.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(avecGsc.length).toBeGreaterThan(pdf.length);
   }, 60_000);
 });

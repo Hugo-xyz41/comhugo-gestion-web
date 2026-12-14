@@ -123,6 +123,7 @@ const TITRES: [RegExp, LucideIcon][] = [
   [/alerte|urgent|interventions?/i, TriangleAlert],
   [/extension/i, Puzzle],
   [/logo/i, ImagePlus],
+  [/search console/i, ScanSearch],
   [/audit|seo|r[ée]f[ée]rencement/i, ScanSearch],
   [/contr[ôo]le/i, Radar],
   [/mettre à jour depuis wordpress|sant[ée] du site/i, ClipboardPaste],
