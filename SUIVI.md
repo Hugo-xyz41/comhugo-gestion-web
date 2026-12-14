@@ -1,6 +1,6 @@
 # Suivi du projet — COM'HUGO GESTION WEB
 
-Dernière mise à jour : 13 décembre 2026
+Dernière mise à jour : 14 décembre 2026
 
 ## Phases
 
@@ -13,7 +13,7 @@ Dernière mise à jour : 13 décembre 2026
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ✅ Terminée — `v0.6.0` en production le 14/12/2026 |
-| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
+| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) en préproduction pour essai ; 7b (imports, exports) à faire |
 
 ## Étape 0 — détail
 
@@ -240,6 +240,21 @@ Choix de Hugo : **50 pages** lues par site ; **clé Google PageSpeed** créée p
 - [x] Alerte GitHub « Google API Key » : fausse alerte (clés factices des tests, aucune vraie clé dans le dépôt) ; clés factices écrites en deux morceaux (PR #11), alerte fermée par Hugo
 - [ ] En production, par Hugo : coller la clé Google dans « Audits SEO » et remplir « Vos coordonnées » dans Règles
 - [ ] Plus tard (prévu au cahier des charges) : connexion à Google Search Console (impressions, clics, positions)
+
+## Étape 7a — tableau de bord complet et rapport quotidien (14/12/2026, branche `fonction/etape-7a-tableau-de-bord`, en préproduction pour essai)
+
+Découpage validé par Hugo le 14/12/2026 : 7a (tableau de bord, filtres, rapport quotidien) puis 7b (imports Trello en JSON, CSV et Excel avec correspondance des colonnes et détection des doublons ; exports CSV et Excel).
+
+- [x] Rapport quotidien calculé chaque jour à partir de 9 h (heure de Paris, réglable), jamais avant le calcul des rappels ; un rapport par jour, figé, conservé (rubrique « Rapports », navigation entre les jours)
+- [x] Classement : **urgent** (rappels du jour, e-mails en erreur ou à vérifier, contrats arrivés à échéance, date limite de signature dans 7 jours ou dépassée, devis signé à confirmer dans 15 jours, relances en retard d'une semaine, alertes techniques urgentes), **à prévoir** (devis à préparer, devis envoyés en attente de signature, brouillons, relances du jour), **aucune intervention** (contrats à jour, renouvellements confirmés, rappels déjà envoyés, prestations suspendues ou résiliées) ; chaque élément mène à sa fiche
+- [x] Une prestation n'apparaît qu'une fois (si un rappel est à traiter, c'est le rappel qui est listé)
+- [x] Résumé par e-mail **à Hugo seul** (adresse réglable, par défaut l'adresse de copie des réglages d'envoi), une seule fois par jour (réservation en base avant l'envoi), désactivable ; mêmes règles d'envoi que les autres e-mails (préproduction : adresse de test uniquement ; développement : rien) ; jamais compté parmi les e-mails aux clients ; bouton « M'envoyer ce résumé »
+- [x] Rapport en PDF (logo, coordonnées en pied de page)
+- [x] Tableau de bord : actions prioritaires (calculées en direct) avec filtres par date, client, type de prestation, niveau de maintenance, statut, échéance et priorité ; nouveaux chiffres : contrats actifs, hébergements, noms de domaine, contrats de maintenance, sites sans maintenance, e-mails envoyés ce mois-ci, audits SEO réalisés
+- [x] Règles : carte « Rapport quotidien — réglable » (heure, résumé oui/non, adresse) ; règles fixes des e-mails mises à jour (seule exception automatique : le résumé à Hugo)
+- [x] Tests : 234/234 (classement, filtres, résumé, PDF, heure d'été ; sur base réelle : heure, une seule fois par jour, un seul résumé, préproduction redirigée, développement bloqué, résumé désactivé, historique)
+- [ ] Essai par Hugo en préproduction, puis publication
+- [ ] Étape 7b : imports Trello (JSON, CSV, Excel) et exports CSV / Excel
 
 ## Décisions techniques
 
