@@ -13,7 +13,7 @@ Dernière mise à jour : 14 décembre 2026
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ✅ Terminée — `v0.6.0` en production le 14/12/2026 |
-| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites : `v0.7.0` en production le 14/12/2026, correctif `v0.7.1` à publier ; 7b (imports, exports) à faire |
+| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites : `v0.7.0` puis `v0.7.1` en production le 14/12/2026 ; 7b (imports, exports) à faire |
 
 ## Étape 0 — détail
 
@@ -273,7 +273,8 @@ Demandée par Hugo le 14/12/2026, avant la publication de 7a. Choix validés : v
   - fausse alerte « publicité pharmaceutique » sur comhugo.xyz : « cialis » trouvé dans « Spécialisé » (la frontière de mot `\b` ignore les lettres accentuées) → mots entiers reconnus avec les lettres accentuées ;
   - préproduction et production partagent le même serveur MariaDB : les verrous (`GET_LOCK`) portaient le même nom, et la tâche de préproduction, lancée à la même seconde, faisait sauter le tour de la production (surveillance non lancée) → nom de la base ajouté à chaque verrou (rappels, rapport, contrôles techniques, audits SEO, surveillance) ;
   - tests : 262/262
-- [ ] Publication `v0.7.1` par Hugo, puis « Analyser la sécurité maintenant » sur comhugo.xyz pour clore la fausse alerte
+- [x] Publication `v0.7.1` par Hugo le 14/12/2026 (PR #13) ; vérifié à 12 h 30 : surveillance de production et de préproduction lancées à la même seconde, toutes deux réussies (3 sites en ligne en production)
+- [ ] Hugo : « Analyser la sécurité maintenant » sur comhugo.xyz pour clore la fausse alerte (sinon close par l'analyse de la nuit)
 
 Limite assumée : l'analyse ne voit que la page d'accueil publique, pas les fichiers du serveur ; l'absence de signe n'est pas une garantie.
 
