@@ -13,7 +13,7 @@ Dernière mise à jour : 14 décembre 2026
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ✅ Terminée — `v0.6.0` en production le 14/12/2026 |
-| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) en préproduction pour essai ; 7b (imports, exports) à faire |
+| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites validés le 14/12/2026, publication `v0.7.0` en cours ; 7b (imports, exports) à faire |
 
 ## Étape 0 — détail
 
@@ -267,7 +267,8 @@ Demandée par Hugo le 14/12/2026, avant la publication de 7a. Choix validés : v
 - [x] Alertes : à l'adresse du rapport quotidien, jamais à un client ; mêmes règles d'envoi (préproduction : adresse de test ; développement : rien) ; désactivables dans Règles ; jamais comptées parmi les e-mails aux clients
 - [x] Page « Surveillance » (état, temps de réponse, disponibilité 24 h / 30 j, constats, historique des incidents, vérification à la demande) ; chiffres sur l'Accueil ; incidents en cours en urgent dans le rapport de 9 h
 - [x] Tests : 260/260 (règles de panne et de piratage, marches à suivre ; sur base réelle : 2 échecs avant incident, une seule alerte, retour en ligne, analyse de nuit une fois par jour, faux signal, préproduction redirigée, développement bloqué, alertes désactivées)
-- [ ] Essai par Hugo en préproduction, puis publication (avec 7a)
+- [x] Essai par Hugo en préproduction : validé le 14/12/2026
+- [ ] Publication `v0.7.0` (avec 7a) par Hugo : fusion de la branche dans main, puis release
 
 Limite assumée : l'analyse ne voit que la page d'accueil publique, pas les fichiers du serveur ; l'absence de signe n'est pas une garantie.
 
