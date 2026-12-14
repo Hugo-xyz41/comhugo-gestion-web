@@ -12,7 +12,7 @@ Dernière mise à jour : 13 décembre 2026
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
-| 6 | Audits SEO, PageSpeed Insights, rapports PDF | 🟡 Développée, en préproduction pour essai (branche `fonction/etape-6-seo`) |
+| 6 | Audits SEO, PageSpeed Insights, rapports PDF | ✅ Terminée — `v0.6.0` en production le 14/12/2026 |
 | 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
 
 ## Étape 0 — détail
@@ -236,7 +236,9 @@ Choix de Hugo : **50 pages** lues par site ; **clé Google PageSpeed** créée p
 - [x] Logo Com'Hugo : en-tête de l'application, page de connexion, favicon et rapports PDF ; « Vos coordonnées » réglables dans Règles, reprises en pied de chaque page du PDF ; mise en page du PDF corrigée (chevauchements) (demande de Hugo, 14/12/2026)
 - [x] Tests : 217/217 (robot sur site simulé, robots.txt, contrôles, notes, PageSpeed, PDF, file d'attente et campagne sur base réelle)
 - [x] Essai par Hugo en préproduction : clé Google créée, audits de pc-se.fr, PDF, logo et coordonnées — validé par Hugo le 14/12/2026
-- [ ] Fusion dans `main` et publication de `v0.6.0` par Hugo ; puis, en production : coller la clé Google dans « Audits SEO » et remplir « Vos coordonnées » dans Règles
+- [x] Publiée en `v0.6.0` par Hugo le 14/12/2026 (PR #10) : sauvegarde puis migrations 014, 015 et 016 appliquées en production, version active et en bonne santé
+- [x] Alerte GitHub « Google API Key » : fausse alerte (clés factices des tests, aucune vraie clé dans le dépôt) ; clés factices écrites en deux morceaux (PR #11), alerte fermée par Hugo
+- [ ] En production, par Hugo : coller la clé Google dans « Audits SEO » et remplir « Vos coordonnées » dans Règles
 - [ ] Plus tard (prévu au cahier des charges) : connexion à Google Search Console (impressions, clics, positions)
 
 ## Décisions techniques
