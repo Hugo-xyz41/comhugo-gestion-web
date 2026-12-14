@@ -290,6 +290,32 @@ Périmètre décidé par Hugo le 14/12/2026 : **pas d'import Trello** (il ressai
 - [x] Essai par Hugo en préproduction : validé le 14/12/2026
 - [x] Publication `v0.7.2` par Hugo le 14/12/2026 (PR #14) ; vérifié : version active et en bonne santé, export refusé sans connexion (401)
 
+## Mises à jour des sites (14/12/2026, branche `fonction/mise-a-jour-site`, en préproduction pour essai)
+
+Demandée par Hugo le 14/12/2026.
+
+- [x] Carte « Mises à jour du site » sur la fiche du site : case « Site entièrement mis à jour » (obligatoire pour enregistrer), date (aujourd'hui par défaut, jamais dans le futur), note facultative (2 000 caractères)
+- [x] Dernière mise à jour affichée (date et ancienneté, note) ; historique des 20 dernières ; chaque mise à jour inscrite au journal ; rien n'est supprimé (table `site_updates`, migration 019)
+- [x] Tests : 276/276
+- [x] Rendu plus visible et ludique (demande de Hugo, 14/12/2026) : carte en tête de fiche, pastille de couleur à côté du nom (vert ≤ 30 jours, orange ≤ 90, rouge au-delà ou jamais), jauge, grande case animée, date et note qui apparaissent une fois cochée, bandeau « Bravo ! » avec confettis (animations coupées si le Mac demande moins d'animations)
+- [ ] Essai par Hugo en préproduction, puis publication
+
+## Google Search Console (14/12/2026, branche `fonction/search-console`, en préproduction pour essai)
+
+Demandée par Hugo le 14/12/2026. Choix : connexion par **compte de service** (lecture seule), données **Recherches Google** et **Sitemaps** (pas l'indexation de l'accueil).
+L'API ne donne ni les « Problèmes de sécurité » ni les « Actions manuelles » : non proposés.
+
+- [x] Connexion : fichier de clé JSON collé sur la page Audits SEO, vérifié auprès de Google, chiffré (`app_settings` « searchconsole.compte »), jamais réaffiché ; jeton signé RS256 avec `node:crypto` (aucune bibliothèque ajoutée) ; retrait possible (clé et données effacées)
+- [x] Choix automatique de la propriété de chaque site : préfixe d'URL de même origine (avec ou sans www) d'abord, sinon propriété « domaine »
+- [x] Recherches : clics, impressions, taux de clic, position sur 28 jours (finissant 3 jours avant aujourd'hui), comparés aux 28 précédents ; 10 principales requêtes et pages
+- [x] Sitemaps : dernière lecture par Google, erreurs, avertissements ; alerte s'il y a une erreur ou aucun sitemap (rejoint les alertes techniques du site et les interventions)
+- [x] Actualisation chaque jour à partir de 6 h (tâche planifiée), ou à la demande (tous les sites ou un site) ; table `search_console_sites` (migration 020) ; aucun e-mail
+- [x] Affichage : carte sur la fiche du site, liste des sites sur la page Audits SEO, section « Recherches Google » dans le PDF d'audit
+- [x] Tests (Google simulé, clé RSA générée pour l'essai) : 290/290
+- [x] Hugo : projet Google Cloud « comhugo-gestion », clé PageSpeed, compte de service créé et clé collée en préproduction (acceptée par Google)
+- [ ] **En attente (bug Google)** : la Search Console refuse d'ajouter le compte de service (« adresse e-mail introuvable »), bug connu depuis avril 2026 pour les comptes de service récents. Hugo met cette étape de côté (14/12/2026). À réessayer plus tard ; si le blocage persiste, proposer la connexion par le compte Google de Hugo (OAuth, lecture seule).
+- [ ] En production après publication : créer une nouvelle clé JSON du même compte de service et la coller sur gestor.wf
+
 ## Décisions techniques
 
 | Date | Décision | Raison |

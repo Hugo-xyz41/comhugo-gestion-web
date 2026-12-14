@@ -1,4 +1,5 @@
 import { createElement, type ReactElement, type ReactNode } from "react";
+import type { DonneesSearchConsole } from "@/lib/google/search-console";
 import { Document, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { COORDONNEES_DEFAUT, ligneCoordonnees, type Coordonnees } from "@/lib/metier/entreprise";
 import type { AuditComplet } from "@/lib/metier/seo";
@@ -97,6 +98,36 @@ function Pagespeed(a: AuditComplet) {
   );
 }
 
+/** Google Search Console : recherches sur 28 jours (et évolution), principales requêtes, sitemaps. */
+function SearchConsole(g: DonneesSearchConsole) {
+  const entier = (n: number) => Math.round(n).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
+  const pct = (v: number | null) => (v === null ? "-" : `${(v * 100).toFixed(1).replace(".", ",")} %`);
+  const pos = (v: number | null) => (v === null ? "-" : v.toFixed(1).replace(".", ","));
+  const evol = (avant: number, apres: number) => (avant === 0 ? "" : ` (${apres >= avant ? "+" : "-"}${Math.abs(Math.round(((apres - avant) / avant) * 100))} %)`);
+  const jour = (iso: string) => iso.split("-").reverse().join("/");
+  const t = g.totaux;
+  const p = g.totauxPrecedents;
+  return [
+    V(s.encadre,
+      T(undefined, T(s.gras, `Du ${jour(g.periode.debut)} au ${jour(g.periode.fin)} : `),
+        `${entier(t.clics)} clics${evol(p.clics, t.clics)} · ${entier(t.impressions)} impressions${evol(p.impressions, t.impressions)} · taux de clic ${pct(t.ctr)} · position moyenne ${pos(t.position)}${p.position !== null && t.position !== null ? ` (avant : ${pos(p.position)})` : ""}`),
+      T(s.discret, `Évolutions par rapport aux 28 jours précédents. Propriété : ${g.propriete}.`),
+    ),
+    g.requetes.length
+      ? V({ marginBottom: 6 },
+          T(s.gras, "Principales requêtes"),
+          ...g.requetes.slice(0, 10).map((r, i) => T({ fontSize: 8.5, lineHeight: 1.4 }, `${i + 1}. ${r.cle} - ${entier(r.clics)} clics, ${entier(r.impressions)} impressions, position ${pos(r.position)}`)))
+      : T(s.discret, "Aucune requête sur la période."),
+    V({ marginBottom: 6 },
+      T(s.gras, "Sitemaps"),
+      g.sitemaps.length
+        ? V(undefined, ...g.sitemaps.map((m) => T({ fontSize: 8.5, lineHeight: 1.4 },
+            `${m.adresse} - ${m.erreurs ? `${m.erreurs} erreur(s), ` : ""}${m.avertissements ? `${m.avertissements} avertissement(s), ` : ""}${m.luLe ? `lu par Google le ${jour(m.luLe)}` : m.enAttente ? "en attente de lecture" : "jamais lu"}`)))
+        : T({ fontSize: 8.5, color: COULEURS_NIVEAU.a_ameliorer }, "Aucun sitemap déclaré dans la Search Console."),
+    ),
+  ];
+}
+
 function Constats(a: AuditComplet, cat: Categorie) {
   const liste = a.constats.filter((k) => k.categorie === cat).sort((x, y) => ORDRE.indexOf(x.niveau) - ORDRE.indexOf(y.niveau));
   return [
@@ -137,7 +168,7 @@ function TableauPages(a: AuditComplet) {
   ];
 }
 
-export function documentRapport(a: AuditComplet, c: Coordonnees = COORDONNEES_DEFAUT): ReactElement {
+export function documentRapport(a: AuditComplet, c: Coordonnees = COORDONNEES_DEFAUT, gsc: DonneesSearchConsole | null = null): ReactElement {
   const corrections = a.constats.filter((k) => k.niveau === "critique" || k.niveau === "a_ameliorer").sort((x, y) => ORDRE.indexOf(x.niveau) - ORDRE.indexOf(y.niveau));
   const compte = (n: Niveau) => a.constats.filter((k) => k.niveau === n).length;
   return h(Document, { title: texteSur(`Audit SEO - ${a.site.nom}`), author: "Com'Hugo", creator: "COM'HUGO GESTION WEB", language: "fr" },
@@ -171,6 +202,8 @@ export function documentRapport(a: AuditComplet, c: Coordonnees = COORDONNEES_DE
       H2(undefined, "Mesures Google PageSpeed"),
       Pagespeed(a),
 
+      ...(gsc ? [H2(undefined, "Recherches Google (Search Console, 28 jours)"), ...SearchConsole(gsc)] : []),
+
       ...Constats(a, "technique"),
       ...Constats(a, "editorial"),
       ...Constats(a, "performance"),
@@ -192,6 +225,6 @@ export function documentRapport(a: AuditComplet, c: Coordonnees = COORDONNEES_DE
   );
 }
 
-export async function genererRapport(a: AuditComplet, c: Coordonnees = COORDONNEES_DEFAUT): Promise<Buffer> {
-  return renderToBuffer(documentRapport(a, c) as Parameters<typeof renderToBuffer>[0]);
+export async function genererRapport(a: AuditComplet, c: Coordonnees = COORDONNEES_DEFAUT, gsc: DonneesSearchConsole | null = null): Promise<Buffer> {
+  return renderToBuffer(documentRapport(a, c, gsc) as Parameters<typeof renderToBuffer>[0]);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Alerte, BoutonEnvoi, Champ, ETAT_INITIAL, Liste, type EtatFormulaire } from "@/components/formulaire";
+import { Alerte, BoutonEnvoi, Champ, ETAT_INITIAL, Liste, ZoneTexte, type EtatFormulaire } from "@/components/formulaire";
 
 /** Formulaires des audits SEO (étape 6). */
 
@@ -65,5 +65,36 @@ export function FormulaireReglagesSeo({ action, initial, options }: { action: Ac
         erreur={etat.champs?.campagne} options={options} />
       <BoutonEnvoi enCours="Enregistrement…">Enregistrer le réglage</BoutonEnvoi>
     </form>
+  );
+}
+
+/** Fichier de clé du compte de service Google (Search Console) : collé une fois, chiffré, jamais réaffiché. */
+export function FormulaireSearchConsole({ action, retirer, configuree }: { action: Action; retirer: Action; configuree: boolean }) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  const [etatRetrait, envoyerRetrait] = useActionState(retirer, ETAT_INITIAL);
+  const [confirmer, setConfirmer] = useState(false);
+  return (
+    <div className="space-y-4">
+      <form action={envoyer} key={etat.tentative ?? 0} className="space-y-4" noValidate>
+        <Retour etat={etat} />
+        <ZoneTexte libelle={configuree ? "Remplacer le fichier de clé" : "Fichier de clé JSON du compte de service"} name="cle" rows={5} autoComplete="off" spellCheck={false}
+          erreur={etat.champs?.cle} placeholder='{ "type": "service_account", "project_id": "…", … }'
+          aide="Ouvrez le fichier .json téléchargé depuis Google Cloud avec TextEdit, copiez tout et collez-le ici. Il est vérifié auprès de Google, chiffré, et ne sera plus jamais affiché. Supprimez ensuite le fichier de votre Mac." />
+        <BoutonEnvoi enCours="Vérification auprès de Google…">Relier la Search Console</BoutonEnvoi>
+      </form>
+      {configuree && (
+        <form action={envoyerRetrait} className="flex flex-wrap items-center gap-2">
+          <Retour etat={etatRetrait} />
+          {confirmer ? (
+            <>
+              <BoutonEnvoi enCours="Retrait…" variante="discret">Oui, retirer la liaison</BoutonEnvoi>
+              <button type="button" onClick={() => setConfirmer(false)} className="h-9 px-3 text-sm text-encre-70 hover:text-encre">Annuler</button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setConfirmer(true)} className="text-sm text-encre-70 underline underline-offset-4 hover:text-signal">Retirer la liaison</button>
+          )}
+        </form>
+      )}
+    </div>
   );
 }

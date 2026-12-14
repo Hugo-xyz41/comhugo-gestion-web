@@ -6,6 +6,7 @@ import { contexteRequete, exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { modifierReglagesSeo } from "@/lib/metier/reglages";
 import { demanderAudit, demanderCampagne, enregistrerClePagespeed, retirerClePagespeed, traiterFile } from "@/lib/metier/seo";
+import { actualiserSearchConsole, enregistrerCompteSearchConsole, retirerCompteSearchConsole } from "@/lib/metier/search-console";
 import type { Auteur } from "@/lib/metier/validation";
 
 /** Actions des audits SEO (étape 6). Aucune n'envoie d'e-mail. */
@@ -22,6 +23,7 @@ function demarrer() {
 
 function rafraichir(siteId?: string) {
   revalidatePath("/seo");
+  revalidatePath("/technique");
   if (siteId) revalidatePath(`/sites/${siteId}`);
 }
 
@@ -66,4 +68,36 @@ export async function actionReglagesSeo(_: EtatFormulaire, donnees: FormData): P
   revalidatePath("/regles");
   rafraichir();
   return { message: r.modifies.length ? "Réglage enregistré." : "Aucun changement.", tentative: Date.now() };
+}
+
+// ── Google Search Console (compte de service, lecture seule) ────────────────
+
+export async function actionCompteSearchConsole(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const r = await enregistrerCompteSearchConsole(db(), String(donnees.get("cle") ?? "").slice(0, 20_000), a);
+  if (!r.ok) return { erreur: r.erreur, champs: r.champs, tentative: Date.now() };
+  // Premières données tout de suite, en arrière-plan.
+  void actualiserSearchConsole(db(), { declenchement: "manuel" }).catch((erreur) => console.error("Search Console :", erreur));
+  rafraichir();
+  return {
+    message: `Search Console reliée (compte ${r.email}, ${r.proprietes} propriété${r.proprietes > 1 ? "s" : ""} accessible${r.proprietes > 1 ? "s" : ""}). Les données arrivent dans une minute : rechargez la page.`,
+    tentative: Date.now(),
+  };
+}
+
+export async function actionRetirerSearchConsole(_: EtatFormulaire): Promise<EtatFormulaire> {
+  const a = await auteur();
+  await retirerCompteSearchConsole(db(), a);
+  rafraichir();
+  return { message: "Liaison retirée : la clé et les données Search Console ont été effacées de l'application.", tentative: Date.now() };
+}
+
+export async function actionActualiserSearchConsole(siteId: string | null): Promise<EtatFormulaire> {
+  await auteur();
+  const r = await actualiserSearchConsole(db(), { declenchement: "manuel", siteId: siteId ?? undefined });
+  rafraichir(siteId ?? undefined);
+  if (!r.lance) return { erreur: r.raison === "Search Console non reliée" ? "La Search Console n'est pas reliée (page Audits SEO)." : "Une actualisation est déjà en cours, réessayez dans un instant.", tentative: Date.now() };
+  const b = r.bilan;
+  if (siteId) return b.avecDonnees ? { message: "Données Search Console actualisées.", tentative: Date.now() } : { erreur: "Pas de données pour ce site : voir la raison ci-dessous.", tentative: Date.now() };
+  return { message: `${b.sites} site${b.sites > 1 ? "s" : ""} : ${b.avecDonnees} avec données, ${b.sansPropriete} sans propriété accessible, ${b.erreurs} en erreur.`, tentative: Date.now() };
 }
