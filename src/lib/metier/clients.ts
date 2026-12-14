@@ -170,10 +170,26 @@ export type ClientListe = {
 export type FiltresClients = { recherche?: string; statut?: StatutClient | null; archives?: boolean };
 export const LIMITE_LISTE = 500;
 
+/**
+ * Filtres de la liste des clients (alias « c ») : statut, archives, recherche dans le nom du client,
+ * les noms et e-mails des contacts, les noms et adresses des sites. Partagés avec l'export.
+ */
+export const conditionsClients = {
+  sql: `(? = '' OR c.status = ?)
+        AND (? = 1 OR c.archived_at IS NULL)
+        AND (? = '' OR c.name LIKE ?
+             OR EXISTS (SELECT 1 FROM contacts k WHERE k.client_id = c.id
+                         AND (CONCAT_WS(' ', k.first_name, k.last_name) LIKE ? OR k.email LIKE ? OR k.email_secondary LIKE ?))
+             OR EXISTS (SELECT 1 FROM sites s WHERE s.client_id = c.id AND (s.name LIKE ? OR s.url LIKE ?)))`,
+  parametres(filtres: FiltresClients): (string | number)[] {
+    const recherche = (filtres.recherche ?? "").trim().slice(0, 100);
+    const motif = motifRecherche(recherche);
+    return [filtres.statut ?? "", filtres.statut ?? "", filtres.archives ? 1 : 0, recherche, motif, motif, motif, motif, motif, motif];
+  },
+};
+
 /** Recherche dans le nom du client, les noms et e-mails des contacts, les noms et adresses des sites. */
 export async function listerClients(base: Requetable, filtres: FiltresClients = {}): Promise<ClientListe[]> {
-  const recherche = (filtres.recherche ?? "").trim().slice(0, 100);
-  const motif = motifRecherche(recherche);
   const resultat = await lignes<{
     id: string;
     name: string;
@@ -188,26 +204,10 @@ export async function listerClients(base: Requetable, filtres: FiltresClients = 
             (SELECT COUNT(*) FROM contacts k WHERE k.client_id = c.id AND k.archived_at IS NULL) AS nb_contacts,
             (SELECT COUNT(*) FROM sites s WHERE s.client_id = c.id AND s.archived_at IS NULL) AS nb_sites
        FROM clients c
-      WHERE (? = '' OR c.status = ?)
-        AND (? = 1 OR c.archived_at IS NULL)
-        AND (? = '' OR c.name LIKE ?
-             OR EXISTS (SELECT 1 FROM contacts k WHERE k.client_id = c.id
-                         AND (CONCAT_WS(' ', k.first_name, k.last_name) LIKE ? OR k.email LIKE ? OR k.email_secondary LIKE ?))
-             OR EXISTS (SELECT 1 FROM sites s WHERE s.client_id = c.id AND (s.name LIKE ? OR s.url LIKE ?)))
+      WHERE ${conditionsClients.sql}
       ORDER BY c.archived_at IS NOT NULL, c.name
       LIMIT ${LIMITE_LISTE}`,
-    [
-      filtres.statut ?? "",
-      filtres.statut ?? "",
-      filtres.archives ? 1 : 0,
-      recherche,
-      motif,
-      motif,
-      motif,
-      motif,
-      motif,
-      motif,
-    ],
+    conditionsClients.parametres(filtres),
   );
   return resultat.map((l) => ({
     id: l.id,

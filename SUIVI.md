@@ -13,7 +13,7 @@ Dernière mise à jour : 14 décembre 2026
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ✅ Terminée — `v0.6.0` en production le 14/12/2026 |
-| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites : `v0.7.0` en production le 14/12/2026, correctif `v0.7.1` à publier ; 7b (imports, exports) à faire |
+| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites : `v0.7.0` puis `v0.7.1` en production le 14/12/2026 ; 7b (export clients et contacts, sans import Trello) validée le 14/12/2026, publication `v0.7.2` en cours |
 
 ## Étape 0 — détail
 
@@ -254,7 +254,7 @@ Découpage validé par Hugo le 14/12/2026 : 7a (tableau de bord, filtres, rappor
 - [x] Règles : carte « Rapport quotidien — réglable » (heure, résumé oui/non, adresse) ; règles fixes des e-mails mises à jour (seule exception automatique : le résumé à Hugo)
 - [x] Tests : 234/234 (classement, filtres, résumé, PDF, heure d'été ; sur base réelle : heure, une seule fois par jour, un seul résumé, préproduction redirigée, développement bloqué, résumé désactivé, historique)
 - [x] Essai par Hugo en préproduction : validé le 14/12/2026 (publication groupée avec la surveillance des sites)
-- [ ] Étape 7b : imports Trello (JSON, CSV, Excel) et exports CSV / Excel
+- [x] Étape 7b : voir ci-dessous (périmètre réduit par Hugo)
 
 ## Surveillance des sites (14/12/2026, branche `fonction/surveillance-sites`, en préproduction pour essai)
 
@@ -273,9 +273,22 @@ Demandée par Hugo le 14/12/2026, avant la publication de 7a. Choix validés : v
   - fausse alerte « publicité pharmaceutique » sur comhugo.xyz : « cialis » trouvé dans « Spécialisé » (la frontière de mot `\b` ignore les lettres accentuées) → mots entiers reconnus avec les lettres accentuées ;
   - préproduction et production partagent le même serveur MariaDB : les verrous (`GET_LOCK`) portaient le même nom, et la tâche de préproduction, lancée à la même seconde, faisait sauter le tour de la production (surveillance non lancée) → nom de la base ajouté à chaque verrou (rappels, rapport, contrôles techniques, audits SEO, surveillance) ;
   - tests : 262/262
-- [ ] Publication `v0.7.1` par Hugo, puis « Analyser la sécurité maintenant » sur comhugo.xyz pour clore la fausse alerte
+- [x] Publication `v0.7.1` par Hugo le 14/12/2026 (PR #13) ; vérifié à 12 h 30 : surveillance de production et de préproduction lancées à la même seconde, toutes deux réussies (3 sites en ligne en production)
+- [ ] Hugo : « Analyser la sécurité maintenant » sur comhugo.xyz pour clore la fausse alerte (sinon close par l'analyse de la nuit)
 
 Limite assumée : l'analyse ne voit que la page d'accueil publique, pas les fichiers du serveur ; l'absence de signe n'est pas une garantie.
+
+## Étape 7b — export clients et contacts (14/12/2026, branche `fonction/etape-7b-exports`, en préproduction pour essai)
+
+Périmètre décidé par Hugo le 14/12/2026 : **pas d'import Trello** (il ressaisira lui-même ses données) ; export « Clients et contacts » seulement, en CSV et Excel.
+
+- [x] Boutons « Exporter (Excel) » et « CSV » sur la page Clients ; l'export reprend les filtres affichés (recherche, statut, archivés), sans la limite de 500 de la liste
+- [x] Une ligne par contact avec son client (client sans contact : une ligne) ; colonnes : client, statut, archivé, prénom, nom, fonction, e-mails, téléphone, adresse, code postal, ville, pays, contact archivé, contact principal des sites, sites du client, date de création
+- [x] Excel (.xlsx) écrit sans bibliothèque externe (archive ZIP + XML) : cellules en texte (le 0 des téléphones est gardé, aucune formule possible), en-tête en gras, figé et filtrable ; CSV UTF-8 avec BOM, point-virgule, apostrophe devant = + - @ (pas d'injection de formule)
+- [x] Réservé à une session connectée ; chaque export est inscrit au journal (données personnelles)
+- [x] Tests : 272/272 (fichiers relus octet par octet, CRC ; sur base réelle : lignes, filtres, archives, journal, date de Paris)
+- [x] Essai par Hugo en préproduction : validé le 14/12/2026
+- [ ] Publication `v0.7.2` par Hugo
 
 ## Décisions techniques
 

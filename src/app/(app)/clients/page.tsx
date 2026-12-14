@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FileDown, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { ICONES, Picto } from "@/components/icones";
 import { BadgeArchive, BadgeStatut, LienBouton, TitrePage, Vide } from "@/components/page";
@@ -21,10 +22,38 @@ export default async function PageClients({ searchParams }: Proprietes) {
   const archives = premier(parametres.archives) === "1";
   const clients = await listerClients(db(), { recherche, statut, archives });
   const filtre = Boolean(recherche || statut || archives);
+  const exporter = (format: "csv" | "xlsx") => {
+    const p = new URLSearchParams({ format });
+    if (recherche) p.set("q", recherche);
+    if (statut) p.set("statut", statut);
+    if (archives) p.set("archives", "1");
+    return `/clients/export?${p}`;
+  };
 
   return (
     <>
-      <TitrePage titre="Clients" actions={<LienBouton href="/clients/nouveau">Nouveau client</LienBouton>} />
+      <TitrePage
+        titre="Clients"
+        actions={
+          <>
+            {clients.length > 0 && (
+              <>
+                <a href={exporter("xlsx")} download className="inline-flex h-11 items-center gap-2 rounded-lg border border-filet bg-surface px-4 text-[15px] font-semibold hover:border-encre/40"
+                  title="Clients et contacts de la liste ci-dessous (filtres appliqués), au format Excel">
+                  <Picto icone={FileSpreadsheet} />
+                  Exporter (Excel)
+                </a>
+                <a href={exporter("csv")} download className="inline-flex h-11 items-center gap-2 rounded-lg border border-filet bg-surface px-4 text-[15px] font-semibold hover:border-encre/40"
+                  title="Mêmes données au format CSV (séparateur point-virgule). Pour Excel, préférez le format Excel, qui garde le 0 des numéros de téléphone.">
+                  <Picto icone={FileDown} />
+                  CSV
+                </a>
+              </>
+            )}
+            <LienBouton href="/clients/nouveau">Nouveau client</LienBouton>
+          </>
+        }
+      />
 
       <form className="mb-6 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-[1fr_12rem_auto_auto] sm:items-center" role="search">
         <input
@@ -60,7 +89,7 @@ export default async function PageClients({ searchParams }: Proprietes) {
             <Link href="/clients" className="underline underline-offset-4 hover:text-encre">Tout afficher</Link>
           </>
         )}
-        {clients.length >= LIMITE_LISTE && ` (limité aux ${LIMITE_LISTE} premiers : affinez la recherche)`}
+        {clients.length >= LIMITE_LISTE && ` (limité aux ${LIMITE_LISTE} premiers : affinez la recherche ; l'export, lui, contient tous les clients correspondants)`}
       </p>
 
       {clients.length === 0 ? (
