@@ -29,8 +29,9 @@ import { FormulaireReglagesSeo } from "@/components/fiches/formulaire-seo";
 import { actionReglagesSeo } from "../seo/actions";
 import { CAMPAGNES_SEO } from "@/lib/metier/reglages";
 import { LIMITE_PAGES } from "@/lib/metier/seo";
-import { FormulaireReglagesRapport } from "@/components/fiches/formulaire-rapport";
+import { FormulaireReglagesRapport, FormulaireReglagesSurveillance } from "@/components/fiches/formulaire-rapport";
 import { actionReglagesRapport } from "../rapports/actions";
+import { actionReglagesSurveillance } from "../surveillance/actions";
 import { lireReglagesSmtp } from "@/lib/metier/emails";
 
 export const metadata: Metadata = { title: "Règles — COM'HUGO GESTION WEB" };
@@ -193,8 +194,8 @@ export default async function PageRegles() {
             <p className="text-lg font-semibold">Aucun e-mail ne part tout seul.</p>
             <p className="text-sm leading-relaxed text-white/80">
               L&apos;application calcule, prévient et prépare des brouillons, mais chaque e-mail ne part qu&apos;après vos deux clics :
-              « Envoyer » puis « Oui, envoyer maintenant ». Aucune tâche planifiée n&apos;envoie de message à un client ; seul le résumé du
-              rapport quotidien vous est envoyé, à votre propre adresse (désactivable ci-dessous).
+              « Envoyer » puis « Oui, envoyer maintenant ». Aucune tâche planifiée n&apos;envoie de message à un client ; seuls le résumé du
+              rapport quotidien et les alertes de surveillance des sites vous sont envoyés, à votre propre adresse (désactivables ci-dessous).
             </p>
           </div>
         </div>
@@ -300,6 +301,15 @@ export default async function PageRegles() {
           initial={{ heure: String(r.heureRapport), email: r.emailRapport ? "oui" : "non", destinataire: r.destinataireRapport }} />
       </Carte>
 
+      <Carte titre="Surveillance des sites — réglable" id="surveillance">
+        <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
+          Aujourd&apos;hui : disponibilité vérifiée toutes les 15 minutes, analyse des signes de piratage chaque nuit ; alerte par e-mail{" "}
+          {fort(r.alertesSurveillance ? `envoyée à ${r.destinataireRapport || adresseRapport || "votre adresse"}` : "désactivée")}. Un incident s&apos;ouvre après deux
+          vérifications en échec de suite (une coupure de quelques secondes ne déclenche rien). Jamais aucun message à un client.
+        </div>
+        <FormulaireReglagesSurveillance action={actionReglagesSurveillance} initial={r.alertesSurveillance ? "oui" : "non"} />
+      </Carte>
+
       <Carte titre="Vos coordonnées — réglables" id="coordonnees">
         <p className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
           Reprises avec votre logo dans les rapports PDF. Les champs laissés vides n&apos;apparaissent pas.
@@ -334,7 +344,7 @@ export default async function PageRegles() {
             regles={[
               <>{fort("Aucun e-mail n'est envoyé à un client sans votre validation explicite")}, message par message.</>,
               <>Un e-mail ne part qu&apos;après « Envoyer » puis {fort("« Oui, envoyer maintenant »")} ; aucune tâche planifiée n&apos;écrit à un client.</>,
-              <>Seule exception automatique : le {fort("résumé du rapport quotidien")}, envoyé à votre propre adresse, une fois par jour au plus.</>,
+              <>Seules exceptions automatiques, toujours à votre propre adresse : le {fort("résumé du rapport quotidien")} (une fois par jour au plus) et les {fort("alertes de surveillance")} (une par incident).</>,
               <>« Préparer l&apos;e-mail » d&apos;un rappel crée seulement un {fort("brouillon")}, modifiable ; le rappel passe « traité » une fois l&apos;e-mail parti.</>,
               <>« Renvoyer » envoie une {fort("copie identique")}, à la même adresse ou à une autre, après confirmation ; le renvoi est relié à l&apos;original.</>,
               <>Chaque envoi vous est adressé en {fort("copie cachée")} ; tous les e-mails restent dans l&apos;historique (page E-mails et fiche client).</>,

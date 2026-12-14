@@ -48,3 +48,17 @@ export function FormulaireReglagesRapport({ action, initial, adresseParDefaut }:
     </form>
   );
 }
+
+/** Réglage des alertes de surveillance des sites (e-mail à Hugo seul). */
+export function FormulaireReglagesSurveillance({ action, initial }: { action: ActionFormulaire; initial: string }) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  return (
+    <form action={envoyer} key={etat.tentative ?? 0} className="space-y-5" noValidate>
+      <Retour etat={etat} />
+      <Liste libelle="Alerte par e-mail" name="alertes" defaultValue={etat.valeurs?.alertes ?? initial} erreur={etat.champs?.alertes}
+        options={[{ valeur: "oui", libelle: "Oui, me prévenir dès qu'un site tombe ou semble piraté" }, { valeur: "non", libelle: "Non, je consulte la page Surveillance et le rapport" }]}
+        aide="L'alerte part à l'adresse du rapport quotidien, une seule fois par incident, puis un message quand le site revient." />
+      <BoutonEnvoi enCours="Enregistrement…">Enregistrer le réglage de surveillance</BoutonEnvoi>
+    </form>
+  );
+}

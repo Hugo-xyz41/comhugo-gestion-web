@@ -1,0 +1,437 @@
+import { randomUUID } from "node:crypto";
+import type { Pool } from "mysql2/promise";
+import { journaliser } from "@/lib/auth/commun";
+import { executer, lignes, type Requetable } from "@/lib/db";
+import {
+  analyserSecurite,
+  ECHECS_AVANT_INCIDENT,
+  evaluerDisponibilite,
+  hotesScripts,
+  marquerVerifies,
+  NIVEAUX_SECURITE,
+  type Constat,
+  type Controle,
+  type EtatDisponibilite,
+  type NiveauSecurite,
+  type Reference,
+} from "@/lib/surveillance/analyse";
+import { adresseEssai, LECTEUR_REEL, type Lecteur } from "@/lib/surveillance/lecture";
+import { aujourdhuiParis } from "./dates";
+import { envoyerAHugo, type OptionsMessage } from "./messages-hugo";
+import { heureParis } from "./rappels";
+import { lireReglages } from "./reglages";
+import { echec, estUuid, formaterHorodatage, type Auteur, type ResultatMetier } from "./validation";
+
+/**
+ * Surveillance des sites actifs :
+ *  - disponibilité à chaque passage de la tâche planifiée (toutes les 15 minutes) : une visite légère de la page d'accueil ;
+ *  - signes de piratage une fois par jour (la nuit) : page d'accueil vue par un visiteur et par Google, comparée à la référence.
+ * Un incident s'ouvre après 2 échecs consécutifs (ou dès un signe de piratage) ; Hugo reçoit UNE alerte par incident,
+ * puis un message quand le site revient. Jamais aucun e-mail à un client.
+ */
+
+export type OptionsSurveillance = OptionsMessage & { lecteur?: Lecteur; maintenant?: Date; pauseMs?: number };
+
+type SiteSuivi = { id: string; nom: string; url: string; clientId: string; clientNom: string };
+
+async function sitesSuivis(base: Requetable, siteId?: string): Promise<SiteSuivi[]> {
+  const resultat = await lignes<{ id: string; name: string; url: string; client_id: string; client_name: string }>(
+    base,
+    `SELECT s.id, s.name, s.url, c.id AS client_id, c.name AS client_name FROM sites s JOIN clients c ON c.id = s.client_id
+      WHERE s.archived_at IS NULL AND c.archived_at IS NULL ${siteId ? "AND s.id = ?" : ""} ORDER BY s.name`,
+    siteId ? [siteId] : [],
+  );
+  return resultat.map((l) => ({ id: l.id, nom: l.name, url: l.url, clientId: l.client_id, clientNom: l.client_name })).filter((s) => !adresseEssai(s.url));
+}
+
+// ── Alertes ─────────────────────────────────────────────────────────────────
+
+type Incident = { id: string; siteId: string; type: "panne" | "securite"; resume: string; debut: Date; alerteEnvoyee: boolean };
+
+const lien = (options: OptionsMessage) => `${(options.adresseApp ?? process.env.APP_URL ?? "").replace(/\/+$/, "")}/surveillance`;
+
+async function alerter(base: Requetable, incident: Incident, texte: { objet: string; corps: string }, colonne: "alert_email_id" | "recovery_email_id", options: OptionsMessage) {
+  const { alertesSurveillance } = await lireReglages(base);
+  if (!alertesSurveillance) {
+    if (colonne === "alert_email_id") await executer(base, "UPDATE monitoring_incidents SET alert_note = 'Alertes par e-mail désactivées dans Règles.' WHERE id = ?", [incident.id]);
+    return;
+  }
+  const r = await envoyerAHugo(base, { type: "alerte", ...texte }, null, {
+    ...options,
+    reserver: async (emailId) =>
+      (await executer(base, `UPDATE monitoring_incidents SET ${colonne} = ?, alert_note = NULL, updated_at = UTC_TIMESTAMP(3) WHERE id = ? AND ${colonne} IS NULL`, [emailId, incident.id])).affectedRows === 1,
+  });
+  if (!r.ok && r.erreur !== "déjà envoyé")
+    await executer(base, "UPDATE monitoring_incidents SET alert_note = ? WHERE id = ?", [`Alerte non envoyée : ${r.erreur}`.slice(0, 300), incident.id]);
+}
+
+/** Ouvre un incident s'il n'y en a pas déjà un du même type pour ce site (la base l'interdit). Renvoie l'incident créé, sinon null. */
+async function ouvrirIncident(base: Requetable, site: SiteSuivi, type: "panne" | "securite", resume: string, details: unknown): Promise<Incident | null> {
+  const id = randomUUID();
+  const r = await executer(
+    base,
+    `INSERT IGNORE INTO monitoring_incidents (id, site_id, kind, summary, details, started_at, open_key, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3), ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+    [id, site.id, type, resume.slice(0, 500), details === undefined ? null : JSON.stringify(details), `${site.id}:${type}`],
+  );
+  if (r.affectedRows !== 1) return null;
+  await journaliser(base, { action: type === "panne" ? "site_hors_ligne" : "site_suspect", entite: { type: "site", id: site.id }, details: { libelle: `${site.nom} : ${resume}`.slice(0, 300), client_id: site.clientId } });
+  return { id, siteId: site.id, type, resume, debut: new Date(), alerteEnvoyee: false };
+}
+
+async function fermerIncident(base: Requetable, siteId: string, type: "panne" | "securite", parUtilisateur: string | null = null): Promise<(Incident & { fin: Date }) | null> {
+  const [ouvert] = await lignes<{ id: string; summary: string; started_at: Date; alert_email_id: string | null }>(
+    base,
+    "SELECT id, summary, started_at, alert_email_id FROM monitoring_incidents WHERE site_id = ? AND kind = ? AND ended_at IS NULL",
+    [siteId, type],
+  );
+  if (!ouvert) return null;
+  const r = await executer(
+    base,
+    "UPDATE monitoring_incidents SET ended_at = UTC_TIMESTAMP(3), open_key = NULL, resolved_by = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ? AND ended_at IS NULL",
+    [parUtilisateur, ouvert.id],
+  );
+  if (r.affectedRows !== 1) return null;
+  return { id: ouvert.id, siteId, type, resume: ouvert.summary, debut: ouvert.started_at, alerteEnvoyee: Boolean(ouvert.alert_email_id), fin: new Date() };
+}
+
+/** « 2 h 15 min », « 35 min ». */
+export function dureeLisible(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const heures = Math.floor(minutes / 60);
+  if (heures < 48) return `${heures} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
+  return `${Math.round(heures / 24)} jours`;
+}
+
+// ── Disponibilité ───────────────────────────────────────────────────────────
+
+export type BilanSurveillance = { sites: number; enLigne: number; lents: number; horsLigne: number; nouveauxIncidents: number; retablis: number };
+
+async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur, options: OptionsMessage): Promise<{ controle: Controle; nouveau: boolean; retabli: boolean }> {
+  const controle = evaluerDisponibilite(await lecteur(site.url, { agent: "surveillance" }));
+  await executer(
+    base,
+    `INSERT INTO site_monitoring (site_id, status, failures, http_status, response_ms, error, final_url, checked_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))
+     ON DUPLICATE KEY UPDATE status = VALUES(status), failures = IF(VALUES(failures) = 0, 0, failures + 1), http_status = VALUES(http_status),
+       response_ms = VALUES(response_ms), error = VALUES(error), final_url = VALUES(final_url), checked_at = VALUES(checked_at), updated_at = VALUES(updated_at)`,
+    [site.id, controle.etat, controle.ok ? 0 : 1, controle.statut, controle.duree, controle.erreur?.slice(0, 300) ?? null, controle.urlFinale.slice(0, 2048)],
+  );
+  await executer(base, "INSERT INTO monitoring_checks (site_id, checked_at, ok, http_status, response_ms) VALUES (?, UTC_TIMESTAMP(3), ?, ?, ?)", [
+    site.id, controle.ok ? 1 : 0, controle.statut, controle.duree,
+  ]);
+  if (!controle.ok) {
+    const [etat] = await lignes<{ failures: number }>(base, "SELECT failures FROM site_monitoring WHERE site_id = ?", [site.id]);
+    if (Number(etat?.failures ?? 0) < ECHECS_AVANT_INCIDENT) return { controle, nouveau: false, retabli: false };
+    const incident = await ouvrirIncident(base, site, "panne", controle.erreur ?? "site injoignable", { statut: controle.statut, erreur: controle.erreur });
+    if (!incident) return { controle, nouveau: false, retabli: false };
+    await alerter(base, incident, {
+      objet: `Alerte : ${site.nom} est hors ligne`,
+      corps: [
+        "Bonjour Hugo,",
+        "",
+        `Le site **${site.nom}** (${site.url}) ne répond plus normalement depuis au moins deux vérifications.`,
+        "",
+        `Problème constaté : ${controle.erreur ?? "site injoignable"}.`,
+        `Client : ${site.clientNom}.`,
+        "",
+        "Vous recevrez un message dès qu'il sera de nouveau en ligne.",
+        lien(options) ? `Surveillance : ${lien(options)}` : "",
+        "",
+        "Ce message vous est destiné : votre client n'a reçu aucun e-mail.",
+      ].join("\n"),
+    }, "alert_email_id", options);
+    return { controle, nouveau: true, retabli: false };
+  }
+  const ferme = await fermerIncident(base, site.id, "panne");
+  if (!ferme) return { controle, nouveau: false, retabli: false };
+  await journaliser(base, { action: "site_retabli", entite: { type: "site", id: site.id }, details: { libelle: `${site.nom} de nouveau en ligne`, client_id: site.clientId } });
+  if (ferme.alerteEnvoyee)
+    await alerter(base, ferme, {
+      objet: `Rétabli : ${site.nom} est de nouveau en ligne`,
+      corps: [
+        "Bonjour Hugo,",
+        "",
+        `Le site **${site.nom}** (${site.url}) répond de nouveau normalement.`,
+        `Durée de l'incident : environ ${dureeLisible(ferme.fin.getTime() - ferme.debut.getTime())} (depuis le ${formaterHorodatage(ferme.debut)}).`,
+        `Problème constaté : ${ferme.resume}.`,
+        "",
+        "Ce message vous est destiné : votre client n'a reçu aucun e-mail.",
+      ].join("\n"),
+    }, "recovery_email_id", options);
+  return { controle, nouveau: false, retabli: true };
+}
+
+const VERROU_DISPO = "comhugo_surveillance";
+const VERROU_SECU = "comhugo_securite_sites";
+const PARALLELE = 4;
+
+async function avecVerrou<T>(base: Pool, verrou: string, travail: () => Promise<T>): Promise<T | null> {
+  const connexion = await base.getConnection();
+  try {
+    const [v] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(?, 0) AS ok", [verrou]);
+    if (Number(v?.ok) !== 1) return null;
+    try {
+      return await travail();
+    } finally {
+      await lignes(connexion, "SELECT RELEASE_LOCK(?)", [verrou]);
+    }
+  } finally {
+    connexion.release();
+  }
+}
+
+export type ResultatSurveillance = { lance: true; bilan: BilanSurveillance } | { lance: false; raison: string };
+
+/** Vérifie la disponibilité de tous les sites suivis (ou d'un seul). Tâche planifiée : au plus une fois toutes les 10 minutes. */
+export async function lancerSurveillance(
+  base: Pool,
+  options: OptionsSurveillance & { declenchement: "planifie" | "manuel"; siteId?: string } = { declenchement: "planifie" },
+): Promise<ResultatSurveillance> {
+  const maintenant = options.maintenant ?? new Date();
+  if (options.declenchement === "planifie") {
+    const [recent] = await lignes<{ id: number }>(
+      base,
+      "SELECT id FROM job_runs WHERE job = 'surveillance' AND started_at > ? - INTERVAL 10 MINUTE LIMIT 1",
+      [maintenant],
+    );
+    if (recent) return { lance: false, raison: "déjà fait il y a moins de 10 minutes" };
+  }
+  const resultat = await avecVerrou(base, VERROU_DISPO, async () => {
+    const execution = await executer(
+      base,
+      "INSERT INTO job_runs (job, trigger_kind, run_date, status, started_at) VALUES ('surveillance', ?, ?, 'en_cours', ?)",
+      [options.declenchement, aujourdhuiParis(maintenant), maintenant],
+    );
+    const bilan: BilanSurveillance = { sites: 0, enLigne: 0, lents: 0, horsLigne: 0, nouveauxIncidents: 0, retablis: 0 };
+    try {
+      const sites = await sitesSuivis(base, options.siteId);
+      const lecteur = options.lecteur ?? LECTEUR_REEL;
+      for (let i = 0; i < sites.length; i += PARALLELE) {
+        const lot = await Promise.all(sites.slice(i, i + PARALLELE).map((s) => controlerSite(base, s, lecteur, options)));
+        for (const r of lot) {
+          bilan.sites++;
+          bilan[({ en_ligne: "enLigne", lent: "lents", hors_ligne: "horsLigne" } as const)[r.controle.etat]]++;
+          if (r.nouveau) bilan.nouveauxIncidents++;
+          if (r.retabli) bilan.retablis++;
+        }
+      }
+      await executer(base, "UPDATE job_runs SET status = 'reussi', details = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?", [JSON.stringify(bilan), execution.insertId]);
+      return bilan;
+    } catch (erreur) {
+      await executer(base, "UPDATE job_runs SET status = 'echec', details = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?", [
+        JSON.stringify({ erreur: String((erreur as Error).message ?? erreur).slice(0, 500) }), execution.insertId,
+      ]);
+      throw erreur;
+    }
+  });
+  return resultat ? { lance: true, bilan: resultat } : { lance: false, raison: "vérification déjà en cours" };
+}
+
+// ── Sécurité ────────────────────────────────────────────────────────────────
+
+export type BilanSecurite = { sites: number; suspects: number; aVerifier: number; nouveauxIncidents: number };
+
+type DonneesSecurite = { constats: Constat[]; scripts: string[]; comparaisonGoogle: boolean };
+
+async function analyserSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur, options: OptionsMessage): Promise<{ niveau: NiveauSecurite; nouveau: boolean }> {
+  const visiteur = await lecteur(site.url, { agent: "surveillance" });
+  const google = visiteur.ok ? await lecteur(site.url, { agent: "google" }) : null;
+  const [ligne] = await lignes<{ baseline: string | Reference | null }>(base, "SELECT baseline FROM site_monitoring WHERE site_id = ?", [site.id]);
+  const reference = ligne?.baseline ? (typeof ligne.baseline === "string" ? (JSON.parse(ligne.baseline) as Reference) : ligne.baseline) : null;
+  if (!visiteur.ok) return { niveau: "ras", nouveau: false }; // site injoignable : c'est la surveillance de disponibilité qui le signale
+  const analyse = analyserSecurite({ adresseSite: site.url, visiteur, google, reference });
+  const donnees: DonneesSecurite = { constats: analyse.constats, scripts: hotesScripts(visiteur.corps, visiteur.urlFinale), comparaisonGoogle: analyse.comparaisonGoogle };
+  await executer(
+    base,
+    `INSERT INTO site_monitoring (site_id, security_status, security_findings, security_checked_at, baseline, updated_at)
+     VALUES (?, ?, ?, UTC_TIMESTAMP(3), ?, UTC_TIMESTAMP(3))
+     ON DUPLICATE KEY UPDATE security_status = VALUES(security_status), security_findings = VALUES(security_findings),
+       security_checked_at = VALUES(security_checked_at), baseline = VALUES(baseline), updated_at = VALUES(updated_at)`,
+    [site.id, analyse.niveau, JSON.stringify(donnees), JSON.stringify(analyse.reference)],
+  );
+  if (analyse.niveau !== "suspect") {
+    await fermerIncident(base, site.id, "securite");
+    return { niveau: analyse.niveau, nouveau: false };
+  }
+  const suspects = analyse.constats.filter((c) => c.niveau === "suspect");
+  const incident = await ouvrirIncident(base, site, "securite", suspects.map((c) => c.titre).join(" ; "), suspects);
+  if (!incident) return { niveau: analyse.niveau, nouveau: false };
+  await alerter(base, incident, {
+    objet: `Alerte sécurité : signe de piratage possible sur ${site.nom}`,
+    corps: [
+      "Bonjour Hugo,",
+      "",
+      `L'analyse de la page d'accueil de **${site.nom}** (${site.url}) a repéré ${suspects.length > 1 ? "des signes" : "un signe"} de piratage possible :`,
+      "",
+      ...suspects.map((c) => `• ${c.titre} — ${c.detail}`),
+      "",
+      "À faire : ouvrez le site (de préférence dans une fenêtre privée), vérifiez la page et l'administration WordPress. S'il s'agit d'un faux signal, marquez-le « vérifié » dans l'application.",
+      lien(options) ? `Surveillance : ${lien(options)}` : "",
+      "",
+      "Ce message vous est destiné : votre client n'a reçu aucun e-mail.",
+    ].join("\n"),
+  }, "alert_email_id", options);
+  return { niveau: analyse.niveau, nouveau: true };
+}
+
+export type ResultatSecurite = { lance: true; bilan: BilanSecurite } | { lance: false; raison: string };
+
+/** Heure de Paris à partir de laquelle l'analyse de la nuit se fait. */
+export const HEURE_ANALYSE = 3;
+
+/** Analyse de sécurité : tâche planifiée une fois par jour, à partir de 3 h ; ou à la demande (un site ou tous). */
+export async function lancerAnalyseSecurite(
+  base: Pool,
+  options: OptionsSurveillance & { declenchement: "planifie" | "manuel"; siteId?: string } = { declenchement: "planifie" },
+): Promise<ResultatSecurite> {
+  const maintenant = options.maintenant ?? new Date();
+  const jour = aujourdhuiParis(maintenant);
+  if (options.declenchement === "planifie") {
+    if (heureParis(maintenant) < HEURE_ANALYSE) return { lance: false, raison: `avant ${HEURE_ANALYSE} h` };
+    const [deja] = await lignes<{ id: number }>(base, "SELECT id FROM job_runs WHERE job = 'securite' AND trigger_kind = 'planifie' AND run_date = ? AND status IN ('reussi', 'en_cours') LIMIT 1", [jour]);
+    if (deja) return { lance: false, raison: "déjà fait aujourd'hui" };
+  }
+  const resultat = await avecVerrou(base, VERROU_SECU, async () => {
+    const execution = await executer(base, "INSERT INTO job_runs (job, trigger_kind, run_date, status, started_at) VALUES ('securite', ?, ?, 'en_cours', UTC_TIMESTAMP(3))", [options.declenchement, jour]);
+    const bilan: BilanSecurite = { sites: 0, suspects: 0, aVerifier: 0, nouveauxIncidents: 0 };
+    try {
+      const lecteur = options.lecteur ?? LECTEUR_REEL;
+      const sites = await sitesSuivis(base, options.siteId);
+      for (const [i, site] of sites.entries()) {
+        if (i > 0) await new Promise((r) => setTimeout(r, options.pauseMs ?? 1_000));
+        const r = await analyserSite(base, site, lecteur, options);
+        bilan.sites++;
+        if (r.niveau === "suspect") bilan.suspects++;
+        if (r.niveau === "a_verifier") bilan.aVerifier++;
+        if (r.nouveau) bilan.nouveauxIncidents++;
+      }
+      if (!options.siteId) {
+        await executer(base, "DELETE FROM monitoring_checks WHERE checked_at < UTC_TIMESTAMP(3) - INTERVAL 35 DAY");
+        await executer(base, "DELETE FROM job_runs WHERE job = 'surveillance' AND started_at < UTC_TIMESTAMP(3) - INTERVAL 35 DAY");
+      }
+      await executer(base, "UPDATE job_runs SET status = 'reussi', details = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?", [JSON.stringify(bilan), execution.insertId]);
+      return bilan;
+    } catch (erreur) {
+      await executer(base, "UPDATE job_runs SET status = 'echec', details = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?", [
+        JSON.stringify({ erreur: String((erreur as Error).message ?? erreur).slice(0, 500) }), execution.insertId,
+      ]);
+      throw erreur;
+    }
+  });
+  return resultat ? { lance: true, bilan: resultat } : { lance: false, raison: "analyse déjà en cours" };
+}
+
+/** Hugo a vérifié le site : les signes actuels ne seront plus signalés, l'incident de sécurité est clos. */
+export async function marquerSiteVerifie(base: Requetable, siteId: string, auteur: Auteur): Promise<ResultatMetier> {
+  if (!estUuid(siteId)) return echec("Site introuvable.");
+  const [l] = await lignes<{ name: string; client_id: string; security_findings: string | DonneesSecurite | null; baseline: string | Reference | null }>(
+    base,
+    "SELECT s.name, s.client_id, m.security_findings, m.baseline FROM site_monitoring m JOIN sites s ON s.id = m.site_id WHERE m.site_id = ?",
+    [siteId],
+  );
+  if (!l) return echec("Ce site n'a pas encore été analysé.");
+  const json = <T,>(v: string | T | null): T | null => (v === null ? null : typeof v === "string" ? (JSON.parse(v) as T) : v);
+  const donnees = json<DonneesSecurite>(l.security_findings);
+  const reference = marquerVerifies(json<Reference>(l.baseline), donnees?.constats ?? [], donnees?.scripts ?? null);
+  await executer(
+    base,
+    "UPDATE site_monitoring SET security_status = 'ras', security_findings = ?, baseline = ?, updated_at = UTC_TIMESTAMP(3) WHERE site_id = ?",
+    [JSON.stringify({ ...(donnees ?? { scripts: [], comparaisonGoogle: false }), constats: [] }), JSON.stringify(reference), siteId],
+  );
+  await fermerIncident(base, siteId, "securite", auteur.userId);
+  await journaliser(base, { ...auteur, action: "site_verifie", entite: { type: "site", id: siteId }, details: { libelle: `${l.name} : signes vérifiés (faux signal)`, client_id: l.client_id, constats: (donnees?.constats ?? []).map((c) => c.signature) } });
+  return { ok: true };
+}
+
+// ── Lecture ─────────────────────────────────────────────────────────────────
+
+export type LigneSurveillance = {
+  siteId: string;
+  siteNom: string;
+  url: string;
+  clientId: string;
+  clientNom: string;
+  essai: boolean;
+  etat: EtatDisponibilite | null;
+  statut: number | null;
+  dureeMs: number | null;
+  erreur: string | null;
+  verifieLe: Date | null;
+  dispo24h: number | null;
+  dispo30j: number | null;
+  securite: NiveauSecurite | null;
+  constats: Constat[];
+  comparaisonGoogle: boolean;
+  analyseLe: Date | null;
+  panneDepuis: Date | null;
+};
+
+export async function listerSurveillance(base: Requetable): Promise<LigneSurveillance[]> {
+  const resultat = await lignes<{
+    id: string; name: string; url: string; client_id: string; client_name: string;
+    status: EtatDisponibilite | null; http_status: number | null; response_ms: number | null; error: string | null; checked_at: Date | null;
+    security_status: NiveauSecurite | null; security_findings: string | DonneesSecurite | null; security_checked_at: Date | null;
+    d24: number | null; d30: number | null; panne: Date | null;
+  }>(
+    base,
+    `SELECT s.id, s.name, s.url, c.id AS client_id, c.name AS client_name,
+            m.status, m.http_status, m.response_ms, m.error, m.checked_at, m.security_status, m.security_findings, m.security_checked_at,
+            (SELECT AVG(k.ok) FROM monitoring_checks k WHERE k.site_id = s.id AND k.checked_at >= UTC_TIMESTAMP(3) - INTERVAL 1 DAY) AS d24,
+            (SELECT AVG(k.ok) FROM monitoring_checks k WHERE k.site_id = s.id AND k.checked_at >= UTC_TIMESTAMP(3) - INTERVAL 30 DAY) AS d30,
+            (SELECT i.started_at FROM monitoring_incidents i WHERE i.site_id = s.id AND i.kind = 'panne' AND i.ended_at IS NULL) AS panne
+       FROM sites s JOIN clients c ON c.id = s.client_id LEFT JOIN site_monitoring m ON m.site_id = s.id
+      WHERE s.archived_at IS NULL AND c.archived_at IS NULL
+      ORDER BY s.name`,
+  );
+  const rang = (l: LigneSurveillance) => (l.essai ? 9 : l.panneDepuis || l.etat === "hors_ligne" ? 0 : l.securite === "suspect" ? 1 : l.securite === "a_verifier" ? 2 : l.etat === "lent" ? 3 : l.etat === null ? 4 : 5);
+  return resultat
+    .map((l) => {
+      const donnees = l.security_findings ? (typeof l.security_findings === "string" ? (JSON.parse(l.security_findings) as DonneesSecurite) : l.security_findings) : null;
+      return {
+        siteId: l.id, siteNom: l.name, url: l.url, clientId: l.client_id, clientNom: l.client_name, essai: adresseEssai(l.url),
+        etat: l.status, statut: l.http_status === null ? null : Number(l.http_status), dureeMs: l.response_ms === null ? null : Number(l.response_ms),
+        erreur: l.error, verifieLe: l.checked_at,
+        dispo24h: l.d24 === null ? null : Math.round(Number(l.d24) * 1000) / 10,
+        dispo30j: l.d30 === null ? null : Math.round(Number(l.d30) * 1000) / 10,
+        securite: l.security_status, constats: donnees?.constats ?? [], comparaisonGoogle: donnees?.comparaisonGoogle ?? false,
+        analyseLe: l.security_checked_at, panneDepuis: l.panne,
+      };
+    })
+    .sort((a, b) => rang(a) - rang(b) || a.siteNom.localeCompare(b.siteNom, "fr"));
+}
+
+export type IncidentListe = {
+  id: string; siteId: string; siteNom: string; clientId: string; clientNom: string; type: "panne" | "securite"; resume: string;
+  debut: Date; fin: Date | null; alerte: boolean; noteAlerte: string | null; verifieParHugo: boolean;
+};
+
+export async function listerIncidents(base: Requetable, options: { ouverts?: boolean; limite?: number } = {}): Promise<IncidentListe[]> {
+  const resultat = await lignes<{
+    id: string; site_id: string; site_name: string; client_id: string; client_name: string; kind: "panne" | "securite"; summary: string;
+    started_at: Date; ended_at: Date | null; alert_email_id: string | null; alert_note: string | null; resolved_by: string | null;
+  }>(
+    base,
+    `SELECT i.*, s.name AS site_name, c.id AS client_id, c.name AS client_name FROM monitoring_incidents i
+       JOIN sites s ON s.id = i.site_id JOIN clients c ON c.id = s.client_id
+      ${options.ouverts ? "WHERE i.ended_at IS NULL AND s.archived_at IS NULL AND c.archived_at IS NULL" : ""}
+      ORDER BY i.ended_at IS NULL DESC, i.started_at DESC LIMIT ${Math.max(1, Math.min(500, options.limite ?? 100))}`,
+  );
+  return resultat.map((l) => ({
+    id: l.id, siteId: l.site_id, siteNom: l.site_name, clientId: l.client_id, clientNom: l.client_name, type: l.kind, resume: l.summary,
+    debut: l.started_at, fin: l.ended_at, alerte: Boolean(l.alert_email_id), noteAlerte: l.alert_note, verifieParHugo: Boolean(l.resolved_by),
+  }));
+}
+
+export async function compterSurveillance(base: Requetable): Promise<{ surveilles: number; horsLigne: number; suspects: number; aVerifier: number }> {
+  const liste = (await listerSurveillance(base)).filter((l) => !l.essai);
+  return {
+    surveilles: liste.length,
+    horsLigne: liste.filter((l) => l.panneDepuis).length,
+    suspects: liste.filter((l) => l.securite === "suspect").length,
+    aVerifier: liste.filter((l) => l.securite === "a_verifier").length,
+  };
+}
+
+export { NIVEAUX_SECURITE };

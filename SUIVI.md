@@ -253,8 +253,22 @@ Découpage validé par Hugo le 14/12/2026 : 7a (tableau de bord, filtres, rappor
 - [x] Tableau de bord : actions prioritaires (calculées en direct) avec filtres par date, client, type de prestation, niveau de maintenance, statut, échéance et priorité ; nouveaux chiffres : contrats actifs, hébergements, noms de domaine, contrats de maintenance, sites sans maintenance, e-mails envoyés ce mois-ci, audits SEO réalisés
 - [x] Règles : carte « Rapport quotidien — réglable » (heure, résumé oui/non, adresse) ; règles fixes des e-mails mises à jour (seule exception automatique : le résumé à Hugo)
 - [x] Tests : 234/234 (classement, filtres, résumé, PDF, heure d'été ; sur base réelle : heure, une seule fois par jour, un seul résumé, préproduction redirigée, développement bloqué, résumé désactivé, historique)
-- [ ] Essai par Hugo en préproduction, puis publication
+- [x] Essai par Hugo en préproduction : validé le 14/12/2026 (publication groupée avec la surveillance des sites)
 - [ ] Étape 7b : imports Trello (JSON, CSV, Excel) et exports CSV / Excel
+
+## Surveillance des sites (14/12/2026, branche `fonction/surveillance-sites`, en préproduction pour essai)
+
+Demandée par Hugo le 14/12/2026, avant la publication de 7a. Choix validés : vérification toutes les 15 minutes ; alerte par e-mail immédiate à Hugo seul ; pas de liste noire Google (Web Risk payant) pour l'instant.
+
+- [x] Disponibilité de chaque site actif à chaque passage de la tâche planifiée (15 min) : une visite de la page d'accueil (redirections suivies, 15 s maximum, adresses internes refusées, adresses d'essai `.example` ignorées) ; en panne si injoignable, erreur 5xx, 404, message d'erreur de base de données ou PHP, écran blanc ; « lent » au-delà de 5 s ; un pare-feu qui refuse le robot (401/403/429) n'est pas une panne
+- [x] Incident ouvert après 2 échecs de suite (pas de fausse alerte pour une coupure de quelques secondes) ; un seul incident ouvert par site et par type (contrôle fait par la base) ; **une seule alerte** par incident, puis un message « rétabli »
+- [x] Analyse de sécurité chaque nuit (à partir de 3 h) : page d'accueil vue par un visiteur et par Google ; signes repérés : message de pirate, spam pharmaceutique ou de casino, texte japonais/chinois inattendu, script dissimulé ou de minage, cadre invisible, liens cachés, redirection vers un autre site, contenu montré seulement à Google, nouveau script externe par rapport à la référence ; bouton « J'ai vérifié : faux signal »
+- [x] Alertes : à l'adresse du rapport quotidien, jamais à un client ; mêmes règles d'envoi (préproduction : adresse de test ; développement : rien) ; désactivables dans Règles ; jamais comptées parmi les e-mails aux clients
+- [x] Page « Surveillance » (état, temps de réponse, disponibilité 24 h / 30 j, constats, historique des incidents, vérification à la demande) ; chiffres sur l'Accueil ; incidents en cours en urgent dans le rapport de 9 h
+- [x] Tests : 256/256 (règles de panne et de piratage ; sur base réelle : 2 échecs avant incident, une seule alerte, retour en ligne, analyse de nuit une fois par jour, faux signal, préproduction redirigée, développement bloqué, alertes désactivées)
+- [ ] Essai par Hugo en préproduction, puis publication (avec 7a)
+
+Limite assumée : l'analyse ne voit que la page d'accueil publique, pas les fichiers du serveur ; l'absence de signe n'est pas une garantie.
 
 ## Décisions techniques
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Archive, BadgeCheck, BellRing, CalendarClock, FileClock, FilePen, Globe, Layers, MailWarning, ScanSearch, Send, Server, ShieldAlert, Target, TriangleAlert, UserRoundSearch, Users, Wrench, FileWarning, Link2, type LucideIcon } from "lucide-react";
+import { Activity, Archive, BadgeCheck, ShieldX, BellRing, CalendarClock, FileClock, FilePen, Globe, Layers, MailWarning, ScanSearch, Send, Server, ShieldAlert, Target, TriangleAlert, UserRoundSearch, Users, Wrench, FileWarning, Link2, type LucideIcon } from "lucide-react";
 import { Picto } from "@/components/icones";
 import { LienBouton, TitreSection } from "@/components/page";
 import { etatCompte } from "@/lib/auth/compte";
@@ -11,6 +11,7 @@ import { compterRappelsATraiter } from "@/lib/metier/rappels";
 import { compterEmails } from "@/lib/metier/emails";
 import { compterProspection } from "@/lib/metier/prospects";
 import { compterInterventions } from "@/lib/metier/technique";
+import { compterSurveillance } from "@/lib/metier/surveillance";
 import { compterAccueil, compterContrats } from "@/lib/metier/accueil";
 import { listerPrestations } from "@/lib/metier/prestations";
 import { filtrerElements, rapportEnDirect } from "@/lib/metier/rapport";
@@ -74,7 +75,7 @@ type Proprietes = { searchParams: Promise<Record<string, string | string[] | und
 
 export default async function Accueil({ searchParams }: Proprietes) {
   const session = await exigerSession();
-  const [compte, fiches, renouvellements, rappels, emails, prospection, technique, accueil, prestations, direct, parametres] = await Promise.all([
+  const [compte, fiches, renouvellements, rappels, emails, prospection, technique, accueil, prestations, direct, parametres, surveillance] = await Promise.all([
     etatCompte(db(), session),
     compterFiches(db()),
     compterRenouvellements(db()),
@@ -86,6 +87,7 @@ export default async function Accueil({ searchParams }: Proprietes) {
     listerPrestations(db()),
     rapportEnDirect(db()),
     searchParams,
+    compterSurveillance(db()),
   ]);
   const contrats = compterContrats(prestations);
   const filtres = lireFiltres(parametres);
@@ -209,12 +211,16 @@ export default async function Accueil({ searchParams }: Proprietes) {
 
       <section>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <TitreSection>Technique</TitreSection>
+          <TitreSection>Technique et surveillance</TitreSection>
           <Link href="/technique" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
             Voir les interventions
           </Link>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Chiffre valeur={surveillance.horsLigne} libelle={`site${pluriel(surveillance.horsLigne)} hors ligne`} icone={Activity} href="/surveillance" alerte />
+          <Chiffre valeur={surveillance.suspects} libelle={`site${pluriel(surveillance.suspects)} avec un signe de piratage possible`} icone={ShieldX} href="/surveillance" alerte />
+          <Chiffre valeur={surveillance.aVerifier} libelle={`site${pluriel(surveillance.aVerifier)} à vérifier (sécurité)`} icone={TriangleAlert} href="/surveillance" />
+          <Chiffre valeur={surveillance.surveilles} libelle={`site${pluriel(surveillance.surveilles)} surveillé${pluriel(surveillance.surveilles)}`} icone={Globe} href="/surveillance" />
           <Chiffre valeur={technique.urgentes} libelle={`site${pluriel(technique.urgentes)} avec une alerte urgente`} icone={ShieldAlert} href="/technique" alerte />
           <Chiffre valeur={technique.total} libelle={`site${pluriel(technique.total)} nécessitant une intervention`} icone={Wrench} href="/technique" />
           <Chiffre valeur={technique.fichesVides} libelle={`fiche${pluriel(technique.fichesVides)} technique${pluriel(technique.fichesVides)} à remplir`} icone={TriangleAlert} href="/technique" />

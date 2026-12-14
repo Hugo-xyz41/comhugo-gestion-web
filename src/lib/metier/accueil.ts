@@ -46,7 +46,7 @@ export async function compterAccueil(base: Requetable, aujourdhui = aujourdhuiPa
     ),
     lignes<{ n: number }>(
       base,
-      "SELECT COUNT(*) AS n FROM outbound_emails WHERE status = 'envoye' AND kind NOT IN ('essai', 'rapport') AND sent_at >= ?",
+      "SELECT COUNT(*) AS n FROM outbound_emails WHERE status = 'envoye' AND kind NOT IN ('essai', 'rapport', 'alerte') AND sent_at >= ?",
       [debutMois],
     ),
     lignes<{ n: number }>(base, "SELECT COUNT(*) AS n FROM seo_audits WHERE status = 'termine'"),

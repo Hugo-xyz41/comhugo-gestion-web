@@ -1,4 +1,5 @@
 import {
+  Activity,
   Archive,
   ArchiveRestore,
   BadgeCheck,
@@ -72,7 +73,7 @@ export const ICONES = {
   accueil: House, clients: Users, sites: Globe, technique: Wrench, prestations: Layers, rappels: BellRing, emails: Mail,
   prospection: Target, calendrier: CalendarDays, formules: Package, regles: Scale, signature: PenLine, securite: ShieldCheck,
   deconnexion: LogOut, fiches: LayoutGrid, horloge: Clock, euro: Euro, alerte: TriangleAlert, extension: Puzzle, logo: ImagePlus,
-  recherche: Search, statistiques: ChartNoAxesColumn, seo: ScanSearch, rapports: ListChecks,
+  recherche: Search, statistiques: ChartNoAxesColumn, seo: ScanSearch, rapports: ListChecks, surveillance: Activity,
 } as const;
 
 /** Règles « début du texte → icône », de la plus précise à la plus générale. */
@@ -118,6 +119,7 @@ const BOUTONS: [RegExp, LucideIcon][] = [
 /** Titres de cartes et de sections : un mot-clé suffit. */
 const TITRES: [RegExp, LucideIcon][] = [
   [/rapport quotidien|actions prioritaires|^rapports?\b/i, ListChecks],
+  [/surveillance|incidents?/i, Activity],
   [/alerte|urgent|interventions?/i, TriangleAlert],
   [/extension/i, Puzzle],
   [/logo/i, ImagePlus],

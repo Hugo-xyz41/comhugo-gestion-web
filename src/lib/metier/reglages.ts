@@ -35,6 +35,8 @@ export type Reglages = {
   emailRapport: boolean;
   /** Adresse du résumé ; vide : l'adresse de copie cachée (ou d'expédition) des réglages d'envoi. */
   destinataireRapport: string;
+  /** Alerte par e-mail à Hugo quand un site tombe ou présente un signe de piratage. */
+  alertesSurveillance: boolean;
 };
 
 export const CAMPAGNES_SEO = { mensuelle: "Une fois par mois", trimestrielle: "Une fois par trimestre", aucune: "Jamais (audits à la main seulement)" } as const;
@@ -53,6 +55,7 @@ export const REGLAGES_DEFAUT: Reglages = {
   heureRapport: 9,
   emailRapport: true,
   destinataireRapport: "",
+  alertesSurveillance: true,
 };
 
 const CLES: Record<keyof Reglages, string> = {
@@ -68,6 +71,7 @@ const CLES: Record<keyof Reglages, string> = {
   heureRapport: "rapport.heure",
   emailRapport: "rapport.email",
   destinataireRapport: "rapport.destinataire",
+  alertesSurveillance: "surveillance.alertes",
 };
 
 /** « 60, 45, 30 » → [60, 45, 30] (triés, sans doublon). null si la saisie est invalide. */
@@ -107,6 +111,7 @@ export async function lireReglages(base: Requetable): Promise<Reglages> {
   if (valeurs.has(CLES.emailRapport)) r.emailRapport = valeurs.get(CLES.emailRapport) === "true";
   const destinataire = valeurs.get(CLES.destinataireRapport);
   if (destinataire !== undefined && (destinataire === "" || FORMAT_ADRESSE.test(destinataire))) r.destinataireRapport = destinataire;
+  if (valeurs.has(CLES.alertesSurveillance)) r.alertesSurveillance = valeurs.get(CLES.alertesSurveillance) === "true";
   return r;
 }
 
@@ -258,5 +263,20 @@ export async function modifierReglagesRapport(
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
   const modifies = await enregistrer(base, { heureRapport: v.heure, emailRapport: v.email, destinataireRapport: v.destinataire }, auteur, "rapport");
+  return { ok: true, modifies };
+}
+
+const schemaSurveillance = z.object({
+  alertes: z.enum(["oui", "non"], { message: "Choix invalide." }).transform((v) => v === "oui"),
+});
+
+export async function modifierReglagesSurveillance(
+  base: Requetable,
+  donnees: Record<string, unknown>,
+  auteur: Auteur,
+): Promise<ResultatMetier<{ modifies: string[] }>> {
+  const analyse = analyser(schemaSurveillance, donnees);
+  if (!analyse.ok) return analyse;
+  const modifies = await enregistrer(base, { alertesSurveillance: analyse.valeurs.alertes }, auteur, "surveillance");
   return { ok: true, modifies };
 }

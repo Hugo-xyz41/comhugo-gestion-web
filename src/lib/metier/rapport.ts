@@ -2,18 +2,17 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, type Requetable } from "@/lib/db";
-import { destinationEnvoi } from "@/lib/emails/envoi";
-import { composerMessage } from "@/lib/emails/format";
 import { aujourdhuiParis, joursEntre } from "./dates";
-import { envoyerEmail, lireReglagesSmtp, type OptionsEnvoi } from "./emails";
+import { envoyerAHugo, type OptionsMessage } from "./messages-hugo";
 import { ETAPES_PERIODE, STATUTS_EMAIL, type StatutEmail, type TypePrestation } from "./libelles";
 import { listerPrestations, type Prestation } from "./prestations";
 import { listerProspects, type ProspectListe } from "./prospects";
 import { heureParis, listerRappels, type Rappel } from "./rappels";
 import { lireReglages } from "./reglages";
 import { delaiTexte } from "./renouvellements";
+import { listerIncidents, type IncidentListe } from "./surveillance";
 import { listerInterventions, type Intervention } from "./technique";
-import { echec, formaterDate, type Auteur, type ResultatMetier } from "./validation";
+import { echec, formaterDate, formaterHorodatage, type Auteur, type ResultatMetier } from "./validation";
 
 /**
  * Rapport quotidien (cahier des charges, § 5) : chaque matin, à l'heure réglée (9 h par défaut, heure de Paris),
@@ -26,6 +25,7 @@ import { echec, formaterDate, type Auteur, type ResultatMetier } from "./validat
 // ── Contenu ─────────────────────────────────────────────────────────────────
 
 export const RUBRIQUES = {
+  surveillance: "Sites hors ligne ou signe de piratage",
   emails: "E-mails et rappels à valider",
   expires: "Contrats arrivés à échéance",
   devis_a_preparer: "Devis à préparer",
@@ -111,6 +111,8 @@ export type DonneesRapport = {
   /** Prospects dont une relance est à faire. */
   relances: ProspectListe[];
   interventions: Intervention[];
+  /** Incidents de surveillance en cours (site hors ligne, signe de piratage). */
+  incidents?: IncidentListe[];
   rappelsEnvoyes30j: number;
 };
 
@@ -254,6 +256,24 @@ export function construireRapport(d: DonneesRapport, genereLe: Date = new Date()
     });
   }
 
+  for (const i of d.incidents ?? []) {
+    elements.push({
+      ...vide,
+      cle: `surveillance-${i.id}`,
+      rubrique: "surveillance",
+      priorite: "urgent",
+      titre: i.siteNom,
+      detail: i.type === "panne"
+        ? `Hors ligne depuis le ${formaterHorodatage(i.debut)} : ${i.resume.replace(/\.$/, "")}.`
+        : `Signe de piratage possible (depuis le ${formaterHorodatage(i.debut)}) : ${i.resume.replace(/\.$/, "")}. À vérifier.`,
+      lien: "/surveillance",
+      date: null,
+      jours: null,
+      clientId: i.clientId,
+      clientNom: i.clientNom,
+    });
+  }
+
   const ordreRubrique = Object.keys(RUBRIQUES) as Rubrique[];
   elements.sort(
     (a, b) =>
@@ -348,7 +368,7 @@ async function emailsEnAttente(base: Requetable): Promise<EmailEnAttente[]> {
        FROM outbound_emails e
        LEFT JOIN clients c ON c.id = e.client_id
        LEFT JOIN prospects p ON p.id = e.prospect_id
-      WHERE e.status IN ('brouillon', 'erreur', 'a_verifier') AND e.kind NOT IN ('essai', 'rapport')
+      WHERE e.status IN ('brouillon', 'erreur', 'a_verifier') AND e.kind NOT IN ('essai', 'rapport', 'alerte')
       ORDER BY e.created_at
       LIMIT 300`,
   );
@@ -359,12 +379,13 @@ async function emailsEnAttente(base: Requetable): Promise<EmailEnAttente[]> {
 }
 
 export async function lireDonneesRapport(base: Requetable, aujourdhui = aujourdhuiParis()): Promise<DonneesRapport> {
-  const [prestations, rappels, emails, prospects, interventions, [envoyes]] = await Promise.all([
+  const [prestations, rappels, emails, prospects, interventions, incidents, [envoyes]] = await Promise.all([
     listerPrestations(base, { toutes: true }, aujourdhui),
     listerRappels(base),
     emailsEnAttente(base),
     listerProspects(base, {}, aujourdhui),
     listerInterventions(base),
+    listerIncidents(base, { ouverts: true }),
     lignes<{ n: number }>(
       base,
       "SELECT COUNT(*) AS n FROM outbound_emails WHERE kind = 'rappel' AND status = 'envoye' AND sent_at >= UTC_TIMESTAMP(3) - INTERVAL 30 DAY",
@@ -377,6 +398,7 @@ export async function lireDonneesRapport(base: Requetable, aujourdhui = aujourdh
     emails,
     relances: prospects.filter((p) => p.relance.etat === "a_faire"),
     interventions,
+    incidents,
     rappelsEnvoyes30j: Number(envoyes?.n ?? 0),
   };
 }
@@ -505,14 +527,10 @@ export function texteResume(c: ContenuRapport, adresseApp: string): { objet: str
   return { objet, corps };
 }
 
-/** Auteur des envois faits par la tâche planifiée (aucun utilisateur connecté). */
-const TACHE_PLANIFIEE = { userId: null, contexte: undefined } as unknown as Auteur;
-
-export type OptionsResume = OptionsEnvoi & { adresseApp?: string };
+export type OptionsResume = OptionsMessage;
 
 /**
- * Envoie le résumé d'un rapport à l'adresse réglée (jamais à un client). Les règles d'envoi de l'application
- * s'appliquent : en préproduction, le message part seulement à l'adresse de test ; en développement, rien ne part.
+ * Envoie le résumé d'un rapport à Hugo seul (adresse réglée dans Règles), jamais à un client.
  * `reserver` : pour la tâche planifiée, le résumé du jour n'est envoyé qu'une seule fois (réservation en base avant l'envoi).
  */
 export async function envoyerResume(
@@ -523,48 +541,26 @@ export async function envoyerResume(
 ): Promise<ResultatMetier<{ emailId: string }>> {
   const rapport = await lireRapport(base, jour);
   if (!rapport) return echec("Rapport introuvable.");
-  const noter = async (note: string) => {
+  const { objet, corps } = texteResume(rapport.contenu, options.adresseApp ?? process.env.APP_URL ?? "");
+  const { reserver, ...envoi } = options;
+  const resultat = await envoyerAHugo(base, { type: "rapport", objet, corps }, auteur, {
+    ...envoi,
+    reserver: async (emailId) => {
+      const r = await executer(
+        base,
+        `UPDATE daily_reports SET email_id = ?, email_note = NULL WHERE id = ?${reserver ? " AND email_id IS NULL" : ""}`,
+        [emailId, rapport.id],
+      );
+      return r.affectedRows === 1;
+    },
+  });
+  if (!resultat.ok) {
+    if (resultat.erreur === "déjà envoyé") return echec("Le résumé de ce jour a déjà été envoyé.");
+    const note = `Résumé non envoyé : ${resultat.erreur}`;
     await executer(base, "UPDATE daily_reports SET email_note = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?", [note.slice(0, 300), rapport.id]);
     return echec(note);
-  };
-  const [reglages, smtp] = await Promise.all([lireReglages(base), lireReglagesSmtp(base)]);
-  if (!smtp?.motDePasseEnregistre) return noter("Résumé non envoyé : la messagerie d'envoi n'est pas réglée (E-mails › Réglages d'envoi).");
-  const destinataire = reglages.destinataireRapport || smtp.copieCachee || smtp.emailExpediteur;
-  const destination = destinationEnvoi({
-    environnement: options.environnement ?? process.env.APP_ENV,
-    redirection: options.redirection ?? process.env.EMAIL_REDIRECTION,
-    destinataire,
-    copieCachee: null,
-  });
-  if (!destination.ok) return noter(`Résumé non envoyé : ${destination.raison}`);
-
-  const { objet, corps } = texteResume(rapport.contenu, options.adresseApp ?? process.env.APP_URL ?? "");
-  const message = composerMessage({ objet, corps, signature: null });
-  const id = randomUUID();
-  await executer(
-    base,
-    `INSERT INTO outbound_emails (id, kind, to_email, to_name, subject, body_source, body_html, body_text, status, created_by, created_at, updated_at)
-     VALUES (?, 'rapport', ?, 'Hugo Leroy', ?, ?, ?, ?, 'brouillon', ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
-    [id, destinataire, objet, corps, message.html, message.texte, auteur?.userId ?? null],
-  );
-  // Tâche planifiée : un seul résumé par jour, même si deux tâches tournaient en même temps (réservation avant l'envoi).
-  const reserve = await executer(
-    base,
-    `UPDATE daily_reports SET email_id = ?, email_note = NULL WHERE id = ?${options.reserver ? " AND email_id IS NULL" : ""}`,
-    [id, rapport.id],
-  );
-  if (reserve.affectedRows !== 1) {
-    await executer(base, "UPDATE outbound_emails SET status = 'annule', error = 'Résumé du jour déjà envoyé', updated_at = UTC_TIMESTAMP(3) WHERE id = ?", [id]);
-    return echec("Le résumé de ce jour a déjà été envoyé.");
   }
-  const envoi = await envoyerEmail(base, id, auteur ?? TACHE_PLANIFIEE, options);
-  if (!envoi.ok) {
-    await executer(base, "UPDATE daily_reports SET email_note = ? WHERE id = ?", [envoi.erreur.slice(0, 300), rapport.id]);
-    // Brouillon resté sans envoi (refus avant toute tentative) : annulé pour ne pas encombrer la liste des e-mails à envoyer.
-    await executer(base, "UPDATE outbound_emails SET status = 'annule', error = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ? AND status = 'brouillon'", [envoi.erreur.slice(0, 500), id]);
-    return echec(envoi.erreur);
-  }
-  return { ok: true, emailId: id };
+  return { ok: true, emailId: resultat.emailId };
 }
 
 // ── Tâche du matin ──────────────────────────────────────────────────────────

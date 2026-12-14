@@ -5,6 +5,7 @@ import { lireConfiguration } from "@/lib/env";
 import { lancerCalcul } from "@/lib/metier/rappels";
 import { lancerRapport } from "@/lib/metier/rapport";
 import { lancerTachesSeo } from "@/lib/metier/seo";
+import { lancerAnalyseSecurite, lancerSurveillance } from "@/lib/metier/surveillance";
 import { controlesAFaire, lancerControles } from "@/lib/metier/technique";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +22,9 @@ function secretValide(recu: string, attendu: string): boolean {
  * - contrôles techniques des sites (versions WordPress, extensions, PHP, certificats SSL), une fois par jour également ;
  * - audits SEO : campagne automatique (une fois par mois ou par trimestre, selon les Règles) et traitement de la file d'attente ;
  * - rapport quotidien (une fois par jour, à partir de l'heure réglée, 9 h par défaut), après le calcul des rappels.
- *   Contrôles et audits peuvent durer plusieurs minutes : ils sont lancés en arrière-plan et la réponse n'attend pas leur fin.
- * N'envoie aucun e-mail à un client : seul le résumé du rapport quotidien part, à l'adresse de Hugo (si le réglage le prévoit).
+ * - surveillance des sites : disponibilité à chaque passage (toutes les 15 minutes), signes de piratage une fois par nuit (à partir de 3 h).
+ *   Contrôles, audits et surveillance peuvent durer plusieurs minutes : ils sont lancés en arrière-plan et la réponse n'attend pas leur fin.
+ * N'envoie aucun e-mail à un client : seuls le résumé du rapport quotidien et les alertes de surveillance partent, à l'adresse de Hugo (si les réglages le prévoient).
  */
 export async function POST(requete: Request) {
   const entete = requete.headers.get("authorization") ?? "";
@@ -42,5 +44,9 @@ export async function POST(requete: Request) {
   if (technique)
     void lancerControles(db(), { declenchement: "planifie" }).catch((erreur) => console.error("Contrôles techniques :", erreur));
   void lancerTachesSeo(db()).catch((erreur) => console.error("Audits SEO :", erreur));
+  void lancerSurveillance(db(), { declenchement: "planifie" })
+    .catch((erreur) => console.error("Surveillance des sites :", erreur))
+    .then(() => lancerAnalyseSecurite(db(), { declenchement: "planifie" }))
+    .catch((erreur) => console.error("Analyse de sécurité des sites :", erreur));
   return NextResponse.json({ rappels, rapport, technique: { lance: technique } }, { headers: { "Cache-Control": "no-store" } });
 }
