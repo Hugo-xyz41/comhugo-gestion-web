@@ -191,7 +191,7 @@ export async function lancerCalcul(
 
   const connexion = await base.getConnection();
   try {
-    const [verrou] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(?, 0) AS ok", [VERROU]);
+    const [verrou] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(CONCAT(DATABASE(), ':', ?), 0) AS ok", [VERROU]);
     if (Number(verrou?.ok) !== 1) return { lance: false, raison: "calcul déjà en cours" };
     const execution = await executer(
       connexion,
@@ -212,7 +212,7 @@ export async function lancerCalcul(
       ]);
       throw erreur;
     } finally {
-      await lignes(connexion, "SELECT RELEASE_LOCK(?)", [VERROU]);
+      await lignes(connexion, "SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':', ?))", [VERROU]);
     }
   } finally {
     connexion.release();

@@ -171,12 +171,12 @@ const PARALLELE = 4;
 async function avecVerrou<T>(base: Pool, verrou: string, travail: () => Promise<T>): Promise<T | null> {
   const connexion = await base.getConnection();
   try {
-    const [v] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(?, 0) AS ok", [verrou]);
+    const [v] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(CONCAT(DATABASE(), ':', ?), 0) AS ok", [verrou]);
     if (Number(v?.ok) !== 1) return null;
     try {
       return await travail();
     } finally {
-      await lignes(connexion, "SELECT RELEASE_LOCK(?)", [verrou]);
+      await lignes(connexion, "SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':', ?))", [verrou]);
     }
   } finally {
     connexion.release();

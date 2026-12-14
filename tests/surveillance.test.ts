@@ -52,6 +52,14 @@ describe("signes de piratage", () => {
     }
   });
 
+  it("mots accentués : « Spécialisé » ne contient pas « cialis » (fausse alerte du 14/12/2026 sur comhugo.xyz)", () => {
+    const francais = "<p>Spécialisé dans la création de sites, spécialistes du graphisme, Spécialisée, spécialisation, «Cialisé», specialisation.</p>";
+    expect(analyserSecurite({ adresseSite: SITE, visiteur: ok(PAGE.replace("</body>", `${francais}</body>`)), google: null, reference: null })).toMatchObject({ niveau: "ras", constats: [] });
+    for (const vrai of ["<p>Cialis pas cher</p>", "<a>acheter-cialis.</a>", "<p>Viagra, levitra</p>", "<li>«cialis»</li>"])
+      expect(analyserSecurite({ adresseSite: SITE, visiteur: ok(PAGE.replace("</body>", `${vrai}</body>`)), google: null, reference: null }).niveau, vrai).toBe("suspect");
+    expect(analyserSecurite({ adresseSite: SITE, visiteur: ok(PAGE.replace("</body>", "<p>Nous travaillons avec des propriétaires et des déshérités</p></body>")), google: null, reference: null }).niveau).toBe("ras");
+  });
+
   it("liens cachés vers d'autres sites : à vérifier", () => {
     const liens = ["a", "b", "c"].map((x) => `<a href="https://${x}-spam.example/">${x}</a>`).join("");
     const a = analyserSecurite({ adresseSite: SITE, visiteur: ok(PAGE.replace("</body>", `<div style="display: none">${liens}</div></body>`)), google: null, reference: null });

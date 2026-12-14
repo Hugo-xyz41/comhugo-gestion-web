@@ -152,9 +152,9 @@ describe.skipIf(!URL_TEST)("rappels de renouvellement sur base réelle", () => {
     expect(await lancerCalcul(pool, { declenchement: "planifie", maintenant: new Date("2030-12-02T06:30:00Z") })).toMatchObject({ lance: true });
     // Un calcul déjà en cours (verrou pris ailleurs) : le second ne fait rien.
     const autre = await pool.getConnection();
-    await lignes(autre, "SELECT GET_LOCK('comhugo_calcul_rappels', 0)");
+    await lignes(autre, "SELECT GET_LOCK(CONCAT(DATABASE(), ':comhugo_calcul_rappels'), 0)");
     expect(await lancerCalcul(pool, { declenchement: "manuel" })).toEqual({ lance: false, raison: "calcul déjà en cours" });
-    await lignes(autre, "SELECT RELEASE_LOCK('comhugo_calcul_rappels')");
+    await lignes(autre, "SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':comhugo_calcul_rappels'))");
     autre.release();
     expect(await lancerCalcul(pool, { declenchement: "manuel" })).toMatchObject({ lance: true });
     const executions = await dernieresExecutions(pool);
