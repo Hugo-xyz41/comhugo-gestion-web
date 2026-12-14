@@ -20,6 +20,7 @@ import {
   lirePrestation,
   listerPeriodes,
   listerPrestations,
+  listerPrestationsSite,
   modifierPeriode,
   modifierPrestation,
   renouveler,
@@ -173,7 +174,7 @@ describe.skipIf(!URL_TEST)("prestations et renouvellements sur base réelle", ()
       await creerPrestation(pool, vitrine, prestation({ type: "maintenance", formule: formules.vitrine_standard_1, debut: "2026-09-01", etape: "a_preparer" }), auteur),
     );
     const p = await lirePrestation(pool, maintenance);
-    expect(p).toMatchObject({ formuleNom: "Maintenance Essentielle – Vitrine standard" });
+    expect(p).toMatchObject({ formuleNom: "Maintenance Essentielle – Vitrine standard", formuleNiveau: 1 });
     expect(p?.periode).toMatchObject({ ht: 48000, ttc: 57600, echeance: "2027-08-31", etape: "a_preparer" });
     // Remise client : le prix saisi prime sur le catalogue (1 440 €) ; changer le catalogue ne touche pas la prestation.
     const remise = idDe(
@@ -182,6 +183,13 @@ describe.skipIf(!URL_TEST)("prestations et renouvellements sur base réelle", ()
     await modifierFormule(pool, formules.ecommerce_petite_2, { description: "", prix: "1500", inclus: "", conditions: "" }, auteur);
     expect((await lirePrestation(pool, remise))?.periode).toMatchObject({ ht: 100000, ttc: 120000 });
     await archiverPrestation(pool, remise, auteur);
+    // Fiche du site : seulement les prestations de ce site, l'archivée en dernier.
+    const duSite = await listerPrestationsSite(pool, boutique);
+    expect(duSite.every((x) => x.siteId === boutique)).toBe(true);
+    expect(duSite.at(-1)).toMatchObject({ id: remise });
+    expect(duSite.at(-1)?.archiveLe).not.toBeNull();
+    expect((await listerPrestationsSite(pool, vitrine)).map((x) => x.id)).toContain(maintenance);
+    expect(await listerPrestationsSite(pool, "pas-un-identifiant")).toEqual([]);
   });
 
   it("suit les étapes du renouvellement avec les devis, sans jamais reculer", async () => {

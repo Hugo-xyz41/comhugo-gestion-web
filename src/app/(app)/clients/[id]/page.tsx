@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BoutonArchivage } from "@/components/fiches/commun";
 import Link from "next/link";
-import { Alarme, BadgeArchive, BadgeEtat, BadgeStatut, BadgeTypeSite, Carte, COULEURS_SITE, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
+import { formaterMontant } from "@/lib/metier/montants";
+import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
+import { BadgeArchive, BadgeEtat, BadgeStatut, BadgeTypeSite, Carte, COULEURS_SITE, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { LogoSite } from "@/components/logo-site";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -12,7 +14,7 @@ import { ListeEmails } from "@/components/liste-emails";
 import { listerContactsClient, nomComplet } from "@/lib/metier/contacts";
 import { historiqueClient } from "@/lib/metier/historique";
 import { TYPES_DEBUT } from "@/lib/metier/libelles";
-import { comprendHebergement, listerPrestationsClient } from "@/lib/metier/prestations";
+import { listerPrestationsClient } from "@/lib/metier/prestations";
 import { delaiTexte } from "@/lib/metier/renouvellements";
 import { listerSitesClient } from "@/lib/metier/sites";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
@@ -143,7 +145,7 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
                 </div>
                 {modifiable && (
                   <div className="flex flex-wrap items-start gap-2">
-                    <LienBouton href={`/sites/${s.id}`} variante="discret">Fiche technique</LienBouton>
+                    <LienBouton href={`/sites/${s.id}`}>Fiche du site</LienBouton>
                     {!s.archiveLe && (
                       <LienBouton href={`/clients/${id}/sites/${s.id}`} variante="discret">
                         Modifier
@@ -190,35 +192,37 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
 function PrestationsSite({ prestations, ajout }: { prestations: Awaited<ReturnType<typeof listerPrestationsClient>>; ajout: string | null }) {
   if (prestations.length === 0 && !ajout) return null;
   return (
-    <div className="mt-4 border-t border-encre/10 pt-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold uppercase tracking-wide text-encre-45">Prestations</p>
+    <div className="mt-4 rounded-2xl bg-encre p-3 text-white shadow-[0_4px_14px_rgb(17_0_32/0.25)] sm:p-4">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide">
+          <span aria-hidden="true" className="h-4 w-1 rounded-full bg-signal" />Maintenance et prestations
+        </p>
         {ajout && (
-          <LienBouton href={ajout} variante="discret">
-            Ajouter une prestation
-          </LienBouton>
+          <Link href={ajout} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-semibold text-encre hover:bg-white/90">
+            + Ajouter
+          </Link>
         )}
       </div>
       {prestations.length === 0 ? (
-        <p className="text-sm text-encre-45">Aucune prestation sur ce site.</p>
+        <p className="text-sm text-white/75">Aucune prestation sur ce site.</p>
       ) : (
         <ul className="space-y-1.5">
           {prestations.map((p) => (
             <li key={p.id}>
               <Link href={`/prestations/${p.id}`}
-                className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg bg-surface/80 px-3 py-2 text-sm transition hover:bg-surface ${p.statut !== "actif" || p.archiveLe ? "opacity-60" : ""}`}>
-                <span className="flex flex-wrap items-center gap-2">
-                  {comprendHebergement(p) && <RepereHeberge compact />}
-                  <span className="font-medium">{p.libelle}</span>
-                  {p.formuleNom && <span className="text-encre-45">{p.formuleNom}</span>}
-                  {p.etat && <BadgeEtat etat={p.etat} />}
-                  {p.archiveLe && <BadgeArchive />}
+                className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-white/[0.07] px-3 py-2 text-sm ring-1 ring-white/10 transition hover:bg-white/15 ${p.statut !== "actif" || p.archiveLe ? "opacity-60" : ""}`}>
+                <span className="flex flex-wrap items-center gap-2.5">
+                  {estNiveauMaintenance(p.formuleNiveau) && <EmblemeMaintenance niveau={p.formuleNiveau} taille={40} />}
+                  <span className="font-semibold">{p.libelle}</span>
+                  {p.formuleNom && <span className="text-white/75">{p.formuleNom}</span>}
+                  {p.etat && <BadgeEtat etat={p.etat} sombre />}
+                  {p.archiveLe && <span className="rounded-full border border-dashed border-white/40 px-2 py-0.5 text-xs text-white/80">Archivée</span>}
                 </span>
                 {p.periode && p.etat && (
-                  <span className="flex flex-wrap items-center gap-2 text-encre-70">
-                    {p.etat.alerte && !p.etat.regle && <Alarme>{p.etat.alerte}</Alarme>}
-                    Échéance le {formaterDate(p.periode.echeance)}
-                    {!p.etat.regle && <span className="text-encre-45">({delaiTexte(p.etat.joursAvantEcheance)})</span>}
+                  <span className="flex flex-wrap items-center gap-2 font-medium text-white/90">
+                    {p.etat.alerte && !p.etat.regle && <span className="rounded-md bg-signal px-2 py-0.5 text-xs font-semibold text-white">⚠ {p.etat.alerte}</span>}
+                    {p.periode.ttc ? `${formaterMontant(p.periode.ttc)} TTC · ` : ""}Échéance le {formaterDate(p.periode.echeance)}
+                    {!p.etat.regle && <span className="text-white/70">({delaiTexte(p.etat.joursAvantEcheance)})</span>}
                   </span>
                 )}
               </Link>

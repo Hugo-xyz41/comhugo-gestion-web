@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BoutonArchivage } from "@/components/fiches/commun";
 import { FormulaireEtape } from "@/components/fiches/formulaire-prestation";
+import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
 import { Alerte } from "@/components/formulaire";
 import { Alarme, BadgeArchive, BadgeEtat, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { db } from "@/lib/db";
@@ -41,8 +42,8 @@ export default async function PagePrestation({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-6">
       <TitrePage
-        titre={p.libelle}
-        fil={fil.slice(0, 2)}
+        titre={<span className="flex items-center gap-4">{estNiveauMaintenance(p.formuleNiveau) && <EmblemeMaintenance niveau={p.formuleNiveau} taille={64} />}{p.libelle}</span>}
+        fil={fil.slice(0, 3)}
         actions={
           <>
             {modifiable && (
@@ -135,7 +136,7 @@ export default async function PagePrestation({ params }: { params: Promise<{ id:
           </Info>
           <Info libelle="Site">
             <span className="flex flex-wrap items-center gap-2">
-              <Link href={`/clients/${p.clientId}#sites`} className={lien}>
+              <Link href={`/sites/${p.siteId}`} className={lien}>
                 {p.siteNom}
               </Link>
               <BadgeTypeSite type={p.siteType} />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
 import { TitrePage } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -35,7 +36,8 @@ export default async function PageFormules() {
                     <li key={f.id}>
                       <Link href={`/formules/${f.id}`}
                         className={`flex h-full flex-col gap-2 rounded-2xl border border-filet border-t-4 bg-surface p-5 transition hover:border-encre/30 ${bordure}`}>
-                        <span className="text-[13px] font-semibold text-encre-45">
+                        <span className="flex items-center gap-2.5 text-[13px] font-semibold text-encre-45">
+                          {estNiveauMaintenance(f.niveau) && <EmblemeMaintenance niveau={f.niveau} taille={44} />}
                           Niveau {f.niveau} · {NIVEAUX_FORMULE[f.niveau as 1 | 2 | 3]}
                         </span>
                         {f.prix !== null ? (

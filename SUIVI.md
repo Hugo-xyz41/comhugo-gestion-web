@@ -290,7 +290,7 @@ Périmètre décidé par Hugo le 14/12/2026 : **pas d'import Trello** (il ressai
 - [x] Essai par Hugo en préproduction : validé le 14/12/2026
 - [x] Publication `v0.7.2` par Hugo le 14/12/2026 (PR #14) ; vérifié : version active et en bonne santé, export refusé sans connexion (401)
 
-## Mises à jour des sites (14/12/2026, branche `fonction/mise-a-jour-site`, en préproduction pour essai)
+## Mises à jour des sites (14/12/2026, `v0.8.0` en production)
 
 Demandée par Hugo le 14/12/2026.
 
@@ -298,9 +298,9 @@ Demandée par Hugo le 14/12/2026.
 - [x] Dernière mise à jour affichée (date et ancienneté, note) ; historique des 20 dernières ; chaque mise à jour inscrite au journal ; rien n'est supprimé (table `site_updates`, migration 019)
 - [x] Tests : 276/276
 - [x] Rendu plus visible et ludique (demande de Hugo, 14/12/2026) : carte en tête de fiche, pastille de couleur à côté du nom (vert ≤ 30 jours, orange ≤ 90, rouge au-delà ou jamais), jauge, grande case animée, date et note qui apparaissent une fois cochée, bandeau « Bravo ! » avec confettis (animations coupées si le Mac demande moins d'animations)
-- [ ] Essai par Hugo en préproduction, puis publication
+- [x] Publication `v0.8.0` par Hugo le 14/12/2026 (PR #16) ; vérifié : migrations 019 et 020 appliquées, sauvegarde avant déploiement, version active et en bonne santé à 21 h 39
 
-## Google Search Console (14/12/2026, branche `fonction/search-console`, en préproduction pour essai)
+## Google Search Console (14/12/2026, `v0.8.0` en production, liaison en attente)
 
 Demandée par Hugo le 14/12/2026. Choix : connexion par **compte de service** (lecture seule), données **Recherches Google** et **Sitemaps** (pas l'indexation de l'accueil).
 L'API ne donne ni les « Problèmes de sécurité » ni les « Actions manuelles » : non proposés.
@@ -315,6 +315,21 @@ L'API ne donne ni les « Problèmes de sécurité » ni les « Actions manuelles
 - [x] Hugo : projet Google Cloud « comhugo-gestion », clé PageSpeed, compte de service créé et clé collée en préproduction (acceptée par Google)
 - [ ] **En attente (bug Google)** : la Search Console refuse d'ajouter le compte de service (« adresse e-mail introuvable »), bug connu depuis avril 2026 pour les comptes de service récents. Hugo met cette étape de côté (14/12/2026). À réessayer plus tard ; si le blocage persiste, proposer la connexion par le compte Google de Hugo (OAuth, lecture seule).
 - [ ] En production après publication : créer une nouvelle clé JSON du même compte de service et la coller sur gestor.wf
+
+## Fiche du site et maintenance plus visibles (14/12/2026, branche `fonction/fiche-site-maintenance`, en préproduction pour essai)
+
+Demandée par Hugo le 14/12/2026 (« début du contrat » et « début de la période » n'étaient pas clairs).
+
+- [x] Fiche du site : carte « Maintenance et prestations » tout en haut ; pour chaque prestation, cases de couleur avec pictogramme : prix annuel (violet), début de l'année en cours (bleu), fin / échéance (vert, orange à moins de 60 jours, rouge si dépassée), client depuis (début du contrat) ; boutons « Renouveler » et « Gérer » ; « Ajouter une maintenance ou une prestation »
+- [x] Pastille « 🛠 Échéance … » à côté du nom du site (prochaine échéance à suivre)
+- [x] Formulaires de prestation et de période : prix, début et fin en haut dans des cases de couleur avec pictogrammes, TTC calculé en direct ; libellés clarifiés : « Début du contrat (première souscription) » = date fixe de la toute première souscription ; « Début de l'année en cours » / « Fin de l'année en cours » = la période payée, qui change à chaque renouvellement
+- [x] Accès à la fiche : bouton « Fiche du site » dans la liste des sites et sur la fiche client ; le lien « Site » d'une prestation mène à la fiche du site
+- [x] Navigation raccourcie (demande de Hugo) : la fiche du site devient le point central. Barre de raccourcis qui reste visible (Maintenance, Alertes, Mises à jour, Technique, Extensions, SEO, Search Console, Modifier le site) ; cartes réordonnées (maintenance, alertes et mises à jour d'abord, logo en dernier) ; depuis la fiche, boutons directs « Modifier prix et dates », « Ajouter le devis », « Renouveler », « Formule et contrat » et changement d'étape sur place ; après enregistrement, retour à la fiche du site (« ?depuis=site ») ; un site créé ou modifié s'ouvre sur sa fiche ; fil d'Ariane Clients › client › site › prestation
+- [x] Visuels des formules fournis par Hugo (`public/formules/maintenance-essentielle|classique|premium.jpg`, 500×500) : engrenage = 1 Essentielle, pinceau = 2 Classique, fusée = 3 Premium ; affichés sur la fiche du site, la fiche client, la prestation, les formules et dans le formulaire (légende)
+- [x] Bloc « Maintenance du site » d'une autre couleur (demande de Hugo) : fond violet très foncé et rouge Com'Hugo, tuiles blanches très contrastées, bouton « Renouveler » rouge ; même style sombre pour les prestations sur la fiche client ; raccourci « Maintenance » mis en avant
+- [x] Contrastes renforcés dans toute l'application (textes secondaires plus foncés, filets plus visibles)
+- [x] Tests : 290/290
+- [ ] Essai par Hugo en préproduction, puis publication
 
 ## Décisions techniques
 

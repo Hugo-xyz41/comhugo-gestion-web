@@ -120,6 +120,9 @@ export default async function PageSites({ searchParams }: Proprietes) {
                       <BadgeTypeSite type={s.type_site} />
                       {s.archiveLe && <BadgeArchive />}
                       {!s.archiveLe && s.clientArchive && <BadgeArchive texte="Client archivé" />}
+                      <Link href={`/sites/${s.id}`} className="inline-flex items-center gap-1 rounded-full bg-encre px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-encre/85">
+                        Fiche du site<span aria-hidden="true">→</span>
+                      </Link>
                     </p>
                     <p className="truncate text-sm text-encre-70">
                       <Link href={`/clients/${s.clientId}#sites`} className="font-medium text-encre hover:underline">{s.clientNom}</Link>

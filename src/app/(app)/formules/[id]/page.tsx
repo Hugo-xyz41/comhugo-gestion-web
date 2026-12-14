@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FormulaireFormule } from "@/components/fiches/formulaire-prestation";
+import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
 import { Carte, TitrePage } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -18,7 +19,7 @@ export default async function PageFormule({ params }: { params: Promise<{ id: st
   if (!f) notFound();
   return (
     <div className="max-w-3xl">
-      <TitrePage titre={f.nom} fil={[{ href: "/formules", libelle: "Formules" }]}>
+      <TitrePage titre={<span className="flex items-center gap-4">{estNiveauMaintenance(f.niveau) && <EmblemeMaintenance niveau={f.niveau} taille={64} />}{f.nom}</span>} fil={[{ href: "/formules", libelle: "Formules" }]}>
         {f.aCompleter ? "Formule encore vide : saisissez son contenu." : `Dernière modification le ${formaterHorodatage(f.modifieLe)}.`}
       </TitrePage>
       <Carte>

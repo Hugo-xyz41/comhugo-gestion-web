@@ -7,12 +7,13 @@ import { lireDevis } from "@/lib/metier/devis";
 import { montantSaisie } from "@/lib/metier/montants";
 import { lirePeriode } from "@/lib/metier/prestations";
 import { actionModifierDevis } from "../../../actions";
-import { chargerPrestation } from "../../chargement";
+import { chargerPrestation, origine } from "../../chargement";
 
 export const metadata: Metadata = { title: "Devis — COM'HUGO GESTION WEB" };
 
-export default async function PageDevis({ params }: { params: Promise<{ id: string; devisId: string }> }) {
+export default async function PageDevis({ params, searchParams }: { params: Promise<{ id: string; devisId: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const { prestation: p, fil, modifiable } = await chargerPrestation(params);
+  const o = await origine(searchParams, p.siteId, `/prestations/${p.id}#devis`);
   const { devisId } = await params;
   const devis = await lireDevis(db(), devisId);
   const periode = devis && (await lirePeriode(db(), devis.periodeId));
@@ -33,7 +34,8 @@ export default async function PageDevis({ params }: { params: Promise<{ id: stri
             signe_le: devis.signeLe ?? "",
             notes: devis.notes ?? "",
           }}
-          annuler={`/prestations/${p.id}#devis`}
+          annuler={o.annuler}
+          retour={o.retour}
           bouton="Enregistrer"
           pieceActuelle={devis.pieceNom}
         />

@@ -17,12 +17,15 @@ export function CadreFormulaire({
   initial,
   annuler,
   bouton,
+  retour,
   children,
 }: {
   action: ActionFormulaire;
   initial: Record<string, string>;
   annuler: string;
   bouton: string;
+  /** « site » : après l'enregistrement, revenir à la fiche du site plutôt qu'à la prestation. */
+  retour?: "site";
   children: (valeur: (champ: string) => string, erreur: (champ: string) => string | undefined) => React.ReactNode;
 }) {
   const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
@@ -32,6 +35,7 @@ export function CadreFormulaire({
     <form action={envoyer} key={etat.tentative ?? 0} className="space-y-6" noValidate>
       {etat.erreur && <Alerte>{etat.erreur}</Alerte>}
       {etat.message && <Alerte type="succes">{etat.message}</Alerte>}
+      {retour && <input type="hidden" name="retour" value={retour} />}
       {children(valeur, erreur)}
       <div className="flex flex-col-reverse gap-3 border-t border-filet pt-6 sm:flex-row sm:items-center">
         <BoutonEnvoi enCours="Enregistrement…">{bouton}</BoutonEnvoi>

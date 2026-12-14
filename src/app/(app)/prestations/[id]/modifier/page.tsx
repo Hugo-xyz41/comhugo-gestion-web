@@ -6,12 +6,13 @@ import { db } from "@/lib/db";
 import { listerFormules } from "@/lib/metier/formules";
 import { actionModifierPrestation } from "../../actions";
 import { optionsFormules } from "../../options";
-import { chargerPrestation } from "../chargement";
+import { chargerPrestation, origine } from "../chargement";
 
 export const metadata: Metadata = { title: "Modifier la prestation — COM'HUGO GESTION WEB" };
 
-export default async function PageModifierPrestation({ params }: { params: Promise<{ id: string }> }) {
+export default async function PageModifierPrestation({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const { prestation: p, fil, modifiable } = await chargerPrestation(params);
+  const o = await origine(searchParams, p.siteId, `/prestations/${p.id}`);
   if (!modifiable) redirect(`/prestations/${p.id}`);
   const formules = optionsFormules(await listerFormules(db()), p.siteType, p.formuleId);
   return (
@@ -29,7 +30,8 @@ export default async function PageModifierPrestation({ params }: { params: Promi
             statut: p.statut,
             notes: p.notes ?? "",
           }}
-          annuler={`/prestations/${p.id}`}
+          annuler={o.annuler}
+          retour={o.retour}
           bouton="Enregistrer"
           formules={formules}
           creation={false}

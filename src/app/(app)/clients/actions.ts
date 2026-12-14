@@ -107,7 +107,9 @@ export async function actionCreerSite(clientId: string, _: EtatFormulaire, donne
   const valeurs = lire(donnees, CHAMPS_SITE);
   const resultat = await creerSite(db(), clientId, valeurs, a);
   if (!resultat.ok) return etatErreur(resultat, valeurs);
-  redirect(`/clients/${clientId}#sites`);
+  revalidatePath(`/clients/${clientId}`);
+  // Le nouveau site s'ouvre sur sa fiche : on peut y ajouter tout de suite la maintenance.
+  redirect(`/sites/${resultat.id}`);
 }
 
 export async function actionModifierSite(id: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
@@ -115,8 +117,8 @@ export async function actionModifierSite(id: string, _: EtatFormulaire, donnees:
   const valeurs = lire(donnees, CHAMPS_SITE);
   const resultat = await modifierSite(db(), id, valeurs, a);
   if (!resultat.ok) return etatErreur(resultat, valeurs);
-  const site = await lireSite(db(), id);
-  redirect(`/clients/${site?.clientId}#sites`);
+  revalidatePath(`/sites/${id}`);
+  redirect(`/sites/${id}`);
 }
 
 export async function actionArchivageSite(id: string, archiver: boolean): Promise<EtatFormulaire> {
