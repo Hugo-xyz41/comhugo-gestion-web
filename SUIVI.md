@@ -13,7 +13,7 @@ Dernière mise à jour : 14 décembre 2026
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ✅ Terminée — `v0.6.0` en production le 14/12/2026 |
-| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites : `v0.7.0` puis `v0.7.1` en production le 14/12/2026 ; 7b (export clients et contacts, sans import Trello) en préproduction pour essai |
+| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites : `v0.7.0` puis `v0.7.1` en production le 14/12/2026 ; 7b (export clients et contacts, sans import Trello) validée le 14/12/2026, publication `v0.7.2` en cours |
 
 ## Étape 0 — détail
 
@@ -287,7 +287,8 @@ Périmètre décidé par Hugo le 14/12/2026 : **pas d'import Trello** (il ressai
 - [x] Excel (.xlsx) écrit sans bibliothèque externe (archive ZIP + XML) : cellules en texte (le 0 des téléphones est gardé, aucune formule possible), en-tête en gras, figé et filtrable ; CSV UTF-8 avec BOM, point-virgule, apostrophe devant = + - @ (pas d'injection de formule)
 - [x] Réservé à une session connectée ; chaque export est inscrit au journal (données personnelles)
 - [x] Tests : 272/272 (fichiers relus octet par octet, CRC ; sur base réelle : lignes, filtres, archives, journal, date de Paris)
-- [ ] Essai par Hugo en préproduction (ouverture du fichier dans Excel), puis publication
+- [x] Essai par Hugo en préproduction : validé le 14/12/2026
+- [ ] Publication `v0.7.2` par Hugo
 
 ## Décisions techniques
 
