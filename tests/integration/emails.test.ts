@@ -303,13 +303,13 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       expect(idDe(await preparerEmailRappel(pool, rappel.id, auteur))).toBe(id);
       const e = (await lireEmail(pool, id))!;
       expect(e).toMatchObject({ type: "rappel", destinataire: "anne@boulangerie.example", rappelId: rappel.id, statut: "brouillon" });
-      expect(e.objet).toBe("Renouvellement de votre hébergement – Boulangerie");
+      expect(e.objet).toBe("Votre hébergement pour Boulangerie : on renouvelle ?");
       expect(e.source).toContain("Bonjour Anne,");
       expect(e.source).toContain("**30 juin 2030**");
       // Hébergement seul : l'offre est l'hébergement à son prix ; le client répond, le devis est fait ensuite (hors application).
       expect(e.source).toContain("🌐 **Hébergement de votre site**");
       expect(e.source).not.toMatch(/€|HT/); // aucun prix : il figure uniquement sur le devis
-      expect(e.source).toContain("je vous enverrai ensuite le devis correspondant");
+      expect(e.source).toContain("je vous prépare le devis dans la foulée");
       expect(e.source).not.toContain("Voici les formules");
       expect(e.source).not.toContain("{{");
       // Préparer ne traite pas le rappel ; l'envoi, si.
@@ -332,7 +332,7 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       const id = idDe(await preparerEmailRappel(pool, rappel.id, auteur, await idModele(pool, "rappel_renouvellement")));
       const e = (await lireEmail(pool, id))!;
       expect(e.format).toBe("texte");
-      expect(e.source).toContain("Un site à jour, c'est un site protégé contre le piratage");
+      expect(e.source).toContain("pour que votre site reste sécurisé, rapide et bien visible sur Google");
       expect(e.source).toContain("**n°1 — Maintenance Essentielle**\n🔒 Surveillance du site");
       expect(e.source).toContain("**n°2 — Maintenance Classique** (votre formule actuelle)\nTout ce que comprend la n°1");
       expect(e.source).toContain("**n°3 — Maintenance Premium**\nTout ce que comprend la n°2");

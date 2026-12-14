@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoutonCalcul, FormulaireReglagesDevis, FormulaireReglagesRappels } from "@/components/fiches/formulaire-rappels";
-import { BellRing, CalendarCheck, Mail, MailCheck, PenLine, Send, ShieldCheck, UserRound } from "lucide-react";
+import { BellRing, CalendarCheck, Mail, MailCheck, MailPlus, PenLine, Send, ShieldCheck, UserRound, Zap } from "lucide-react";
 import { dateCourte } from "@/components/echeances";
 import { Carte, TitrePage } from "@/components/page";
 import { ajouterJours, aujourdhuiParis } from "@/lib/metier/dates";
-import { CODE_MODELE_PROSPECTION, CODE_MODELE_RAPPEL, CODE_MODELE_RELANCE, listerModeles, type Modele } from "@/lib/metier/emails";
+import { CODE_MODELE_PROSPECTION, CODE_MODELE_RAPPEL, CODE_MODELE_RELANCE, CODE_MODELE_RELANCE_FIN, listerModeles, type Modele } from "@/lib/metier/emails";
 import { TYPES_PRESTATION } from "@/lib/metier/libelles";
 import { DUREES } from "@/lib/auth/sessions";
 import { exigerSession } from "@/lib/auth/requete";
@@ -17,7 +17,7 @@ import { dernieresExecutions } from "@/lib/metier/rappels";
 import { lireReglages } from "@/lib/metier/reglages";
 import { formaterHorodatage } from "@/lib/metier/validation";
 import { actionLancerCalcul } from "../rappels/actions";
-import { actionCoordonnees, actionReglagesDevis, actionReglagesRappels } from "./actions";
+import { actionCoordonnees, actionReglagesDevis, actionReglagesFinContrat, actionReglagesRappels } from "./actions";
 import { FormulaireCoordonnees } from "@/components/fiches/formulaire-coordonnees";
 import { lireCoordonnees } from "@/lib/metier/entreprise";
 import { actionReglagesProspection } from "../prospection/actions";
@@ -29,7 +29,9 @@ import { FormulaireReglagesSeo } from "@/components/fiches/formulaire-seo";
 import { actionReglagesSeo } from "../seo/actions";
 import { CAMPAGNES_SEO } from "@/lib/metier/reglages";
 import { LIMITE_PAGES } from "@/lib/metier/seo";
-import { FormulaireReglagesRapport, FormulaireReglagesSurveillance } from "@/components/fiches/formulaire-rapport";
+import { FormulaireFinContrat, FormulaireReglagesRapport, FormulaireReglagesSurveillance } from "@/components/fiches/formulaire-rapport";
+import { envoisFaits, prochainsEnvois } from "@/lib/metier/relances-auto";
+import { STATUTS_EMAIL } from "@/lib/metier/libelles";
 import { actionReglagesRapport } from "../rapports/actions";
 import { actionReglagesSurveillance } from "../surveillance/actions";
 import { lireReglagesSmtp } from "@/lib/metier/emails";
@@ -123,6 +125,20 @@ function TableauEmails({ modeles, relances }: { modeles: Modele[]; relances: num
       ),
     },
     {
+      icone: Zap,
+      quoi: "Fin de contrat (automatique)",
+      quand: "Tout seul, chaque matin, aux paliers réglés (J-90… J-7 avant la fin du contrat), seulement si vous l'avez activé.",
+      qui: "Le contact principal du client, vous en copie",
+      modele: "Le modèle HTML relié au type de prestation",
+    },
+    {
+      icone: MailPlus,
+      quoi: "Relance « avez-vous reçu mon e-mail ? »",
+      quand: "Proposée sur les rappels quand l'envoi automatique est actif ; envoyée par vous.",
+      qui: "Le contact principal du client",
+      modele: lienModele(CODE_MODELE_RELANCE_FIN),
+    },
+    {
       icone: UserRound,
       quoi: "Prospection — premier contact",
       quand: "Quand vous cliquez « Écrire un e-mail » sur une fiche prospect.",
@@ -170,13 +186,15 @@ function TableauEmails({ modeles, relances }: { modeles: Modele[]; relances: num
 
 export default async function PageRegles() {
   await exigerSession();
-  const [r, executions, modifications, modeles, coordonnees, smtp] = await Promise.all([
+  const [r, executions, modifications, modeles, coordonnees, smtp, prevus, faits] = await Promise.all([
     lireReglages(db()),
     dernieresExecutions(db(), 5),
     historiqueReglages(db()),
     listerModeles(db()),
     lireCoordonnees(db()),
     lireReglagesSmtp(db()),
+    prochainsEnvois(db(), 30),
+    envoisFaits(db()),
   ]);
   const adresseRapport = smtp ? (smtp.copieCachee ?? smtp.emailExpediteur) : null;
   const delais = r.delaisRappels.map((d) => `J-${d}`).join(", ");
@@ -191,11 +209,13 @@ export default async function PageRegles() {
         <div className="mb-5 flex gap-4 rounded-xl bg-encre p-4 text-white sm:p-5">
           <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-signal" aria-hidden="true"><ShieldCheck className="size-6" /></span>
           <div>
-            <p className="text-lg font-semibold">Aucun e-mail ne part tout seul.</p>
+            <p className="text-lg font-semibold">{r.finContratAuto ? "Un seul e-mail part tout seul : la fin de contrat." : "Aucun e-mail ne part tout seul."}</p>
             <p className="text-sm leading-relaxed text-white/80">
-              L&apos;application calcule, prévient et prépare des brouillons, mais chaque e-mail ne part qu&apos;après vos deux clics :
-              « Envoyer » puis « Oui, envoyer maintenant ». Aucune tâche planifiée n&apos;envoie de message à un client ; seuls le résumé du
-              rapport quotidien et les alertes de surveillance des sites vous sont envoyés, à votre propre adresse (désactivables ci-dessous).
+              {r.finContratAuto
+                ? `Vous avez activé l'envoi automatique des e-mails de fin de contrat (J-${r.paliersFinContrat.join(", J-")}), avec vous en copie. `
+                : ""}
+              Tous les autres e-mails aux clients ne partent qu&apos;après vos deux clics : « Envoyer » puis « Oui, envoyer maintenant ».
+              Le résumé du rapport quotidien et les alertes de surveillance des sites vous sont envoyés, à votre propre adresse (désactivables ci-dessous).
             </p>
           </div>
         </div>
@@ -206,6 +226,52 @@ export default async function PageRegles() {
             <li className="flex gap-2"><MailCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-heberge" />Chaque e-mail envoyé vous arrive en {fort("copie cachée")} et reste dans la page E-mails et la fiche client.</li>
             <li className="flex gap-2"><ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-heberge" />La préproduction n&apos;écrit qu&apos;à votre adresse de test ; le développement n&apos;envoie rien.</li>
           </ul>
+        </div>
+      </Carte>
+
+      <Carte titre="E-mails de fin de contrat automatiques — réglables" id="fin-contrat" icone={Zap}>
+        <div className={`mb-5 rounded-lg px-4 py-3 text-sm leading-relaxed ${r.finContratAuto ? "bg-heberge-fond text-encre" : "bg-fond text-encre-70"}`}>
+          Aujourd&apos;hui : envoi automatique {fort(r.finContratAuto ? "ACTIVÉ" : "désactivé")} · paliers {fort(r.paliersFinContrat.map((p) => `J-${p}`).join(", "))} avant
+          la fin du contrat. Chaque matin (à partir de {r.heureCalcul} h), le {fort("modèle HTML relié au type de prestation")} (fin de maintenance) part au
+          contact principal du client, {fort("avec vous en copie")}, et le bloc « Fin du contrat dans X jours » se met à la bonne date. Arrêt dès que le devis est
+          signé ({ARRETS[r.arret].toLowerCase()}), si la prestation est arrêtée ou archivée. Un même palier ne part jamais deux fois.
+          Les rappels vous proposent ensuite une {fort("relance en texte simple")} (« avez-vous bien reçu mon e-mail ? souhaitez-vous un devis ? »), envoyée par vous.
+        </div>
+        <FormulaireFinContrat action={actionReglagesFinContrat}
+          initial={{ actif: r.finContratAuto ? "oui" : "non", paliers: r.paliersFinContrat.join(", ") }} />
+        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          <div>
+            <h3 className="mb-2 flex items-center gap-2 text-[15px] font-semibold"><CalendarCheck aria-hidden="true" className="size-4 text-signal" />
+              Prochains envois (30 jours){!r.finContratAuto && <span className="font-normal text-encre-45"> — si vous activez</span>}</h3>
+            {prevus.length === 0 ? <p className="text-sm text-encre-70">Aucun envoi prévu dans les 30 prochains jours.</p> : (
+              <ul className="divide-y divide-filet rounded-xl ring-1 ring-filet">
+                {prevus.slice(0, 15).map((e) => (
+                  <li key={`${e.periodeId}:${e.palier}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+                    <strong className="w-24 shrink-0">{dateCourte(e.date)}</strong>
+                    <span className="rounded bg-encre px-1.5 py-0.5 text-[11px] font-bold text-white">J-{e.palier}</span>
+                    <Link href={`/sites/${e.siteId}#maintenance`} className="font-medium underline decoration-filet underline-offset-4 hover:decoration-signal">{e.siteNom}</Link>
+                    <span className="text-encre-70">{e.clientNom}</span>
+                    {e.sansModele && <span className="text-[12px] text-encre-45">(pas de modèle HTML pour ce type : rien ne part)</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <h3 className="mb-2 flex items-center gap-2 text-[15px] font-semibold"><MailCheck aria-hidden="true" className="size-4 text-heberge" />Derniers envois automatiques</h3>
+            {faits.length === 0 ? <p className="text-sm text-encre-70">Aucun pour l&apos;instant.</p> : (
+              <ul className="divide-y divide-filet rounded-xl ring-1 ring-filet">
+                {faits.slice(0, 10).map((e) => (
+                  <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+                    <strong className="shrink-0">{formaterHorodatage(e.date)}</strong>
+                    {e.palier !== null && <span className="rounded bg-encre px-1.5 py-0.5 text-[11px] font-bold text-white">J-{e.palier}</span>}
+                    <Link href={`/emails/${e.id}`} className="font-medium underline decoration-filet underline-offset-4 hover:decoration-signal">{e.clientNom ?? e.destinataire}</Link>
+                    <span className={e.statut === "envoye" ? "text-heberge" : "font-semibold text-signal"}>{STATUTS_EMAIL[e.statut as keyof typeof STATUTS_EMAIL]}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </Carte>
 
@@ -342,8 +408,8 @@ export default async function PageRegles() {
           <Regles
             titre="E-mails aux clients"
             regles={[
-              <>{fort("Aucun e-mail n'est envoyé à un client sans votre validation explicite")}, message par message.</>,
-              <>Un e-mail ne part qu&apos;après « Envoyer » puis {fort("« Oui, envoyer maintenant »")} ; aucune tâche planifiée n&apos;écrit à un client.</>,
+              <>{fort("Aucun e-mail n'est envoyé à un client sans votre validation explicite")}, message par message, {fort("sauf les e-mails de fin de contrat")} si vous avez activé leur envoi automatique (réglable ci-dessus, désactivé au départ).</>,
+              <>Un e-mail ne part qu&apos;après « Envoyer » puis {fort("« Oui, envoyer maintenant »")} ; la seule tâche planifiée qui écrit à un client est l&apos;envoi automatique de fin de contrat, une fois par palier au plus, vous en copie.</>,
               <>Seules exceptions automatiques, toujours à votre propre adresse : le {fort("résumé du rapport quotidien")} (une fois par jour au plus) et les {fort("alertes de surveillance")} (une par incident).</>,
               <>« Préparer l&apos;e-mail » d&apos;un rappel crée seulement un {fort("brouillon")}, modifiable ; le rappel passe « traité » une fois l&apos;e-mail parti.</>,
               <>« Renvoyer » envoie une {fort("copie identique")}, à la même adresse ou à une autre, après confirmation ; le renvoi est relié à l&apos;original.</>,

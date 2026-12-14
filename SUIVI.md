@@ -331,6 +331,20 @@ Demandée par Hugo le 14/12/2026 (« début du contrat » et « début de la pé
 - [x] Tests : 290/290
 - [ ] Essai par Hugo en préproduction, puis publication
 
+## E-mails de fin de contrat automatiques (15/12/2026, branche `fonction/favicon-et-ergonomie`, en préproduction pour essai)
+
+Décision de Hugo du 14/12/2026 : **nouvelle règle** — le modèle HTML de fin de maintenance part automatiquement au client, Hugo en copie, à J-90, J-60, J-45, J-30, J-15 et J-7 avant la fin du contrat ; pour le reste, relance manuelle en texte simple.
+
+- [x] Interrupteur dans Règles (« E-mails de fin de contrat automatiques »), **désactivé par défaut** : c'est Hugo qui l'active ; paliers réglables (au moins 7 jours d'écart)
+- [x] Tâche du matin (à partir de l'heure du calcul des rappels) : modèle HTML relié au type de prestation, contact principal du site, copie visible à Hugo (adresse du rapport / copie cachée / expéditeur) ; un seul e-mail par période et par palier (clé unique en base), jamais deux le même jour ; rattrapage d'un palier manqué 6 jours au plus ; arrêt au devis signé (règle d'arrêt), prestation arrêtée ou archivée ; opposition respectée ; préproduction → adresse de test sans copie ; développement → rien (palier libéré)
+- [x] Bloc du modèle HTML : « Fin du contrat dans X jours » (recalculé le jour de l'envoi) ; paragraphe d'accueil plus amical avec prénom, site et date (seuls les textes d'origine sont remplacés)
+- [x] Nouveau modèle texte « Relance : avez-vous reçu mon e-mail ? » proposé d'office sur les rappels quand l'envoi automatique est actif (et que la prestation a un modèle HTML)
+- [x] Rappel de renouvellement réécrit, ton chaleureux (seulement s'il n'a pas été retouché par Hugo)
+- [x] Rappels : badge « J-NN avant la fin du contrat », frise « Fin du contrat (J-NN) », e-mails automatiques déjà envoyés affichés
+- [x] Règles : prochains envois (30 jours) et derniers envois automatiques ; tableau « qui envoie quoi » et règles fixes mis à jour ; CLAUDE.md mis à jour
+- [x] Tests : 305/305 (migration 022)
+- [ ] Essai par Hugo en préproduction (les envois y partent à l'adresse de test), puis activation en production par Hugo
+
 ## Favicon automatique et ergonomie page par page (14/12/2026, branche `fonction/favicon-et-ergonomie`, en préproduction pour essai)
 
 Demandé par Hugo le 14/12/2026 : vignette du site récupérée automatiquement depuis son favicon (modifiable) ; reprise du contraste et de l'ergonomie page par page.

@@ -37,6 +37,13 @@ export type Reglages = {
   destinataireRapport: string;
   /** Alerte par e-mail à Hugo quand un site tombe ou présente un signe de piratage. */
   alertesSurveillance: boolean;
+  /**
+   * Envoi automatique au client (Hugo en copie) du modèle HTML de fin de contrat, aux paliers ci-dessous.
+   * Désactivé par défaut : c'est Hugo qui l'active dans Règles (décision du 14/12/2026).
+   */
+  finContratAuto: boolean;
+  /** Paliers de l'envoi automatique, en jours avant la fin du contrat, du plus grand au plus petit. */
+  paliersFinContrat: number[];
 };
 
 export const CAMPAGNES_SEO = { mensuelle: "Une fois par mois", trimestrielle: "Une fois par trimestre", aucune: "Jamais (audits à la main seulement)" } as const;
@@ -56,6 +63,8 @@ export const REGLAGES_DEFAUT: Reglages = {
   emailRapport: true,
   destinataireRapport: "",
   alertesSurveillance: true,
+  finContratAuto: false,
+  paliersFinContrat: [90, 60, 45, 30, 15, 7],
 };
 
 const CLES: Record<keyof Reglages, string> = {
@@ -72,6 +81,8 @@ const CLES: Record<keyof Reglages, string> = {
   emailRapport: "rapport.email",
   destinataireRapport: "rapport.destinataire",
   alertesSurveillance: "surveillance.alertes",
+  finContratAuto: "fin_contrat.auto",
+  paliersFinContrat: "fin_contrat.paliers",
 };
 
 /** « 60, 45, 30 » → [60, 45, 30] (triés, sans doublon). null si la saisie est invalide. */
@@ -112,6 +123,9 @@ export async function lireReglages(base: Requetable): Promise<Reglages> {
   const destinataire = valeurs.get(CLES.destinataireRapport);
   if (destinataire !== undefined && (destinataire === "" || FORMAT_ADRESSE.test(destinataire))) r.destinataireRapport = destinataire;
   if (valeurs.has(CLES.alertesSurveillance)) r.alertesSurveillance = valeurs.get(CLES.alertesSurveillance) === "true";
+  if (valeurs.has(CLES.finContratAuto)) r.finContratAuto = valeurs.get(CLES.finContratAuto) === "true";
+  const paliers = valeurs.get(CLES.paliersFinContrat);
+  if (paliers) r.paliersFinContrat = lirePaliers(paliers) ?? r.paliersFinContrat;
   return r;
 }
 
@@ -278,5 +292,32 @@ export async function modifierReglagesSurveillance(
   const analyse = analyser(schemaSurveillance, donnees);
   if (!analyse.ok) return analyse;
   const modifies = await enregistrer(base, { alertesSurveillance: analyse.valeurs.alertes }, auteur, "surveillance");
+  return { ok: true, modifies };
+}
+
+/** Paliers de l'envoi automatique : de 1 à 8 nombres de jours, au moins 7 jours d'écart entre deux paliers. null si invalide. */
+export function lirePaliers(saisie: string): number[] | null {
+  const paliers = lireDelais(saisie);
+  if (!paliers || paliers.length > 8) return null;
+  for (let i = 1; i < paliers.length; i++) if (paliers[i - 1] - paliers[i] < 7) return null;
+  return paliers;
+}
+
+const schemaFinContrat = z.object({
+  actif: z.enum(["oui", "non"], { message: "Choix invalide." }).transform((v) => v === "oui"),
+  paliers: z
+    .string()
+    .refine((v) => lirePaliers(v) !== null, "Indiquez de 1 à 8 nombres de jours (entre 1 et 365), séparés par des virgules, avec au moins 7 jours d'écart.")
+    .transform((v) => lirePaliers(v)!),
+});
+
+export async function modifierReglagesFinContrat(
+  base: Requetable,
+  donnees: Record<string, unknown>,
+  auteur: Auteur,
+): Promise<ResultatMetier<{ modifies: string[] }>> {
+  const analyse = analyser(schemaFinContrat, donnees);
+  if (!analyse.ok) return analyse;
+  const modifies = await enregistrer(base, { finContratAuto: analyse.valeurs.actif, paliersFinContrat: analyse.valeurs.paliers }, auteur, "fin_contrat");
   return { ok: true, modifies };
 }

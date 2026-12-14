@@ -137,8 +137,12 @@ export function delaiEcheance(jours: number): string {
  * Une valeur sur plusieurs lignes (liste des formules) garde ses retours à la ligne et son **gras**.
  */
 export function remplirVariablesHtml(modele: string, variables: Variables): string {
-  return modele.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, nom: string) =>
-    echapperHtml(variables[nom] ?? "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\r?\n/g, "<br>"));
+  // Comme pour le texte : une variable vide emporte l'espace qui la précède (« Bonjour {{prenom}} ! » → « Bonjour ! »).
+  return modele.replace(/([ \t]*)\{\{\s*([a-z_]+)\s*\}\}/g, (_, espace: string, nom: string) => {
+    const valeur = variables[nom];
+    if (!valeur) return "";
+    return espace + echapperHtml(valeur).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\r?\n/g, "<br>");
+  });
 }
 
 /**

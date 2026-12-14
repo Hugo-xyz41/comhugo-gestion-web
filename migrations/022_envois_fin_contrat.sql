@@ -1,0 +1,29 @@
+-- Envoi automatique des e-mails de fin de contrat (demande de Hugo du 14/12/2026) :
+-- le modèle HTML relié au type de prestation part tout seul aux paliers réglés (J-90, J-60, J-45, J-30, J-15, J-7 avant la fin
+-- du contrat), au contact du client avec Hugo en copie, UNIQUEMENT si Hugo a activé l'envoi automatique dans Règles
+-- (désactivé par défaut). Les rappels restants proposent une relance manuelle en texte simple.
+
+ALTER TABLE outbound_emails
+  MODIFY kind ENUM('libre', 'rappel', 'renvoi', 'essai', 'prospection', 'relance', 'rapport', 'alerte', 'fin_contrat') NOT NULL,
+  ADD COLUMN cc_email VARCHAR(254) NULL AFTER bcc_email,
+  ADD COLUMN auto_step SMALLINT UNSIGNED NULL AFTER reminder_id,
+  -- Anti-doublon : un seul e-mail automatique par période et par palier (les valeurs NULL ne comptent pas).
+  ADD UNIQUE KEY uq_emails_auto (period_id, auto_step);
+
+-- Nouveau modèle : relance manuelle en texte simple (« avez-vous bien reçu mon e-mail ? souhaitez-vous un devis ? »).
+INSERT INTO email_templates (id, code, name, format, service_kind, subject, body, created_at, updated_at)
+SELECT UUID(), 'relance_fin_contrat', 'Relance : avez-vous reçu mon e-mail ?', 'texte', NULL, CONVERT(FROM_BASE64('UGV0aXRlIHF1ZXN0aW9uIGF1IHN1amV0IGRlIHZvdHJlIHNpdGUge3tzaXRlfX0=') USING utf8mb4) COLLATE utf8mb4_unicode_ci, CONVERT(FROM_BASE64('Qm9uam91ciB7e3ByZW5vbX19LAoKSmUgbWUgcGVybWV0cyBkZSByZXZlbmlyIHZlcnMgdm91cyA6IGplIHZvdXMgYWkgZW52b3nDqSBpbCB5IGEgcXVlbHF1ZXMgam91cnMgdW4gcGV0aXQgbWVzc2FnZSBhdSBzdWpldCBkZSB2b3RyZSB7e3ByZXN0YXRpb259fSBwb3VyIGxlIHNpdGUge3tzaXRlfX0sIHF1aSBzZSB0ZXJtaW5lIGxlICoqe3tlY2hlYW5jZX19KiogKHt7ZGVsYWlfZWNoZWFuY2V9fSkuCgpMJ2F2ZXotdm91cyBiaWVuIHJlw6d1ID8gQ2VzIG1lc3NhZ2VzIHNlIGdsaXNzZW50IHBhcmZvaXMgZGFucyBsZXMgaW5kw6lzaXJhYmxlcyDwn5iJCgpTb3VoYWl0ZXotdm91cyBxdWUgamUgdm91cyBwcsOpcGFyZSB1biBkZXZpcyBwb3VyIGxhIG5vdXZlbGxlIGFubsOpZSA/IFVuIHNpbXBsZSDCqyBvdWkgwrsgZW4gcsOpcG9uc2Ugw6AgY2V0IGUtbWFpbCBtZSBzdWZmaXQsIGV0IHNpIHZvdXMgYXZleiBlbnZpZSBkZSBjaGFuZ2VyIGRlIGZvcm11bGUgb3Ugc2kgdm91cyBhdmV6IGxhIG1vaW5kcmUgcXVlc3Rpb24sIGplIHZvdXMgZXhwbGlxdWUgdG91dCBhdmVjIHBsYWlzaXIuCgpCZWxsZSBqb3VybsOpZSDDoCB2b3VzLA==') USING utf8mb4) COLLATE utf8mb4_unicode_ci, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)
+  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM email_templates WHERE code = 'relance_fin_contrat');
+
+-- Ton plus chaleureux pour le rappel de renouvellement, seulement s'il n'a jamais été modifié par Hugo
+-- (objet et texte identiques à ceux installés par la migration 010).
+UPDATE email_templates SET subject = CONVERT(FROM_BASE64('Vm90cmUge3twcmVzdGF0aW9ufX0gcG91ciB7e3NpdGV9fSA6IG9uIHJlbm91dmVsbGUgPw==') USING utf8mb4) COLLATE utf8mb4_unicode_ci, body = CONVERT(FROM_BASE64('Qm9uam91ciB7e3ByZW5vbX19LAoKSidlc3DDqHJlIHF1ZSB0b3V0IHZhIGJpZW4gcG91ciB2b3VzICEKClBldGl0IHJhcHBlbCBhbWljYWwgOiB2b3RyZSB7e3ByZXN0YXRpb259fSBwb3VyIGxlIHNpdGUge3tzaXRlfX0gc2UgdGVybWluZSBsZSAqKnt7ZWNoZWFuY2V9fSoqICh7e2RlbGFpX2VjaGVhbmNlfX0pLiBKZSB2b3VzIHByb3Bvc2UgZGUgbGEgcmVub3V2ZWxlciBwb3VyIHVuZSBub3V2ZWxsZSBhbm7DqWUsIHBvdXIgcXVlIHZvdHJlIHNpdGUgcmVzdGUgc8OpY3VyaXPDqSwgcmFwaWRlIGV0IGJpZW4gdmlzaWJsZSBzdXIgR29vZ2xlLgoKe3tvZmZyZV9yZW5vdXZlbGxlbWVudH19CgpQb3VyIHJlbm91dmVsZXIsIHLDqXBvbmRleiBzaW1wbGVtZW50IMOgIGNlIG1lc3NhZ2UgZW4gbSdpbmRpcXVhbnQgbGEgZm9ybXVsZSBxdWkgdm91cyBjb252aWVudCA6IGplIHZvdXMgcHLDqXBhcmUgbGUgZGV2aXMgZGFucyBsYSBmb3Vsw6llLgoKRXQgc2kgdm91cyBhdmV6IGxhIG1vaW5kcmUgcXVlc3Rpb24sIGplIHN1aXMgbMOgICEKCsOAIHRyw6hzIHZpdGUs') USING utf8mb4) COLLATE utf8mb4_unicode_ci
+ WHERE code = 'rappel_renouvellement'
+   AND subject = CONVERT(FROM_BASE64('UmVub3V2ZWxsZW1lbnQgZGUgdm90cmUge3twcmVzdGF0aW9ufX0g4oCTIHt7c2l0ZX19') USING utf8mb4) COLLATE utf8mb4_unicode_ci
+   AND body = CONVERT(FROM_BASE64('Qm9uam91ciB7e3ByZW5vbX19LAoKVm90cmUge3twcmVzdGF0aW9ufX0gcG91ciBsZSBzaXRlIHt7c2l0ZX19IGFycml2ZSDDoCDDqWNow6lhbmNlIGxlICoqe3tlY2hlYW5jZX19KiouIEplIHZvdXMgZW4gcHJvcG9zZSBsZSByZW5vdXZlbGxlbWVudCBwb3VyIHVuZSBub3V2ZWxsZSBhbm7DqWUuCgpVbiBzaXRlIMOgIGpvdXIsIGMnZXN0IHVuIHNpdGUgcHJvdMOpZ8OpIGNvbnRyZSBsZSBwaXJhdGFnZSwgcmFwaWRlLCBiaWVuIHLDqWbDqXJlbmPDqSBzdXIgR29vZ2xlIGV0IHJhc3N1cmFudCBwb3VyIHZvcyB2aXNpdGV1cnMuIFNhbnMgc3VpdmkgcsOpZ3VsaWVyLCBsZXMgZmFpbGxlcyBkZSBzw6ljdXJpdMOpIGV0IGxlcyBwZXRpdHMgcHJvYmzDqG1lcyBzJ2FjY3VtdWxlbnQgdml0ZS4KCnt7b2ZmcmVfcmVub3V2ZWxsZW1lbnR9fQoKUG91ciByZW5vdXZlbGVyLCByw6lwb25kZXogc2ltcGxlbWVudCDDoCBjZSBtZXNzYWdlIGVuIG0naW5kaXF1YW50IHZvdHJlIGNob2l4IDogamUgdm91cyBlbnZlcnJhaSBlbnN1aXRlIGxlIGRldmlzIGNvcnJlc3BvbmRhbnQuCgpKZSByZXN0ZSDDoCB2b3RyZSBkaXNwb3NpdGlvbiBwb3VyIHRvdXRlIHF1ZXN0aW9uLgoKQmllbiBjb3JkaWFsZW1lbnQs') USING utf8mb4) COLLATE utf8mb4_unicode_ci;
+
+-- Modèle HTML de fin de maintenance : badge « Fin du contrat dans X jours » et paragraphe plus amical.
+-- Seuls les textes d'origine sont remplacés : une phrase déjà retouchée par Hugo n'est pas touchée.
+UPDATE email_templates
+   SET body = REPLACE(REPLACE(body, CONVERT(FROM_BASE64('RXhwaXJhdGlvbiB7e2RlbGFpX2VjaGVhbmNlfX0=') USING utf8mb4) COLLATE utf8mb4_unicode_ci, CONVERT(FROM_BASE64('RmluIGR1IGNvbnRyYXQge3tkZWxhaV9lY2hlYW5jZX19') USING utf8mb4) COLLATE utf8mb4_unicode_ci), CONVERT(FROM_BASE64('Vm91cyByZWNldmV6IGNldCBlbWFpbCBjYXIgdm91cyBhdmV6IHVuIHNpdGUgd2ViIGNyw6nDqSBwYXIgbWVzIHNvaW5zIHF1aSBhcnJpdmUgZW4gZmluIGRlIG1haW50ZW5hbmNlIGFubnVlbGxlLiBQZW5zZXogw6AgcmVub3V2ZWxlciB2b3RyZSBjb250cmF0IGRlIG1haW50ZW5hbmNlIGFmaW4gZGUgZ2FyZGVyIHZvdHJlIHNpdGUgZW4gYm9ubmUgc2FudMOpLg==') USING utf8mb4) COLLATE utf8mb4_unicode_ci, CONVERT(FROM_BASE64('Qm9uam91ciB7e3ByZW5vbX19ICEgUGV0aXQgbWVzc2FnZSBhbWljYWwgOiBsZSBjb250cmF0IGRlIG1haW50ZW5hbmNlIGRlIHZvdHJlIHNpdGUge3tzaXRlfX0gc2UgdGVybWluZSBsZSB7e2VjaGVhbmNlfX0uIFBvdXIgcXUnaWwgcmVzdGUgZW4gcGxlaW5lIGZvcm1lIChzw6ljdXJpc8OpLCDDoCBqb3VyIGV0IHNhdXZlZ2FyZMOpKSwgcGVuc2V6IMOgIGxlIHJlbm91dmVsZXIuIFVuZSBxdWVzdGlvbiwgdW5lIGVudmllIGRlIGNoYW5nZXIgZGUgZm9ybXVsZSA/IFLDqXBvbmRleiBzaW1wbGVtZW50IMOgIGNldCBlLW1haWwsIGplIG0nb2NjdXBlIGRlIHRvdXQu') USING utf8mb4) COLLATE utf8mb4_unicode_ci)
+ WHERE code = 'maintenance_fin_html';
