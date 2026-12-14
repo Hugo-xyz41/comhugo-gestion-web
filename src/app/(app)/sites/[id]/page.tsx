@@ -24,6 +24,9 @@ import { actionAuditer } from "../../seo/actions";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
 import { Evolution, PastilleNote } from "@/components/seo";
 import { auditsDuSite } from "@/lib/metier/seo";
+import { MaintenanceSite } from "@/components/maintenance-site";
+import { listerPrestationsSite } from "@/lib/metier/prestations";
+import { delaiTexte } from "@/lib/metier/renouvellements";
 
 export const metadata: Metadata = { title: "Fiche site — COM'HUGO GESTION WEB" };
 
@@ -99,13 +102,15 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const site = await lireSite(db(), id);
   if (!site) notFound();
-  const [fiche, audits, misesAJour, gsc, gscEtat] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db())]);
+  const [fiche, audits, misesAJour, gsc, gscEtat, prestations] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db()), listerPrestationsSite(db(), id)]);
   const aujourdhui = aujourdhuiParis();
   const derniereMaj = misesAJour[0] ?? null;
   const termines = audits.filter((a) => a.statut === "termine");
   const dernierAudit = termines[0] ?? null;
   const auditEnFile = audits.find((a) => a.statut === "en_attente" || a.statut === "en_cours");
   const actif = !site.archiveLe && !site.clientArchive;
+  // Prochaine échéance à suivre (prestation active, renouvellement non réglé).
+  const prochaine = prestations.filter((x) => !x.archiveLe && x.statut === "actif" && x.etat && !x.etat.regle).sort((a, b) => a.etat!.joursAvantEcheance - b.etat!.joursAvantEcheance)[0] ?? null;
   const p = fiche.profil;
   const ssl = fiche.controle?.sslExpireLe ?? p?.sslExpireLe ?? null;
   return (
@@ -121,8 +126,26 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           {site.heberge && <RepereHeberge />}
           {site.archiveLe && <BadgeArchive />}
           <PastilleMiseAJour derniere={derniereMaj} aujourdhui={aujourdhui} />
+          {prochaine?.periode && prochaine.etat && (
+            <a href="#maintenance" className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[13px] font-semibold text-amber-900 ring-1 ring-amber-600/30 hover:underline">
+              <span aria-hidden="true">🛠</span>Échéance {formaterDate(prochaine.periode.echeance)} · {delaiTexte(prochaine.etat.joursAvantEcheance)}
+            </a>
+          )}
         </span>
       </TitrePage>
+
+      <Carte titre="Maintenance et prestations" id="maintenance">
+        <MaintenanceSite prestations={prestations.filter((x) => !x.archiveLe)} modifiable={actif}
+          ajout={actif ? `/prestations/nouvelle?site=${id}` : null} />
+        {prestations.some((x) => x.archiveLe) && (
+          <p className="mt-4 text-sm text-encre-45">
+            {prestations.filter((x) => x.archiveLe).length} prestation(s) archivée(s) :{" "}
+            {prestations.filter((x) => x.archiveLe).map((x, i) => (
+              <span key={x.id}>{i > 0 && ", "}<Link href={`/prestations/${x.id}`} className="underline underline-offset-4">{x.libelle}</Link></span>
+            ))}
+          </p>
+        )}
+      </Carte>
 
       <Carte titre="Mises à jour du site" id="mises-a-jour">
         <EtatMiseAJour derniere={derniereMaj} aujourdhui={aujourdhui} />

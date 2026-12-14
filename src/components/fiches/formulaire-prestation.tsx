@@ -1,8 +1,10 @@
 "use client";
 
+import { CalendarPlus, CalendarX2, Euro, Flag, Handshake, PenLine, Wrench } from "lucide-react";
 import { useActionState } from "react";
 import { Alerte, BoutonEnvoi, Champ, ETAT_INITIAL, Liste, ZoneTexte } from "@/components/formulaire";
 import { ETAPES_PERIODE, STATUTS_PRESTATION, TYPES_PRESTATION } from "@/lib/metier/libelles";
+import { CaseCouleur, CalculTtc } from "./cases";
 import { CadreFormulaire, Grille, type ActionFormulaire } from "./commun";
 
 type Option = { valeur: string; libelle: string };
@@ -16,7 +18,10 @@ type Lecteurs = { valeur: (champ: string) => string; erreur: (champ: string) => 
 export type Defauts = { delaiDevis: number; tva: string };
 const DEFAUTS: Defauts = { delaiDevis: 30, tva: "20" };
 
-/** Champs d'une période : début, échéance, date limite de signature, tarif, TVA. */
+/**
+ * Champs d'une période (une « année de maintenance ») : prix, début et fin en haut, dans des cases de couleur ;
+ * puis date limite du devis et étape. À ne pas confondre avec le début du contrat (première souscription, fixe).
+ */
 export function ChampsPeriode({
   valeur,
   erreur,
@@ -26,28 +31,39 @@ export function ChampsPeriode({
 }: Lecteurs & { etape?: boolean; aideTarif?: string; defauts?: Defauts }) {
   return (
     <>
-      <Grille>
-        <Champ libelle="Début de la période" name="debut" type="date" min="1990-01-01" max="2100-12-31" defaultValue={valeur("debut")}
-          erreur={erreur("debut")} required />
-        <Champ libelle="Échéance technique" name="echeance" type="date" min="1990-01-01" max="2100-12-31" defaultValue={valeur("echeance")}
-          erreur={erreur("echeance")} aide="Date réelle d'expiration. Vide : un an après le début." />
-      </Grille>
-      <Grille>
-        <Champ libelle="Date limite de signature du devis" name="limite_devis" type="date" min="1990-01-01" max="2100-12-31"
-          defaultValue={valeur("limite_devis")} erreur={erreur("limite_devis")}
-          aide={`Vide : ${defauts.delaiDevis} jours avant l'échéance. Les rappels partent de cette date.`} />
-        {etape ? (
-          <Liste libelle="Étape" name="etape" defaultValue={valeur("etape") || "en_cours"} erreur={erreur("etape")} options={options(ETAPES_PERIODE)} />
-        ) : (
-          <div />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <CaseCouleur icone={Euro} titre="Prix de l'année" teinte="prix">
+          <CalculTtc ht={valeur("ht")} tva={valeur("tva") || defauts.tva}>
+            <Champ libelle="Tarif annuel HT (€)" name="ht" inputMode="decimal" defaultValue={valeur("ht")} erreur={erreur("ht")}
+              placeholder="480,00" autoComplete="off" className="text-lg font-semibold"
+              aide={aideTarif ?? "Prix de ce client (remise possible)."} />
+            <Champ libelle="TVA (%)" name="tva" inputMode="decimal" defaultValue={valeur("tva") || defauts.tva} erreur={erreur("tva")} required
+              aide={`${defauts.tva} % par défaut ; 0 si non applicable.`} />
+          </CalculTtc>
+        </CaseCouleur>
+        <CaseCouleur icone={CalendarPlus} titre="Début de l'année en cours" teinte="debut">
+          <Champ libelle="Date de début de la période" name="debut" type="date" min="1990-01-01" max="2100-12-31" defaultValue={valeur("debut")}
+            erreur={erreur("debut")} required className="text-lg font-semibold"
+            aide="Premier jour de l'année de maintenance payée. Change à chaque renouvellement." />
+        </CaseCouleur>
+        <CaseCouleur icone={CalendarX2} titre="Fin de l'année en cours" teinte="fin">
+          <Champ libelle="Échéance (date de fin)" name="echeance" type="date" min="1990-01-01" max="2100-12-31" defaultValue={valeur("echeance")}
+            erreur={erreur("echeance")} className="text-lg font-semibold"
+            aide="Date réelle d'expiration (hébergement, licences…). Vide : un an après le début." />
+        </CaseCouleur>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <CaseCouleur icone={PenLine} titre="Devis de renouvellement" teinte="devis">
+          <Champ libelle="Date limite de signature du devis" name="limite_devis" type="date" min="1990-01-01" max="2100-12-31"
+            defaultValue={valeur("limite_devis")} erreur={erreur("limite_devis")}
+            aide={`Vide : ${defauts.delaiDevis} jours avant l'échéance. Les rappels partent de cette date.`} />
+        </CaseCouleur>
+        {etape && (
+          <CaseCouleur icone={Flag} titre="Où en est le renouvellement ?" teinte="neutre">
+            <Liste libelle="Étape" name="etape" defaultValue={valeur("etape") || "en_cours"} erreur={erreur("etape")} options={options(ETAPES_PERIODE)} />
+          </CaseCouleur>
         )}
-      </Grille>
-      <Grille>
-        <Champ libelle="Tarif annuel HT (€)" name="ht" inputMode="decimal" defaultValue={valeur("ht")} erreur={erreur("ht")}
-          placeholder="480,00" autoComplete="off" aide={aideTarif ?? "Prix de ce client (remise possible). Le TTC est calculé automatiquement."} />
-        <Champ libelle="TVA (%)" name="tva" inputMode="decimal" defaultValue={valeur("tva") || defauts.tva} erreur={erreur("tva")} required
-          aide={`${defauts.tva} % par défaut ; 0 si non applicable.`} />
-      </Grille>
+      </div>
       <ZoneTexte libelle="Notes de la période" name="notes_periode" defaultValue={valeur("notes_periode")} erreur={erreur("notes_periode")}
         maxLength={5000} rows={2} />
     </>
@@ -75,33 +91,36 @@ export function FormulairePrestation(props: {
             <Champ libelle="Intitulé" name="intitule" defaultValue={valeur("intitule")} erreur={erreur("intitule")} maxLength={200}
               aide="Obligatoire pour « Autre prestation ». Exemple : boulangerie-martin.fr, option sauvegarde…" />
           </Grille>
-          <Grille>
-            <Liste libelle="Formule de maintenance" name="formule" defaultValue={valeur("formule")} erreur={erreur("formule")}
-              options={[{ valeur: "", libelle: "Aucune" }, ...formules]} aide="Seulement pour les prestations avec maintenance." />
-            {creation ? (
-              <Champ libelle="Début du contrat" name="debut_contrat" type="date" min="1990-01-01" max="2100-12-31"
-                defaultValue={valeur("debut_contrat")} erreur={erreur("debut_contrat")} aide="Vide : début de la première période." />
-            ) : (
-              <Liste libelle="Statut" name="statut" defaultValue={valeur("statut")} erreur={erreur("statut")} options={options(STATUTS_PRESTATION)} required
-                aide="Une prestation résiliée ou suspendue disparaît du calendrier." />
-            )}
-          </Grille>
-          {!creation && (
-            <Grille>
-              <Champ libelle="Début du contrat" name="debut_contrat" type="date" min="1990-01-01" max="2100-12-31"
-                defaultValue={valeur("debut_contrat")} erreur={erreur("debut_contrat")} />
-              <div />
-            </Grille>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <CaseCouleur icone={Handshake} titre="Client depuis le…" teinte="contrat">
+              <Champ libelle="Début du contrat (première souscription)" name="debut_contrat" type="date" min="1990-01-01" max="2100-12-31"
+                defaultValue={valeur("debut_contrat")} erreur={erreur("debut_contrat")} className="text-lg font-semibold"
+                aide={creation
+                  ? "Date où le client a souscrit pour la première fois ; elle ne change jamais. Vide : début de la première année ci-dessous."
+                  : "Date où le client a souscrit pour la première fois ; elle ne change jamais, même après les renouvellements."} />
+            </CaseCouleur>
+            <CaseCouleur icone={Wrench} titre="Formule" teinte="neutre">
+              <Liste libelle="Formule de maintenance" name="formule" defaultValue={valeur("formule")} erreur={erreur("formule")}
+                options={[{ valeur: "", libelle: "Aucune" }, ...formules]} aide="Seulement pour les prestations avec maintenance." />
+              {!creation && (
+                <Liste libelle="Statut" name="statut" defaultValue={valeur("statut")} erreur={erreur("statut")} options={options(STATUTS_PRESTATION)} required
+                  aide="Une prestation résiliée ou suspendue disparaît du calendrier." />
+              )}
+            </CaseCouleur>
+          </div>
+          {creation && (
+            <fieldset className="space-y-4 rounded-2xl border border-filet p-4 sm:p-5">
+              <legend className="px-2 text-[15px] font-semibold">Première année de maintenance</legend>
+              <p className="-mt-1 text-sm text-encre-70">
+                Une « période » est une année de maintenance payée : du début à l&apos;échéance. À chaque renouvellement, une nouvelle période
+                commence ; le début du contrat, lui, reste la date de la toute première souscription.
+              </p>
+              <ChampsPeriode valeur={valeur} erreur={erreur} etape defauts={defauts}
+                aideTarif="Prix de CE client (remise possible). Vide : tarif catalogue de la formule." />
+            </fieldset>
           )}
           <ZoneTexte libelle="Détail de l'offre souscrite" name="description" defaultValue={valeur("description")} erreur={erreur("description")}
             maxLength={10000} aide="Ce qui a réellement été vendu à ce client (peut différer de la formule)." />
-          {creation && (
-            <fieldset className="space-y-5 rounded-xl border border-filet p-4 sm:p-5">
-              <legend className="px-2 text-sm font-semibold">Première période</legend>
-              <ChampsPeriode valeur={valeur} erreur={erreur} etape defauts={defauts}
-                aideTarif="Prix de CE client (remise possible). Vide : tarif catalogue de la formule. Le TTC est calculé automatiquement." />
-            </fieldset>
-          )}
           <ZoneTexte libelle="Commentaires internes" name="notes" defaultValue={valeur("notes")} erreur={erreur("notes")} maxLength={5000} rows={3} />
         </>
       )}

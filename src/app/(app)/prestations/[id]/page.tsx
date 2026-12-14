@@ -135,7 +135,7 @@ export default async function PagePrestation({ params }: { params: Promise<{ id:
           </Info>
           <Info libelle="Site">
             <span className="flex flex-wrap items-center gap-2">
-              <Link href={`/clients/${p.clientId}#sites`} className={lien}>
+              <Link href={`/sites/${p.siteId}`} className={lien}>
                 {p.siteNom}
               </Link>
               <BadgeTypeSite type={p.siteType} />

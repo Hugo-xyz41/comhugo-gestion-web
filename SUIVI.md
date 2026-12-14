@@ -316,6 +316,17 @@ L'API ne donne ni les « Problèmes de sécurité » ni les « Actions manuelles
 - [ ] **En attente (bug Google)** : la Search Console refuse d'ajouter le compte de service (« adresse e-mail introuvable »), bug connu depuis avril 2026 pour les comptes de service récents. Hugo met cette étape de côté (14/12/2026). À réessayer plus tard ; si le blocage persiste, proposer la connexion par le compte Google de Hugo (OAuth, lecture seule).
 - [ ] En production après publication : créer une nouvelle clé JSON du même compte de service et la coller sur gestor.wf
 
+## Fiche du site et maintenance plus visibles (14/12/2026, branche `fonction/fiche-site-maintenance`, en préproduction pour essai)
+
+Demandée par Hugo le 14/12/2026 (« début du contrat » et « début de la période » n'étaient pas clairs).
+
+- [x] Fiche du site : carte « Maintenance et prestations » tout en haut ; pour chaque prestation, cases de couleur avec pictogramme : prix annuel (violet), début de l'année en cours (bleu), fin / échéance (vert, orange à moins de 60 jours, rouge si dépassée), client depuis (début du contrat) ; boutons « Renouveler » et « Gérer » ; « Ajouter une maintenance ou une prestation »
+- [x] Pastille « 🛠 Échéance … » à côté du nom du site (prochaine échéance à suivre)
+- [x] Formulaires de prestation et de période : prix, début et fin en haut dans des cases de couleur avec pictogrammes, TTC calculé en direct ; libellés clarifiés : « Début du contrat (première souscription) » = date fixe de la toute première souscription ; « Début de l'année en cours » / « Fin de l'année en cours » = la période payée, qui change à chaque renouvellement
+- [x] Accès à la fiche : bouton « Fiche du site » dans la liste des sites et sur la fiche client ; le lien « Site » d'une prestation mène à la fiche du site
+- [x] Tests : 290/290
+- [ ] Essai par Hugo en préproduction, puis publication
+
 ## Décisions techniques
 
 | Date | Décision | Raison |

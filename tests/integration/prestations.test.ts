@@ -20,6 +20,7 @@ import {
   lirePrestation,
   listerPeriodes,
   listerPrestations,
+  listerPrestationsSite,
   modifierPeriode,
   modifierPrestation,
   renouveler,
@@ -182,6 +183,13 @@ describe.skipIf(!URL_TEST)("prestations et renouvellements sur base réelle", ()
     await modifierFormule(pool, formules.ecommerce_petite_2, { description: "", prix: "1500", inclus: "", conditions: "" }, auteur);
     expect((await lirePrestation(pool, remise))?.periode).toMatchObject({ ht: 100000, ttc: 120000 });
     await archiverPrestation(pool, remise, auteur);
+    // Fiche du site : seulement les prestations de ce site, l'archivée en dernier.
+    const duSite = await listerPrestationsSite(pool, boutique);
+    expect(duSite.every((x) => x.siteId === boutique)).toBe(true);
+    expect(duSite.at(-1)).toMatchObject({ id: remise });
+    expect(duSite.at(-1)?.archiveLe).not.toBeNull();
+    expect((await listerPrestationsSite(pool, vitrine)).map((x) => x.id)).toContain(maintenance);
+    expect(await listerPrestationsSite(pool, "pas-un-identifiant")).toEqual([]);
   });
 
   it("suit les étapes du renouvellement avec les devis, sans jamais reculer", async () => {

@@ -222,6 +222,17 @@ export async function listerPrestationsClient(base: Requetable, clientId: string
   return resultat.map((l) => versPrestation(l, aujourdhui));
 }
 
+/** Prestations d'un site (fiche du site) : en cours d'abord, puis résiliées, puis archivées. */
+export async function listerPrestationsSite(base: Requetable, siteId: string, aujourdhui = aujourdhuiParis()) {
+  if (!estUuid(siteId)) return [];
+  const resultat = await lignes<LignePrestation>(
+    base,
+    `${SELECTION} WHERE sv.site_id = ? ORDER BY sv.archived_at IS NOT NULL, sv.status <> 'actif', p.ends_on, sv.created_at`,
+    [siteId],
+  );
+  return resultat.map((l) => versPrestation(l, aujourdhui));
+}
+
 export type FiltresPrestations = {
   recherche?: string;
   type?: TypePrestation | null;

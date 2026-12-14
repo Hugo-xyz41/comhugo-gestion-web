@@ -143,7 +143,7 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
                 </div>
                 {modifiable && (
                   <div className="flex flex-wrap items-start gap-2">
-                    <LienBouton href={`/sites/${s.id}`} variante="discret">Fiche technique</LienBouton>
+                    <LienBouton href={`/sites/${s.id}`}>Fiche du site</LienBouton>
                     {!s.archiveLe && (
                       <LienBouton href={`/clients/${id}/sites/${s.id}`} variante="discret">
                         Modifier
