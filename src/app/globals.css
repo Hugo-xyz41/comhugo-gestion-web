@@ -6,9 +6,9 @@
   --color-signal: #e5293a;    /* rouge — accent, alertes, actions principales */
   --color-fond: #e9e7ef;      /* gris légèrement violet — fond d'application, contraste avec les cartes blanches */
   --color-surface: #ffffff;   /* cartes et surfaces */
-  --color-encre-70: rgb(17 0 32 / 0.8);
-  --color-encre-45: rgb(17 0 32 / 0.6);
-  --color-filet: rgb(17 0 32 / 0.16);
+  --color-encre-70: rgb(17 0 32 / 0.86);
+  --color-encre-45: rgb(17 0 32 / 0.68);
+  --color-filet: rgb(17 0 32 / 0.22);
 
   /* Code couleur des sites (demande de Hugo) */
   --color-vitrine: #2271b1;        /* bleu, à la manière de WordPress */
@@ -50,4 +50,9 @@ html {
 @keyframes apparition {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Ancres : laisser la place à la barre de raccourcis collante de la fiche du site. */
+[id] {
+  scroll-margin-top: 5.5rem;
 }

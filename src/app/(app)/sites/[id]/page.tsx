@@ -148,7 +148,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
       <nav aria-label="Aller à une partie de la fiche"
         className="sticky top-2 z-20 flex flex-wrap items-center gap-1.5 rounded-2xl border border-filet bg-surface/95 p-2 shadow-[0_2px_8px_rgb(17_0_32/0.08)] backdrop-blur">
         {SOMMAIRE.map(({ ancre, libelle, Icone }) => (
-          <a key={ancre} href={`#${ancre}`} className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-encre-70 transition hover:bg-fond hover:text-encre">
+          <a key={ancre} href={`#${ancre}`} className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition ${ancre === "maintenance" ? "bg-encre text-white hover:bg-encre/90" : "text-encre-70 hover:bg-fond hover:text-encre"}`}>
             <Icone aria-hidden="true" className="size-4" />{libelle}
           </a>
         ))}
@@ -159,18 +159,8 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         )}
       </nav>
 
-      <Carte titre="Maintenance et prestations" id="maintenance">
-        <MaintenanceSite prestations={prestations.filter((x) => !x.archiveLe)} modifiable={actif}
-          ajout={actif ? `/prestations/nouvelle?site=${id}&depuis=site` : null} />
-        {prestations.some((x) => x.archiveLe) && (
-          <p className="mt-4 text-sm text-encre-45">
-            {prestations.filter((x) => x.archiveLe).length} prestation(s) archivée(s) :{" "}
-            {prestations.filter((x) => x.archiveLe).map((x, i) => (
-              <span key={x.id}>{i > 0 && ", "}<Link href={`/prestations/${x.id}`} className="underline underline-offset-4">{x.libelle}</Link></span>
-            ))}
-          </p>
-        )}
-      </Carte>
+      <MaintenanceSite prestations={prestations.filter((x) => !x.archiveLe)} archivees={prestations.filter((x) => x.archiveLe)} modifiable={actif}
+        ajout={actif ? `/prestations/nouvelle?site=${id}&depuis=site` : null} />
 
       <Carte titre="Alertes techniques" id="alertes">
         {fiche.alertes.length ? <ListeAlertes alertes={fiche.alertes} /> : <p className="text-sm text-emerald-700">Aucune alerte : tout est à jour.</p>}

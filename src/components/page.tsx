@@ -182,10 +182,21 @@ const STYLES_ETAT: Record<EtatPeriode["code"], string> = {
   expire: "bg-signal text-white",
 };
 
+/** Mêmes étapes, sur fond sombre (blocs Maintenance). */
+const STYLES_ETAT_SOMBRE: Record<EtatPeriode["code"], string> = {
+  en_cours: "bg-white/15 text-white",
+  a_preparer: "bg-amber-400 text-encre",
+  devis_envoye: "bg-sky-300 text-encre",
+  devis_signe: "bg-violet-300 text-encre",
+  confirme: "bg-emerald-400 text-encre",
+  resilie: "border border-dashed border-white/40 text-white/75",
+  expire: "bg-signal text-white",
+};
+
 /** Étape du renouvellement (avec « Expiré » calculé d'après la date). */
-export function BadgeEtat({ etat }: { etat: EtatPeriode }) {
+export function BadgeEtat({ etat, sombre = false }: { etat: EtatPeriode; sombre?: boolean }) {
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLES_ETAT[etat.code]}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${(sombre ? STYLES_ETAT_SOMBRE : STYLES_ETAT)[etat.code]}`}>
       {etat.code === "confirme" && <span aria-hidden="true" className="mr-1">✓</span>}
       {etat.libelle}
     </span>
