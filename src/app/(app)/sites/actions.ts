@@ -6,6 +6,7 @@ import type { EtatFormulaire } from "@/components/formulaire";
 import { contexteRequete, exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { enregistrerLogo, POIDS_MAX_LOGO, supprimerLogo } from "@/lib/metier/logos";
+import { enregistrerMiseAJour } from "@/lib/metier/mises-a-jour";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
 import {
   apercuSante,
@@ -136,4 +137,14 @@ export async function actionRetirerLogo(siteId: string): Promise<{ erreur?: stri
   rafraichir(siteId);
   revalidatePath("/calendrier/fiches");
   return { message: "Logo retiré." };
+}
+
+/** « Site entièrement mis à jour » : date (aujourd'hui par défaut) et note facultative. Aucun e-mail. */
+export async function actionMiseAJour(siteId: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const valeurs = lire(donnees, ["confirme", "date", "note"], 2100);
+  const resultat = await enregistrerMiseAJour(db(), siteId, valeurs, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
+  rafraichir(siteId);
+  return { message: "Mise à jour enregistrée.", tentative: Date.now() };
 }

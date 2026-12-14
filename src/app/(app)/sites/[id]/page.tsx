@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BoutonTechnique, FormulaireSante } from "@/components/fiches/formulaire-technique";
+import { BoutonTechnique, FormulaireMiseAJour, FormulaireSante } from "@/components/fiches/formulaire-technique";
 import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { ChoixLogo } from "@/components/fiches/choix-logo";
 import { LogoSite } from "@/components/logo-site";
@@ -12,7 +12,9 @@ import { lireSite } from "@/lib/metier/sites";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
-import { actionControler, actionLogo, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
+import { actionControler, actionLogo, actionMiseAJour, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
+import { ancienneteMiseAJour, listerMisesAJour } from "@/lib/metier/mises-a-jour";
+import { aujourdhuiParis } from "@/lib/metier/dates";
 import { actionAuditer } from "../../seo/actions";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
 import { Evolution, PastilleNote } from "@/components/seo";
@@ -37,7 +39,9 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const site = await lireSite(db(), id);
   if (!site) notFound();
-  const [fiche, audits] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id)]);
+  const [fiche, audits, misesAJour] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id)]);
+  const aujourdhui = aujourdhuiParis();
+  const derniereMaj = misesAJour[0] ?? null;
   const termines = audits.filter((a) => a.statut === "termine");
   const dernierAudit = termines[0] ?? null;
   const auditEnFile = audits.find((a) => a.statut === "en_attente" || a.statut === "en_cours");
@@ -78,6 +82,34 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           </div>
         ) : (
           !auditEnFile && <p className="text-sm text-encre-45">{actif ? "Jamais audité." : "Site archivé : il n'est pas audité."}</p>
+        )}
+      </Carte>
+
+      <Carte titre="Mises à jour du site" id="mises-a-jour">
+        <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed">
+          {derniereMaj ? (
+            <>
+              <span className="text-encre-45">Dernière mise à jour complète : </span>
+              <strong>{formaterDate(derniereMaj.faiteLe)}</strong> <span className="text-encre-45">({ancienneteMiseAJour(derniereMaj.faiteLe, aujourdhui)})</span>
+              {derniereMaj.note && <span className="mt-1 block whitespace-pre-line text-encre-70">{derniereMaj.note}</span>}
+            </>
+          ) : (
+            <span className="text-encre-45">Aucune mise à jour complète enregistrée pour ce site.</span>
+          )}
+        </div>
+        {actif ? <FormulaireMiseAJour action={actionMiseAJour.bind(null, id)} aujourdhui={aujourdhui} /> : <p className="text-sm text-encre-45">Site archivé : plus de mise à jour à enregistrer.</p>}
+        {misesAJour.length > 1 && (
+          <details className="mt-5 text-sm">
+            <summary className="cursor-pointer font-semibold">Historique ({misesAJour.length}{misesAJour.length >= 20 ? " dernières" : ""})</summary>
+            <ul className="mt-2 divide-y divide-filet">
+              {misesAJour.map((m) => (
+                <li key={m.id} className="py-2">
+                  <span className="font-medium">{formaterDate(m.faiteLe)}</span>
+                  {m.note && <span className="block whitespace-pre-line text-encre-70">{m.note}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </Carte>
 

@@ -290,6 +290,15 @@ Périmètre décidé par Hugo le 14/12/2026 : **pas d'import Trello** (il ressai
 - [x] Essai par Hugo en préproduction : validé le 14/12/2026
 - [x] Publication `v0.7.2` par Hugo le 14/12/2026 (PR #14) ; vérifié : version active et en bonne santé, export refusé sans connexion (401)
 
+## Mises à jour des sites (14/12/2026, branche `fonction/mise-a-jour-site`, en préproduction pour essai)
+
+Demandée par Hugo le 14/12/2026.
+
+- [x] Carte « Mises à jour du site » sur la fiche du site : case « Site entièrement mis à jour » (obligatoire pour enregistrer), date (aujourd'hui par défaut, jamais dans le futur), note facultative (2 000 caractères)
+- [x] Dernière mise à jour affichée (date et ancienneté, note) ; historique des 20 dernières ; chaque mise à jour inscrite au journal ; rien n'est supprimé (table `site_updates`, migration 019)
+- [x] Tests : 276/276
+- [ ] Essai par Hugo en préproduction, puis publication
+
 ## Décisions techniques
 
 | Date | Décision | Raison |

@@ -126,6 +126,7 @@ const TITRES: [RegExp, LucideIcon][] = [
   [/audit|seo|r[ée]f[ée]rencement/i, ScanSearch],
   [/contr[ôo]le/i, Radar],
   [/mettre à jour depuis wordpress|sant[ée] du site/i, ClipboardPaste],
+  [/mises? à jour du site/i, RefreshCw],
   [/informations techniques|fiche technique|environnement/i, Server],
   [/technique/i, Wrench],
   [/s[ée]curit[ée]|double authentification|mot de passe|connexion/i, ShieldCheck],

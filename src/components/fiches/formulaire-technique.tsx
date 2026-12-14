@@ -243,3 +243,28 @@ export function FormulaireReglagesTechnique({ action, initial }: { action: Actio
     </form>
   );
 }
+
+/** « Site entièrement mis à jour » : case à cocher, date (aujourd'hui par défaut) et petite note de suivi. */
+export function FormulaireMiseAJour({ action, aujourdhui }: { action: ActionFormulaire; aujourdhui: string }) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  const reussi = Boolean(etat.message);
+  return (
+    <form action={envoyer} key={etat.tentative ?? 0} className="space-y-4" noValidate>
+      <Retour etat={etat} />
+      <label className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-[15px] font-semibold ${etat.champs?.confirme ? "border-signal" : "border-filet"}`}>
+        <input type="checkbox" name="confirme" value="oui" defaultChecked={!reussi && etat.valeurs?.confirme === "oui"} className="mt-0.5 size-5 accent-[#110020]" />
+        <span>
+          Site entièrement mis à jour
+          <span className="block text-[13px] font-normal text-encre-45">WordPress, thème, extensions… vérifiés et mis à jour à la main.</span>
+        </span>
+      </label>
+      {etat.champs?.confirme && <p className="text-sm text-signal">{etat.champs.confirme}</p>}
+      <Grille>
+        <Champ libelle="Date de la mise à jour" name="date" type="date" max={aujourdhui} defaultValue={reussi ? aujourdhui : (etat.valeurs?.date ?? aujourdhui)} erreur={etat.champs?.date} />
+      </Grille>
+      <ZoneTexte libelle="Note (facultative)" name="note" rows={3} maxLength={2000} defaultValue={reussi ? "" : (etat.valeurs?.note ?? "")} erreur={etat.champs?.note}
+        placeholder="Ex. : WordPress 6.7.1, Divi 4.27, 12 extensions ; WooCommerce reporté (incompatibilité à vérifier)." />
+      <BoutonEnvoi enCours="Enregistrement…">Enregistrer la mise à jour</BoutonEnvoi>
+    </form>
+  );
+}
