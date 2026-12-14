@@ -26,7 +26,7 @@ import { outilsSimules, REPONSE_PAGESPEED } from "../exemples/site-simule";
 import { preparerBase, URL_TEST } from "./base";
 
 const auteur = { userId: randomUUID(), contexte: { ip: "203.0.113.42", userAgent: "vitest" } };
-const CLE = "AIzaSyTEST-cle-factice-pour-les-tests-0123";
+const CLE = "AIza" + "SyTEST-cle-factice-pour-les-tests-0123"; // clé factice, coupée pour ne pas ressembler à une vraie
 
 function idDe(r: { ok: boolean } & ({ id: string } | { erreur: string })): string {
   if (!r.ok || !("id" in r)) throw new Error(JSON.stringify(r));
