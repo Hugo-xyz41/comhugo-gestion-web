@@ -51,6 +51,8 @@ export type Constat = {
   detail: string;
   /** Identifie ce constat précis (ex. « scripts:cdn.exemple.com ») : sert à ne plus le signaler une fois vérifié par Hugo. */
   signature: string;
+  /** Texte à rechercher dans les fichiers et la base pour trouver l'injection (mot, domaine, morceau de code). */
+  indice?: string;
 };
 
 export type Reference = {
@@ -103,13 +105,13 @@ function signes(html: string, adresseSite: string): Constat[] {
   const ajouter = (c: Omit<Constat, "signature">, cle = "") => constats.push({ ...c, signature: `${c.code}${cle ? `:${cle}` : ""}` });
 
   let m = DEFIGURATION.exec(texte);
-  if (m) ajouter({ code: "defiguration", niveau: "suspect", titre: "Message de pirate sur la page", detail: `Texte repéré : « ${extrait(texte, m.index)} ».` });
+  if (m) ajouter({ code: "defiguration", niveau: "suspect", titre: "Message de pirate sur la page", detail: `Texte repéré : « ${extrait(texte, m.index)} ».`, indice: m[1] });
   m = PHARMA.exec(html);
-  if (m) ajouter({ code: "spam_pharma", niveau: "suspect", titre: "Publicité pharmaceutique cachée", detail: `Mot repéré : « ${m[1]} » (typique des piratages qui injectent des liens de spam).` });
+  if (m) ajouter({ code: "spam_pharma", niveau: "suspect", titre: "Publicité pharmaceutique cachée", detail: `Mot repéré : « ${m[1]} » (typique des piratages qui injectent des liens de spam).`, indice: m[1] });
   m = JEUX_PIRATAGE.exec(html);
-  if (m) ajouter({ code: "spam_jeux", niveau: "suspect", titre: "Spam de jeux d'argent", detail: `Mot repéré : « ${m[1]} » (typique des piratages qui injectent des pages de casino).` });
+  if (m) ajouter({ code: "spam_jeux", niveau: "suspect", titre: "Spam de jeux d'argent", detail: `Mot repéré : « ${m[1]} » (typique des piratages qui injectent des pages de casino).`, indice: m[1] });
   m = SPAM_DIVERS.exec(texte);
-  if (m) ajouter({ code: "spam_divers", niveau: "a_verifier", titre: "Mots souvent liés au spam", detail: `Mot repéré : « ${m[1]} ». Normal si le site en parle ; sinon, signe d'injection de spam.` }, m[1].toLowerCase());
+  if (m) ajouter({ code: "spam_divers", niveau: "a_verifier", titre: "Mots souvent liés au spam", detail: `Mot repéré : « ${m[1]} ». Normal si le site en parle ; sinon, signe d'injection de spam.`, indice: m[1] }, m[1].toLowerCase());
 
   const lettres = (texte.match(/\p{L}/gu) ?? []).length;
   const cjk = (texte.match(CJK) ?? []).length;
@@ -130,15 +132,19 @@ function signes(html: string, adresseSite: string): Constat[] {
   };
 
   const inline = racine.querySelectorAll("script").filter((s) => !s.getAttribute("src")).map((s) => s.text).join("\n");
-  for (const [motif, libelle] of SCRIPTS_MALVEILLANTS)
-    if (motif.test(inline)) ajouter({ code: "script_malveillant", niveau: "suspect", titre: "Script suspect dans la page", detail: `${libelle}.` }, libelle.slice(0, 30));
+  for (const [motif, libelle] of SCRIPTS_MALVEILLANTS) {
+    const trouve = motif.exec(inline);
+    if (!trouve) continue;
+    const morceau = trouve[0].replace(/\s+/g, " ").slice(0, 40);
+    ajouter({ code: "script_malveillant", niveau: "suspect", titre: "Script suspect dans la page", detail: `${libelle}. Début du code : « ${morceau} ».`, indice: morceau.replace(/\s*\($/, "").slice(0, 30) }, libelle.slice(0, 30));
+  }
 
   for (const f of racine.querySelectorAll("iframe")) {
     const h = externe(f.getAttribute("src"));
     const style = (f.getAttribute("style") ?? "").replace(/\s/g, "").toLowerCase();
     const minuscule = ["0", "1"].includes((f.getAttribute("width") ?? "").trim()) || ["0", "1"].includes((f.getAttribute("height") ?? "").trim());
     if (h && (minuscule || style.includes("display:none") || style.includes("visibility:hidden")))
-      ajouter({ code: "iframe_cachee", niveau: "suspect", titre: "Cadre invisible vers un autre site", detail: `Un cadre caché charge ${h}.` }, h);
+      ajouter({ code: "iframe_cachee", niveau: "suspect", titre: "Cadre invisible vers un autre site", detail: `Un cadre caché charge ${h}.`, indice: h }, h);
   }
 
   for (const bloc of racine.querySelectorAll("[style]")) {
@@ -146,7 +152,7 @@ function signes(html: string, adresseSite: string): Constat[] {
     if (!/display:none|visibility:hidden|left:-\d{3,}px|font-size:0/.test(style)) continue;
     const liens = bloc.querySelectorAll("a").map((a) => externe(a.getAttribute("href"))).filter(Boolean) as string[];
     if (liens.length >= 3) {
-      ajouter({ code: "liens_caches", niveau: "a_verifier", titre: "Liens cachés vers d'autres sites", detail: `${liens.length} liens invisibles vers : ${[...new Set(liens)].slice(0, 5).join(", ")}.` }, liens[0]);
+      ajouter({ code: "liens_caches", niveau: "a_verifier", titre: "Liens cachés vers d'autres sites", detail: `${liens.length} liens invisibles vers : ${[...new Set(liens)].slice(0, 5).join(", ")}.`, indice: liens[0] }, liens[0]);
       break;
     }
   }
@@ -183,7 +189,7 @@ export function analyserSecurite(p: { adresseSite: string; visiteur: Visite; goo
   if (!p.visiteur.ok) return { niveau: "ras", constats: [], reference: ref, comparaisonGoogle: false };
   const hoteFinal = hoteDe(p.visiteur.urlFinale);
   if (hoteFinal && hoteFinal !== hoteSite)
-    constats.push({ code: "redirection_externe", niveau: "suspect", titre: "Le site renvoie vers un autre site", detail: `Les visiteurs arrivent sur ${hoteFinal} au lieu de ${hoteSite}.`, signature: `redirection_externe:${hoteFinal}` });
+    constats.push({ code: "redirection_externe", niveau: "suspect", titre: "Le site renvoie vers un autre site", detail: `Les visiteurs arrivent sur ${hoteFinal} au lieu de ${hoteSite}.`, signature: `redirection_externe:${hoteFinal}`, indice: hoteFinal });
 
   const html = p.visiteur.corps;
   const propres = signes(html, p.visiteur.urlFinale);
@@ -195,7 +201,7 @@ export function analyserSecurite(p: { adresseSite: string; visiteur: Visite; goo
     comparaisonGoogle = true;
     const hoteGoogle = hoteDe(p.google.urlFinale);
     if (hoteGoogle && hoteGoogle !== hoteSite && hoteGoogle !== hoteFinal)
-      constats.push({ code: "dissimulation", niveau: "suspect", titre: "Google est renvoyé vers un autre site", detail: `Google arrive sur ${hoteGoogle}, les visiteurs non : signe classique de piratage.`, signature: `dissimulation:${hoteGoogle}` });
+      constats.push({ code: "dissimulation", niveau: "suspect", titre: "Google est renvoyé vers un autre site", detail: `Google arrive sur ${hoteGoogle}, les visiteurs non : signe classique de piratage.`, signature: `dissimulation:${hoteGoogle}`, indice: hoteGoogle });
     const codesVisiteur = new Set(propres.map((c) => c.code));
     for (const c of signes(p.google.corps, p.google.urlFinale).filter((c) => c.niveau === "suspect" && !codesVisiteur.has(c.code)))
       constats.push({ ...c, code: "dissimulation", titre: `Contenu caché montré à Google : ${c.titre.toLowerCase()}`, detail: `${c.detail} Visible seulement par Google.`, signature: `dissimulation:${c.signature}` });
@@ -207,7 +213,7 @@ export function analyserSecurite(p: { adresseSite: string; visiteur: Visite; goo
   else {
     const nouveaux = scripts.filter((h) => !ref.scripts.includes(h));
     for (const h of nouveaux)
-      constats.push({ code: "nouveau_script", niveau: "a_verifier", titre: "Nouveau script externe", detail: `La page charge désormais un script de ${h}. Normal après l'ajout d'une extension ou d'un service ; sinon, à examiner.`, signature: `nouveau_script:${h}` });
+      constats.push({ code: "nouveau_script", niveau: "a_verifier", titre: "Nouveau script externe", detail: `La page charge désormais un script de ${h}. Normal après l'ajout d'une extension ou d'un service ; sinon, à examiner.`, signature: `nouveau_script:${h}`, indice: h });
   }
 
   const restants = constats.filter((c) => !reference.verifies.includes(c.signature));

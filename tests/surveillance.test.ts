@@ -1,6 +1,7 @@
 /** Surveillance des sites : règles de disponibilité et signes de piratage (sans réseau). */
 import { describe, expect, it } from "vitest";
 import { analyserSecurite, evaluerDisponibilite, hotesScripts, marquerVerifies } from "@/lib/surveillance/analyse";
+import { interventionPour, interventionTexte, PREMIERS_GESTES, themeWordpress } from "@/lib/surveillance/guide";
 import { adresseEssai, type Visite } from "@/lib/surveillance/lecture";
 import { dureeLisible } from "@/lib/metier/surveillance";
 
@@ -105,5 +106,52 @@ describe("divers", () => {
     expect(dureeLisible(35 * 60_000)).toBe("35 min");
     expect(dureeLisible(135 * 60_000)).toBe("2 h 15 min");
     expect(dureeLisible(5 * 86_400_000)).toBe("5 jours");
+  });
+});
+
+describe("marche à suivre", () => {
+  const PAGE_WP = PAGE.replace("</head>", '<link rel="stylesheet" href="https://boulangerie-martin.fr/wp-content/themes/astra/style.css"><script src="/wp-content/themes/astra/js/a.js"></script></head>');
+
+  it("thème WordPress repéré dans la page", () => {
+    expect(themeWordpress(PAGE_WP)).toBe("astra");
+    expect(themeWordpress(PAGE)).toBeNull();
+  });
+
+  it("chaque signe a sa marche à suivre, ses fichiers (avec le thème) et le texte exact à rechercher", () => {
+    const cas: [string, string, RegExp][] = [
+      ["<p>cheap viagra</p>", "viagra", /wp-content\/themes\/astra\/functions\.php/],
+      ['<iframe src="https://evil.example/x" width="0" height="0"></iframe>', "evil.example", /header\.php/],
+      ["<script>eval(atob('ZG9jdW1lbnQ='))</script>", "eval(atob", /footer\.php/],
+      ["<h1>Hacked by Team X</h1>", "Hacked by", /index\.html/],
+    ];
+    for (const [ajout, indice, fichier] of cas) {
+      const a = analyserSecurite({ adresseSite: SITE, visiteur: ok(PAGE_WP.replace("</body>", `${ajout}</body>`)), google: null, reference: null });
+      const c = a.constats[0];
+      expect(c.indice, ajout).toBe(indice);
+      const i = interventionPour(c, "astra");
+      expect(i.etapes.length, ajout).toBeGreaterThanOrEqual(3);
+      expect(i.etapes.join("\n"), ajout).toContain(`grep -rl "${indice}" ~/DOSSIER_DU_SITE`);
+      expect(i.fichiers.join("\n"), ajout).toMatch(fichier);
+    }
+  });
+
+  it("redirection : réglages WordPress, .htaccess, wp-config.php ; dissimulation : Search Console et « googlebot »", () => {
+    const r = analyserSecurite({ adresseSite: SITE, visiteur: ok(PAGE, { urlFinale: "https://pharma.example/" }), google: null, reference: null });
+    const ir = interventionPour(r.constats[0], null);
+    expect(ir.fichiers).toEqual(expect.arrayContaining([".htaccess (racine)", "wp-config.php", "wp-content/themes/(votre thème)/functions.php"]));
+    expect(ir.etapes.join(" ")).toMatch(/Réglages › Général/);
+    const d = analyserSecurite({ adresseSite: SITE, visiteur: ok(PAGE), google: ok(PAGE.replace("</body>", "<p>cheap cialis</p></body>")), reference: null });
+    const id = interventionPour(d.constats[0], null);
+    expect(id.etapes.join(" ")).toMatch(/Tester l'URL en direct/);
+    expect(id.etapes.join(" ")).toMatch(/googlebot/);
+  });
+
+  it("version e-mail : étapes numérotées et fichiers", () => {
+    const a = analyserSecurite({ adresseSite: SITE, visiteur: ok(PAGE.replace("</body>", "<p>slot gacor</p></body>")), google: null, reference: null });
+    const t = interventionTexte(a.constats[0], "astra");
+    expect(t).toMatch(/^• Spam de jeux d'argent/);
+    expect(t).toMatch(/\n {3}1\. /);
+    expect(t).toMatch(/Fichiers à examiner : wp-content\/themes\/astra\/functions\.php/);
+    expect(PREMIERS_GESTES.join(" ")).toMatch(/Changez les mots de passe/);
   });
 });

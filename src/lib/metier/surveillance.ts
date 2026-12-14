@@ -15,6 +15,7 @@ import {
   type NiveauSecurite,
   type Reference,
 } from "@/lib/surveillance/analyse";
+import { interventionTexte, PREMIERS_GESTES, themeWordpress } from "@/lib/surveillance/guide";
 import { adresseEssai, LECTEUR_REEL, type Lecteur } from "@/lib/surveillance/lecture";
 import { aujourdhuiParis } from "./dates";
 import { envoyerAHugo, type OptionsMessage } from "./messages-hugo";
@@ -233,7 +234,7 @@ export async function lancerSurveillance(
 
 export type BilanSecurite = { sites: number; suspects: number; aVerifier: number; nouveauxIncidents: number };
 
-type DonneesSecurite = { constats: Constat[]; scripts: string[]; comparaisonGoogle: boolean };
+type DonneesSecurite = { constats: Constat[]; scripts: string[]; comparaisonGoogle: boolean; theme?: string | null };
 
 async function analyserSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur, options: OptionsMessage): Promise<{ niveau: NiveauSecurite; nouveau: boolean }> {
   const visiteur = await lecteur(site.url, { agent: "surveillance" });
@@ -242,7 +243,8 @@ async function analyserSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur,
   const reference = ligne?.baseline ? (typeof ligne.baseline === "string" ? (JSON.parse(ligne.baseline) as Reference) : ligne.baseline) : null;
   if (!visiteur.ok) return { niveau: "ras", nouveau: false }; // site injoignable : c'est la surveillance de disponibilité qui le signale
   const analyse = analyserSecurite({ adresseSite: site.url, visiteur, google, reference });
-  const donnees: DonneesSecurite = { constats: analyse.constats, scripts: hotesScripts(visiteur.corps, visiteur.urlFinale), comparaisonGoogle: analyse.comparaisonGoogle };
+  const theme = themeWordpress(visiteur.corps);
+  const donnees: DonneesSecurite = { constats: analyse.constats, scripts: hotesScripts(visiteur.corps, visiteur.urlFinale), comparaisonGoogle: analyse.comparaisonGoogle, theme };
   await executer(
     base,
     `INSERT INTO site_monitoring (site_id, security_status, security_findings, security_checked_at, baseline, updated_at)
@@ -265,9 +267,13 @@ async function analyserSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur,
       "",
       `L'analyse de la page d'accueil de **${site.nom}** (${site.url}) a repéré ${suspects.length > 1 ? "des signes" : "un signe"} de piratage possible :`,
       "",
-      ...suspects.map((c) => `• ${c.titre} — ${c.detail}`),
+      ...suspects.map((c) => interventionTexte(c, theme)),
       "",
-      "À faire : ouvrez le site (de préférence dans une fenêtre privée), vérifiez la page et l'administration WordPress. S'il s'agit d'un faux signal, marquez-le « vérifié » dans l'application.",
+      "Premiers gestes :",
+      ...PREMIERS_GESTES.map((g, n) => `${n + 1}. ${g}`),
+      "",
+      "DOSSIER_DU_SITE : le dossier du site dans cPanel (public_html, ou celui du nom de domaine).",
+      "S'il s'agit d'un faux signal, cliquez sur « J'ai vérifié : faux signal » dans l'application.",
       lien(options) ? `Surveillance : ${lien(options)}` : "",
       "",
       "Ce message vous est destiné : votre client n'a reçu aucun e-mail.",
@@ -363,6 +369,7 @@ export type LigneSurveillance = {
   dispo30j: number | null;
   securite: NiveauSecurite | null;
   constats: Constat[];
+  theme: string | null;
   comparaisonGoogle: boolean;
   analyseLe: Date | null;
   panneDepuis: Date | null;
@@ -395,7 +402,7 @@ export async function listerSurveillance(base: Requetable): Promise<LigneSurveil
         erreur: l.error, verifieLe: l.checked_at,
         dispo24h: l.d24 === null ? null : Math.round(Number(l.d24) * 1000) / 10,
         dispo30j: l.d30 === null ? null : Math.round(Number(l.d30) * 1000) / 10,
-        securite: l.security_status, constats: donnees?.constats ?? [], comparaisonGoogle: donnees?.comparaisonGoogle ?? false,
+        securite: l.security_status, constats: donnees?.constats ?? [], theme: donnees?.theme ?? null, comparaisonGoogle: donnees?.comparaisonGoogle ?? false,
         analyseLe: l.security_checked_at, panneDepuis: l.panne,
       };
     })

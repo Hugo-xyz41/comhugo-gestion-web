@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { lireReglages } from "@/lib/metier/reglages";
 import { dureeLisible, HEURE_ANALYSE, listerIncidents, listerSurveillance, NIVEAUX_SECURITE, type LigneSurveillance } from "@/lib/metier/surveillance";
 import { formaterHorodatage } from "@/lib/metier/validation";
-import { ETATS_DISPONIBILITE, SEUIL_LENT_MS } from "@/lib/surveillance/analyse";
+import { ETATS_DISPONIBILITE, SEUIL_LENT_MS, type Constat } from "@/lib/surveillance/analyse";
+import { interventionPour, PREMIERS_GESTES } from "@/lib/surveillance/guide";
 import { actionAnalyserSite, actionMarquerVerifie, actionVerifierDisponibilite } from "./actions";
 
 export const metadata: Metadata = { title: "Surveillance des sites — COM'HUGO GESTION WEB" };
@@ -36,6 +37,38 @@ function Securite({ l }: { l: LigneSurveillance }) {
   if (l.essai) return null;
   if (!l.securite) return <Pastille teinte="gris">Analyse cette nuit</Pastille>;
   return <Pastille teinte={l.securite === "suspect" ? "rouge" : l.securite === "a_verifier" ? "orange" : "vert"}>{NIVEAUX_SECURITE[l.securite]}</Pastille>;
+}
+
+/** Met les commandes à copier (grep, find) en police à chasse fixe. */
+function Texte({ children }: { children: string }) {
+  const morceaux = children.split(/(grep -r\S*\s+"[^"]*"\s+~\/DOSSIER_DU_SITE|find ~\/DOSSIER_DU_SITE.+$)/);
+  return (
+    <>
+      {morceaux.map((m, i) =>
+        /^(grep|find) /.test(m) ? <code key={i} className="break-all rounded bg-encre/5 px-1.5 py-0.5 text-[12.5px]">{m}</code> : <span key={i}>{m}</span>,
+      )}
+    </>
+  );
+}
+
+function MarcheASuivre({ constat, theme }: { constat: Constat; theme: string | null }) {
+  const i = interventionPour(constat, theme);
+  return (
+    <details className="mt-2 group">
+      <summary className="cursor-pointer text-[13px] font-semibold underline decoration-current/30 underline-offset-4">Marche à suivre et fichiers concernés</summary>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-relaxed">
+        {i.etapes.map((e) => <li key={e}><Texte>{e}</Texte></li>)}
+      </ol>
+      {i.fichiers.length > 0 && (
+        <div className="mt-3 text-[13px]">
+          <span className="font-semibold">À examiner en priorité :</span>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {i.fichiers.map((f) => <li key={f}><code className="rounded bg-white/70 px-1.5 py-0.5 text-[12.5px] ring-1 ring-current/15">{f}</code></li>)}
+          </ul>
+        </div>
+      )}
+    </details>
+  );
 }
 
 const pourcent = (v: number | null) => (v === null ? "—" : `${v.toLocaleString("fr-FR")} %`);
@@ -112,8 +145,23 @@ export default async function PageSurveillance() {
                   {l.constats.map((c) => (
                     <li key={c.signature} className={`rounded-lg px-4 py-3 text-sm ${c.niveau === "suspect" ? "bg-red-50 text-red-900" : "bg-amber-50 text-amber-950"}`}>
                       <span className="font-semibold">{c.titre}.</span> {c.detail}
+                      <MarcheASuivre constat={c} theme={l.theme} />
                     </li>
                   ))}
+                  {l.securite === "suspect" && (
+                    <li className="rounded-lg border border-filet px-4 py-3 text-sm">
+                      <details>
+                        <summary className="cursor-pointer font-semibold">Premiers gestes en cas de piratage</summary>
+                        <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-relaxed text-encre-70">
+                          {PREMIERS_GESTES.map((g) => <li key={g}><Texte>{g}</Texte></li>)}
+                        </ol>
+                      </details>
+                    </li>
+                  )}
+                  <li className="text-[12.5px] text-encre-45">
+                    DOSSIER_DU_SITE : le dossier du site dans cPanel (public_html, ou celui du nom de domaine).
+                    {l.theme ? ` Thème WordPress repéré : ${l.theme}.` : ""}
+                  </li>
                 </ul>
               )}
 

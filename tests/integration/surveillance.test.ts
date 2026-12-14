@@ -147,6 +147,9 @@ describe.skipIf(!URL_TEST)("surveillance des sites sur base réelle", () => {
     expect(serveur.envois).toHaveLength(1);
     expect(serveur.envois[0].subject).toBe("Alerte sécurité : signe de piratage possible sur Garage");
     expect(serveur.envois[0].text).toMatch(/Contenu caché montré à Google/);
+    expect(serveur.envois[0].text).toMatch(/Tester l'URL en direct/);
+    expect(serveur.envois[0].text).toMatch(/Fichiers à examiner : \.htaccess \(racine\)/);
+    expect(serveur.envois[0].text).toMatch(/Premiers gestes/);
     const garage = (await listerSurveillance(pool)).find((l) => l.siteNom === "Garage")!;
     expect(garage).toMatchObject({ securite: "suspect", comparaisonGoogle: true });
 
