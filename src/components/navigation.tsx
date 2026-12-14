@@ -7,6 +7,7 @@ import { ICONES, Picto } from "./icones";
 /** Menu principal : l'outil de gestion. */
 const GESTION = [
   { href: "/", libelle: "Accueil", icone: ICONES.accueil },
+  { href: "/rapports", libelle: "Rapports", icone: ICONES.rapports },
   { href: "/clients", libelle: "Clients", icone: ICONES.clients },
   { href: "/sites", libelle: "Sites", icone: ICONES.sites },
   { href: "/technique", libelle: "Technique", icone: ICONES.technique },

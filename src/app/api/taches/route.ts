@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { lireConfiguration } from "@/lib/env";
 import { lancerCalcul } from "@/lib/metier/rappels";
+import { lancerRapport } from "@/lib/metier/rapport";
 import { lancerTachesSeo } from "@/lib/metier/seo";
 import { controlesAFaire, lancerControles } from "@/lib/metier/technique";
 
@@ -18,9 +19,10 @@ function secretValide(recu: string, attendu: string): boolean {
  * Tâches planifiées, appelées par le cron du serveur (bin/taches.sh) avec le secret CRON_SECRET.
  * - calcul des rappels de renouvellement (une fois par jour, à partir de l'heure réglée) ;
  * - contrôles techniques des sites (versions WordPress, extensions, PHP, certificats SSL), une fois par jour également ;
- * - audits SEO : campagne automatique (une fois par mois ou par trimestre, selon les Règles) et traitement de la file d'attente.
+ * - audits SEO : campagne automatique (une fois par mois ou par trimestre, selon les Règles) et traitement de la file d'attente ;
+ * - rapport quotidien (une fois par jour, à partir de l'heure réglée, 9 h par défaut), après le calcul des rappels.
  *   Contrôles et audits peuvent durer plusieurs minutes : ils sont lancés en arrière-plan et la réponse n'attend pas leur fin.
- * N'envoie aucun e-mail.
+ * N'envoie aucun e-mail à un client : seul le résumé du rapport quotidien part, à l'adresse de Hugo (si le réglage le prévoit).
  */
 export async function POST(requete: Request) {
   const entete = requete.headers.get("authorization") ?? "";
@@ -29,9 +31,16 @@ export async function POST(requete: Request) {
     return NextResponse.json({ erreur: "Accès refusé." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
   const rappels = await lancerCalcul(db(), { declenchement: "planifie" });
+  let rapport: Awaited<ReturnType<typeof lancerRapport>> | { lance: false; raison: string };
+  try {
+    rapport = await lancerRapport(db(), { declenchement: "planifie" });
+  } catch (erreur) {
+    console.error("Rapport quotidien :", erreur);
+    rapport = { lance: false, raison: "erreur" };
+  }
   const technique = await controlesAFaire(db());
   if (technique)
     void lancerControles(db(), { declenchement: "planifie" }).catch((erreur) => console.error("Contrôles techniques :", erreur));
   void lancerTachesSeo(db()).catch((erreur) => console.error("Audits SEO :", erreur));
-  return NextResponse.json({ rappels, technique: { lance: technique } }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ rappels, rapport, technique: { lance: technique } }, { headers: { "Cache-Control": "no-store" } });
 }

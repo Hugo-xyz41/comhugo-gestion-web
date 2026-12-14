@@ -29,6 +29,12 @@ export type Reglages = {
   reverificationTechnique: number;
   /** Campagne automatique d'audits SEO de tous les sites (la nuit). */
   campagneSeo: CampagneSeo;
+  /** Heure de Paris du rapport quotidien (0–23). */
+  heureRapport: number;
+  /** Résumé du rapport envoyé par e-mail à Hugo (jamais à un client). */
+  emailRapport: boolean;
+  /** Adresse du résumé ; vide : l'adresse de copie cachée (ou d'expédition) des réglages d'envoi. */
+  destinataireRapport: string;
 };
 
 export const CAMPAGNES_SEO = { mensuelle: "Une fois par mois", trimestrielle: "Une fois par trimestre", aucune: "Jamais (audits à la main seulement)" } as const;
@@ -44,6 +50,9 @@ export const REGLAGES_DEFAUT: Reglages = {
   relancesProspection: [7, 15, 30],
   reverificationTechnique: 90,
   campagneSeo: "mensuelle",
+  heureRapport: 9,
+  emailRapport: true,
+  destinataireRapport: "",
 };
 
 const CLES: Record<keyof Reglages, string> = {
@@ -56,6 +65,9 @@ const CLES: Record<keyof Reglages, string> = {
   relancesProspection: "prospection.relances",
   reverificationTechnique: "technique.reverification",
   campagneSeo: "seo.campagne",
+  heureRapport: "rapport.heure",
+  emailRapport: "rapport.email",
+  destinataireRapport: "rapport.destinataire",
 };
 
 /** « 60, 45, 30 » → [60, 45, 30] (triés, sans doublon). null si la saisie est invalide. */
@@ -90,6 +102,11 @@ export async function lireReglages(base: Requetable): Promise<Reglages> {
     r.reverificationTechnique = reverification;
   const campagne = valeurs.get(CLES.campagneSeo);
   if (campagne && campagne in CAMPAGNES_SEO) r.campagneSeo = campagne as CampagneSeo;
+  const heureRapport = Number(valeurs.get(CLES.heureRapport));
+  if (valeurs.has(CLES.heureRapport) && Number.isInteger(heureRapport) && heureRapport >= 0 && heureRapport <= 23) r.heureRapport = heureRapport;
+  if (valeurs.has(CLES.emailRapport)) r.emailRapport = valeurs.get(CLES.emailRapport) === "true";
+  const destinataire = valeurs.get(CLES.destinataireRapport);
+  if (destinataire !== undefined && (destinataire === "" || FORMAT_ADRESSE.test(destinataire))) r.destinataireRapport = destinataire;
   return r;
 }
 
@@ -99,6 +116,8 @@ export function lireDelaisRelances(saisie: string): number[] | null {
   if (!delais || delais.length > 6) return null;
   return [...delais].sort((a, b) => a - b);
 }
+
+const FORMAT_ADRESSE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 
 const entier = (min: number, max: number, message: string) =>
   z
@@ -216,5 +235,28 @@ export async function modifierReglagesSeo(
   const analyse = analyser(schemaSeo, donnees);
   if (!analyse.ok) return analyse;
   const modifies = await enregistrer(base, { campagneSeo: analyse.valeurs.campagne }, auteur, "seo");
+  return { ok: true, modifies };
+}
+
+const schemaRapport = z.object({
+  heure: entier(0, 23, "Heure invalide."),
+  email: z.enum(["oui", "non"], { message: "Choix invalide." }).transform((v) => v === "oui"),
+  destinataire: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, "254 caractères au maximum.")
+    .refine((v) => v === "" || FORMAT_ADRESSE.test(v), "Adresse e-mail invalide."),
+});
+
+export async function modifierReglagesRapport(
+  base: Requetable,
+  donnees: Record<string, unknown>,
+  auteur: Auteur,
+): Promise<ResultatMetier<{ modifies: string[] }>> {
+  const analyse = analyser(schemaRapport, donnees);
+  if (!analyse.ok) return analyse;
+  const v = analyse.valeurs;
+  const modifies = await enregistrer(base, { heureRapport: v.heure, emailRapport: v.email, destinataireRapport: v.destinataire }, auteur, "rapport");
   return { ok: true, modifies };
 }
