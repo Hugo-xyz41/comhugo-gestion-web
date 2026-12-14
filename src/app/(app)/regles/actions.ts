@@ -65,7 +65,7 @@ export async function actionCoordonnees(_: EtatFormulaire, donnees: FormData): P
 
 export async function actionReglagesFinContrat(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   const a = await auteur();
-  const valeurs = lire(donnees, ["actif", "paliers"]);
+  const valeurs = lire(donnees, ["actif", "paliers", "expiree"]);
   const resultat = await modifierReglagesFinContrat(db(), valeurs, a);
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   rafraichir();

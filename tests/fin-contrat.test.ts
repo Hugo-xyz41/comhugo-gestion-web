@@ -36,3 +36,11 @@ describe("réglage des paliers", () => {
     expect(lirePaliers("400")).toBeNull();
   });
 });
+
+describe("nom des paliers", () => {
+  it("J-30 avant la fin, J+30 après", async () => {
+    const { nomPalier } = await import("@/lib/metier/libelles");
+    expect(nomPalier(30)).toBe("J-30");
+    expect(nomPalier(-30)).toBe("J+30");
+  });
+});

@@ -1,7 +1,7 @@
 import type { Pool } from "mysql2/promise";
 import { executer, lignes, type Requetable } from "@/lib/db";
 import { ajouterJours, aujourdhuiParis, joursEntre } from "./dates";
-import { contextePeriode, creerBrouillon, envoyerEmail, listerModeles, modelePropose, remplirModele, type Modele, type OptionsEnvoi } from "./emails";
+import { CODE_MODELE_EXPIREE, contextePeriode, creerBrouillon, envoyerEmail, listerModeles, modelePropose, remplirModele, type Modele, type OptionsEnvoi } from "./emails";
 import { TYPES_PRESTATION, type EtapePeriode, type TypePrestation } from "./libelles";
 import { adresseHugo, TACHE_PLANIFIEE } from "./messages-hugo";
 import { etapesArret, heureParis } from "./rappels";
@@ -21,6 +21,15 @@ import { lireReglages, type Reglages } from "./reglages";
 /** Rattrapage maximal d'un palier manqué, en jours (les paliers sont espacés d'au moins 7 jours). */
 export const RATTRAPAGE_MAX = 6;
 
+/**
+ * E-mail « maintenance expirée » : 30 jours APRÈS la fin d'un contrat de maintenance non renouvelé (demande du 15/12/2026).
+ * Enregistré avec le palier −30 (affiché « J+30 »). Mêmes garde-fous que les autres paliers.
+ */
+export const PALIER_EXPIREE = -30;
+const JOURS_APRES = -PALIER_EXPIREE;
+/** Types de prestation concernés par l'e-mail « maintenance expirée ». */
+const AVEC_MAINTENANCE: TypePrestation[] = ["maintenance", "hebergement_domaine_maintenance"];
+
 /** Palier à envoyer aujourd'hui pour cette échéance, ou null. */
 export function palierDu(echeance: string, aujourdhui: string, paliers: number[]): number | null {
   const jours = joursEntre(aujourdhui, echeance);
@@ -35,6 +44,14 @@ type Candidat = { periodeId: string; echeance: string; type: TypePrestation; pre
 
 /** Périodes en cours concernées : prestation active, dernière période du contrat, renouvellement pas encore avancé. */
 async function candidats(base: Requetable, aujourdhui: string, reglages: Reglages, horizon: number): Promise<Candidat[]> {
+  return periodes(base, reglages, ajouterJours(aujourdhui, 1), ajouterJours(aujourdhui, horizon));
+}
+
+/**
+ * Périodes dont la fin tombe entre `debut` et `fin` (inclus) : prestation active, dernière période du contrat (pas de période
+ * suivante = pas renouvelé), renouvellement pas encore avancé (règle d'arrêt). `maintenance` : seulement les contrats de maintenance.
+ */
+async function periodes(base: Requetable, reglages: Reglages, debut: string, fin: string, maintenance = false): Promise<Candidat[]> {
   const arret = etapesArret(reglages.arret);
   const l = await lignes<{ id: string; ends_on: string; kind: TypePrestation; label: string | null; site_name: string; client_name: string; client_id: string; site_id: string }>(
     base,
@@ -44,11 +61,12 @@ async function candidats(base: Requetable, aujourdhui: string, reglages: Reglage
        JOIN sites s ON s.id = sv.site_id
        JOIN clients c ON c.id = s.client_id
       WHERE sv.status = 'actif' AND sv.archived_at IS NULL AND s.archived_at IS NULL AND c.archived_at IS NULL
-        AND p.ends_on > ? AND p.ends_on <= ?
+        AND p.ends_on BETWEEN ? AND ?
         AND p.stage NOT IN (${arret.map(() => "?").join(",")})
+        ${maintenance ? `AND sv.kind IN (${AVEC_MAINTENANCE.map(() => "?").join(",")})` : ""}
         AND NOT EXISTS (SELECT 1 FROM service_periods p2 WHERE p2.service_id = p.service_id AND p2.starts_on > p.starts_on)
       ORDER BY p.ends_on, c.name`,
-    [aujourdhui, ajouterJours(aujourdhui, horizon), ...(arret as EtapePeriode[])],
+    [debut, fin, ...(arret as EtapePeriode[]), ...(maintenance ? AVEC_MAINTENANCE : [])],
   );
   return l.map((x) => ({ periodeId: x.id, echeance: x.ends_on, type: x.kind, prestation: x.kind === "autre" && x.label ? x.label : TYPES_PRESTATION[x.kind], siteNom: x.site_name, clientNom: x.client_name, clientId: x.client_id, siteId: x.site_id }));
 }
@@ -68,11 +86,18 @@ export async function envoyerFinsDeContrat(base: Requetable, options: OptionsEnv
   const bilan: BilanFinContrat = { envoyes: 0, erreurs: 0, ignores: [] };
   if (!reglages.finContratAuto) return bilan;
   const [modeles, copie] = await Promise.all([listerModeles(base), adresseHugo(base)]);
+  const aFaire: { c: Candidat; palier: number; modele: Modele }[] = [];
   for (const c of await candidats(base, aujourdhui, reglages, Math.max(...reglages.paliersFinContrat))) {
     const palier = palierDu(c.echeance, aujourdhui, reglages.paliersFinContrat);
-    if (palier === null) continue;
     const modele = modeleHtml(modeles, c.type);
-    if (!modele) continue;
+    if (palier !== null && modele) aFaire.push({ c, palier, modele });
+  }
+  // J+30 : contrats de maintenance finis depuis 30 jours (rattrapage de 6 jours au plus), toujours pas renouvelés.
+  const expiree = modeles.find((m) => m.code === CODE_MODELE_EXPIREE && m.format === "html");
+  if (reglages.expireeAuto && expiree)
+    for (const c of await periodes(base, reglages, ajouterJours(aujourdhui, -JOURS_APRES - RATTRAPAGE_MAX), ajouterJours(aujourdhui, -JOURS_APRES), true))
+      aFaire.push({ c, palier: PALIER_EXPIREE, modele: expiree });
+  for (const { c, palier, modele } of aFaire) {
     const [deja] = await lignes<{ id: string }>(base, "SELECT id FROM outbound_emails WHERE period_id = ? AND auto_step = ?", [c.periodeId, palier]);
     if (deja) continue;
     // Jamais deux e-mails automatiques le même jour pour une même période.
@@ -166,7 +191,9 @@ export async function lancerFinsDeContrat(
 
 // ── Aperçu pour Hugo (page Règles et rappels) ───────────────────────────────
 
-export type EnvoiPrevu = { date: string; palier: number; periodeId: string; siteId: string; siteNom: string; clientNom: string; echeance: string; prestation: string; sansModele: boolean };
+export type EnvoiPrevu = {
+  date: string; palier: number; periodeId: string; siteId: string; siteNom: string; clientNom: string; echeance: string; prestation: string; type: TypePrestation; sansModele: boolean;
+};
 
 /** Prochains envois automatiques (dans les `jours` à venir), même si l'envoi automatique est désactivé (pour le montrer). */
 export async function prochainsEnvois(base: Requetable, jours = 30, aujourdhui = aujourdhuiParis()): Promise<EnvoiPrevu[]> {
@@ -184,7 +211,17 @@ export async function prochainsEnvois(base: Requetable, jours = 30, aujourdhui =
     for (const palier of reglages.paliersFinContrat) {
       const date = palier === dejaDu ? aujourdhui : ajouterJours(c.echeance, -palier);
       if (date < aujourdhui || joursEntre(aujourdhui, date) > jours || envoyes.has(`${c.periodeId}:${palier}`)) continue;
-      prevus.push({ date, palier, periodeId: c.periodeId, siteId: c.siteId, siteNom: c.siteNom, clientNom: c.clientNom, echeance: c.echeance, prestation: c.prestation, sansModele });
+      prevus.push({ date, palier, periodeId: c.periodeId, siteId: c.siteId, siteNom: c.siteNom, clientNom: c.clientNom, echeance: c.echeance, prestation: c.prestation, type: c.type, sansModele });
+    }
+  }
+  // J+30 après la fin (contrats de maintenance non renouvelés).
+  if (reglages.expireeAuto) {
+    const sansModele = !modeles.some((m) => m.code === CODE_MODELE_EXPIREE && m.format === "html");
+    for (const c of await periodes(base, reglages, ajouterJours(aujourdhui, -JOURS_APRES - RATTRAPAGE_MAX), ajouterJours(aujourdhui, jours - JOURS_APRES), true)) {
+      if (envoyes.has(`${c.periodeId}:${PALIER_EXPIREE}`)) continue;
+      const prevue = ajouterJours(c.echeance, JOURS_APRES);
+      prevus.push({ date: prevue < aujourdhui ? aujourdhui : prevue, palier: PALIER_EXPIREE, periodeId: c.periodeId, siteId: c.siteId, siteNom: c.siteNom, clientNom: c.clientNom,
+        echeance: c.echeance, prestation: c.prestation, type: c.type, sansModele });
     }
   }
   return prevus.sort((a, b) => a.date.localeCompare(b.date) || a.siteNom.localeCompare(b.siteNom, "fr"));
@@ -213,7 +250,7 @@ export type EtatPalier =
   | { palier: number; etat: "prevu"; date: string }
   | { palier: number; etat: "non_envoye"; date: string };
 
-export type SuiviContrat = { periodeId: string; echeance: string; prestation: string; paliers: EtatPalier[] };
+export type SuiviContrat = { periodeId: string; echeance: string; prestation: string; maintenance: boolean; paliers: EtatPalier[] };
 export type SuiviSite = { siteId: string; siteNom: string; siteUrl: string; clientId: string; clientNom: string; logo: string | null; dernier: string; contrats: SuiviContrat[] };
 
 /**
@@ -251,10 +288,10 @@ export async function suiviEnvoisAuto(base: Requetable, recherche = "", aujourdh
 
   const sites = new Map<string, SuiviSite>();
   const contrats = new Map<string, SuiviContrat & { envoyes: Map<number, EtatPalier> }>();
-  const contrat = (siteId: string, periodeId: string, echeance: string, prestation: string) => {
+  const contrat = (siteId: string, periodeId: string, echeance: string, prestation: string, type: TypePrestation) => {
     let k = contrats.get(periodeId);
     if (!k) {
-      k = { periodeId, echeance, prestation, paliers: [], envoyes: new Map() };
+      k = { periodeId, echeance, prestation, maintenance: AVEC_MAINTENANCE.includes(type), paliers: [], envoyes: new Map() };
       contrats.set(periodeId, k);
       sites.get(siteId)!.contrats.push(k);
     }
@@ -264,7 +301,7 @@ export async function suiviEnvoisAuto(base: Requetable, recherche = "", aujourdh
   for (const e of emails) {
     if (!sites.has(e.site_id))
       sites.set(e.site_id, { siteId: e.site_id, siteNom: e.site_name, siteUrl: e.url, clientId: e.client_id, clientNom: e.client_name, logo: e.logo_version, dernier: jour(e.created_at), contrats: [] });
-    const k = contrat(e.site_id, e.period_id, e.ends_on, e.kind === "autre" && e.label ? e.label : TYPES_PRESTATION[e.kind]);
+    const k = contrat(e.site_id, e.period_id, e.ends_on, e.kind === "autre" && e.label ? e.label : TYPES_PRESTATION[e.kind], e.kind);
     const palier = Number(e.auto_step);
     if (!k.envoyes.has(palier))
       k.envoyes.set(palier, { palier, etat: e.status as "envoye", date: jour(e.sent_at ?? e.created_at), emailId: e.id, destinataire: e.to_email, copie: e.cc_email });
@@ -279,10 +316,11 @@ export async function suiviEnvoisAuto(base: Requetable, recherche = "", aujourdh
       );
       sites.set(p.siteId, { siteId: p.siteId, siteNom: p.siteNom, siteUrl: s?.url ?? "", clientId: s?.client_id ?? "", clientNom: p.clientNom, logo: s?.logo_version ?? null, dernier: "", contrats: [] });
     }
-    contrat(p.siteId, p.periodeId, p.echeance, p.prestation);
+    contrat(p.siteId, p.periodeId, p.echeance, p.prestation, p.type);
   }
   for (const k of contrats.values()) {
-    const paliers = [...new Set([...reglages.paliersFinContrat, ...k.envoyes.keys()])].sort((a, b) => b - a);
+    const apres = reglages.expireeAuto && k.maintenance ? [PALIER_EXPIREE] : [];
+    const paliers = [...new Set([...reglages.paliersFinContrat, ...apres, ...k.envoyes.keys()])].sort((a, b) => b - a);
     k.paliers = paliers.map((palier) => {
       const fait = k.envoyes.get(palier);
       if (fait) return fait;

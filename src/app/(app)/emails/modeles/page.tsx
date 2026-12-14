@@ -4,7 +4,7 @@ import { Carte, LienBouton, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { VARIABLES_MODELE } from "@/lib/emails/format";
-import { CODE_MODELE_RAPPEL, listerModeles } from "@/lib/metier/emails";
+import { CODE_MODELE_EXPIREE, CODE_MODELE_MAJ, CODE_MODELE_RAPPEL, listerModeles } from "@/lib/metier/emails";
 import { TYPES_PRESTATION } from "@/lib/metier/libelles";
 import { formaterHorodatage } from "@/lib/metier/validation";
 
@@ -37,6 +37,8 @@ export default async function PageModeles() {
                   <Link href={`/emails/modeles/${m.id}`} className="font-semibold hover:underline">{m.nom}</Link>
                   {m.format === "html" && <span className="ml-2 rounded-full bg-encre px-2 py-0.5 text-xs font-medium text-white">HTML</span>}
                   {m.code === CODE_MODELE_RAPPEL && <span className="ml-2 rounded-full bg-fond px-2 py-0.5 text-xs font-medium text-encre-70">rappels (par défaut)</span>}
+                  {m.code === CODE_MODELE_MAJ && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">bouton « Site entièrement mis à jour »</span>}
+                  {m.code === CODE_MODELE_EXPIREE && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950">automatique : J+30 après la fin</span>}
                   {m.typePrestation && (
                     <span className="ml-2 rounded-full bg-fond px-2 py-0.5 text-xs font-medium text-encre-70">proposé pour : {TYPES_PRESTATION[m.typePrestation]}</span>
                   )}

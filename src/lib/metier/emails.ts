@@ -230,6 +230,10 @@ export function modelePropose(modeles: Modele[], type: TypePrestation): Modele |
 export const CODE_MODELE_RAPPEL = "rappel_renouvellement";
 /** Relance en texte simple après les e-mails automatiques : « avez-vous bien reçu mon e-mail ? souhaitez-vous un devis ? ». */
 export const CODE_MODELE_RELANCE_FIN = "relance_fin_contrat";
+/** E-mail HTML envoyé avec le bouton « Site entièrement mis à jour » (fiche d'un site). */
+export const CODE_MODELE_MAJ = "site_mis_a_jour_html";
+/** E-mail HTML « maintenance expirée », 30 jours après la fin d'un contrat de maintenance non renouvelé (envoi automatique). */
+export const CODE_MODELE_EXPIREE = "maintenance_expiree_html";
 
 /**
  * Modèle proposé pour un rappel : quand l'envoi automatique de fin de contrat est actif et que la prestation a un modèle HTML

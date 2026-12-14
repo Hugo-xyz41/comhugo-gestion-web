@@ -8,7 +8,7 @@ import { TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { aujourdhuiParis, joursEntre } from "@/lib/metier/dates";
-import { ETAPES_PERIODE } from "@/lib/metier/libelles";
+import { ETAPES_PERIODE, nomPalier } from "@/lib/metier/libelles";
 import { formaterMontant } from "@/lib/metier/montants";
 import { dernieresExecutions, listerRappels, STATUTS_RAPPEL, type Rappel } from "@/lib/metier/rappels";
 import { lireReglages } from "@/lib/metier/reglages";
@@ -162,7 +162,7 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
                 E-mails automatiques déjà envoyés :
                 {envois.map((e) => (
                   <Link key={e.id} href={`/emails/${e.id}`} className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${e.statut === "envoye" ? "bg-heberge-fond text-heberge" : "bg-signal text-white"}`}>
-                    J-{e.palier} · {JOUR.format(e.date)}
+                    {e.palier !== null ? nomPalier(e.palier) : "Auto"} · {JOUR.format(e.date)}
                   </Link>
                 ))}
               </p>

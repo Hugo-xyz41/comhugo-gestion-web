@@ -44,6 +44,11 @@ export type Reglages = {
   finContratAuto: boolean;
   /** Paliers de l'envoi automatique, en jours avant la fin du contrat, du plus grand au plus petit. */
   paliersFinContrat: number[];
+  /**
+   * E-mail HTML « maintenance expirée » 30 jours après la fin d'un contrat de maintenance non renouvelé (demande du 15/12/2026).
+   * Ne part que si l'envoi automatique ci-dessus est activé.
+   */
+  expireeAuto: boolean;
 };
 
 export const CAMPAGNES_SEO = { mensuelle: "Une fois par mois", trimestrielle: "Une fois par trimestre", aucune: "Jamais (audits à la main seulement)" } as const;
@@ -65,6 +70,7 @@ export const REGLAGES_DEFAUT: Reglages = {
   alertesSurveillance: true,
   finContratAuto: false,
   paliersFinContrat: [90, 60, 45, 30, 15, 7],
+  expireeAuto: true,
 };
 
 const CLES: Record<keyof Reglages, string> = {
@@ -83,6 +89,7 @@ const CLES: Record<keyof Reglages, string> = {
   alertesSurveillance: "surveillance.alertes",
   finContratAuto: "fin_contrat.auto",
   paliersFinContrat: "fin_contrat.paliers",
+  expireeAuto: "fin_contrat.expiree",
 };
 
 /** « 60, 45, 30 » → [60, 45, 30] (triés, sans doublon). null si la saisie est invalide. */
@@ -126,6 +133,7 @@ export async function lireReglages(base: Requetable): Promise<Reglages> {
   if (valeurs.has(CLES.finContratAuto)) r.finContratAuto = valeurs.get(CLES.finContratAuto) === "true";
   const paliers = valeurs.get(CLES.paliersFinContrat);
   if (paliers) r.paliersFinContrat = lirePaliers(paliers) ?? r.paliersFinContrat;
+  if (valeurs.has(CLES.expireeAuto)) r.expireeAuto = valeurs.get(CLES.expireeAuto) === "true";
   return r;
 }
 
@@ -309,6 +317,7 @@ const schemaFinContrat = z.object({
     .string()
     .refine((v) => lirePaliers(v) !== null, "Indiquez de 1 à 8 nombres de jours (entre 1 et 365), séparés par des virgules, avec au moins 7 jours d'écart.")
     .transform((v) => lirePaliers(v)!),
+  expiree: z.enum(["oui", "non"], { message: "Choix invalide." }).optional(),
 });
 
 export async function modifierReglagesFinContrat(
@@ -318,6 +327,12 @@ export async function modifierReglagesFinContrat(
 ): Promise<ResultatMetier<{ modifies: string[] }>> {
   const analyse = analyser(schemaFinContrat, donnees);
   if (!analyse.ok) return analyse;
-  const modifies = await enregistrer(base, { finContratAuto: analyse.valeurs.actif, paliersFinContrat: analyse.valeurs.paliers }, auteur, "fin_contrat");
+  const v = analyse.valeurs;
+  const modifies = await enregistrer(
+    base,
+    { finContratAuto: v.actif, paliersFinContrat: v.paliers, ...(v.expiree && { expireeAuto: v.expiree === "oui" }) },
+    auteur,
+    "fin_contrat",
+  );
   return { ok: true, modifies };
 }

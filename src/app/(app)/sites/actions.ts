@@ -9,7 +9,7 @@ import { enregistrerLogo, noterEssaiFavicon, POIDS_MAX_LOGO, supprimerLogo } fro
 import { lireSite } from "@/lib/metier/sites";
 import { chercherFavicon } from "@/lib/sites/favicon";
 import { adresseEssai } from "@/lib/surveillance/lecture";
-import { enregistrerMiseAJour } from "@/lib/metier/mises-a-jour";
+import { enregistrerMiseAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
 import {
   apercuSante,
@@ -156,6 +156,22 @@ export async function actionRetirerLogo(siteId: string): Promise<{ erreur?: stri
   rafraichir(siteId);
   revalidatePath("/calendrier/fiches");
   return { message: "Logo retiré." };
+}
+
+/** Bouton du haut de la fiche (confirmé par Hugo) : mise à jour notée aujourd'hui + e-mail HTML au client, Hugo en copie. */
+export async function actionMiseAJourAvecEmail(siteId: string): Promise<{ erreur?: string; message?: string; emailId?: string }> {
+  const a = await auteur();
+  const resultat = await miseAJourAvecEmail(db(), siteId, a);
+  if (!resultat.ok) {
+    rafraichir(siteId);
+    return { erreur: resultat.erreur };
+  }
+  rafraichir(siteId);
+  revalidatePath("/emails");
+  const copie = resultat.copie ? `, vous en copie (${resultat.copie})` : "";
+  return resultat.envoye
+    ? { message: `Site noté entièrement à jour aujourd'hui. E-mail envoyé à ${resultat.destinataire}${copie}.`, emailId: resultat.emailId }
+    : { erreur: `Site noté entièrement à jour aujourd'hui, mais l'e-mail n'est pas parti : ${resultat.erreurEnvoi}. Il vous attend dans E-mails.`, emailId: resultat.emailId };
 }
 
 /** « Site entièrement mis à jour » : date (aujourd'hui par défaut) et note facultative. Aucun e-mail. */

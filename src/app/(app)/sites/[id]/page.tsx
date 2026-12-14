@@ -4,6 +4,7 @@ import { Pencil, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAler
 import { notFound } from "next/navigation";
 import { BoutonTechnique, FormulaireSante } from "@/components/fiches/formulaire-technique";
 import { FormulaireMiseAJour } from "@/components/fiches/mise-a-jour";
+import { BoutonMiseAJourEmail } from "@/components/fiches/bouton-mise-a-jour";
 import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { ChoixLogo, FaviconsAutomatiques } from "@/components/fiches/choix-logo";
 import { LogoSite } from "@/components/logo-site";
@@ -14,9 +15,9 @@ import { lireSite } from "@/lib/metier/sites";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
-import { actionChercherFavicon, actionControler, actionLogo, actionMiseAJour, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
+import { actionChercherFavicon, actionControler, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
 import { faviconsAChercher } from "@/lib/metier/logos";
-import { ancienneteMiseAJour, listerMisesAJour, type MiseAJour } from "@/lib/metier/mises-a-jour";
+import { ancienneteMiseAJour, apercuEmailMiseAJour, listerMisesAJour, type MiseAJour } from "@/lib/metier/mises-a-jour";
 import { etatSearchConsole, searchConsoleDuSite } from "@/lib/metier/search-console";
 import { DetailSearchConsole } from "@/components/search-console";
 import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
@@ -115,7 +116,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const site = await lireSite(db(), id);
   if (!site) notFound();
-  const [fiche, audits, misesAJour, gsc, gscEtat, prestations] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db()), listerPrestationsSite(db(), id)]);
+  const [fiche, audits, misesAJour, gsc, gscEtat, prestations, apercuMaj] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db()), listerPrestationsSite(db(), id), apercuEmailMiseAJour(db(), id)]);
   const faviconAuto = !site.logo && !site.archiveLe && !site.clientArchive ? (await faviconsAChercher(db(), id)).map((x) => x.id) : [];
   const aujourdhui = aujourdhuiParis();
   const derniereMaj = misesAJour[0] ?? null;
@@ -146,6 +147,8 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           )}
         </span>
       </TitrePage>
+
+      {actif && <BoutonMiseAJourEmail apercu={apercuMaj} action={actionMiseAJourAvecEmail.bind(null, id)} />}
 
       <FaviconsAutomatiques sites={faviconAuto} chercher={actionChercherFavicon} enregistrer={actionLogo} />
 

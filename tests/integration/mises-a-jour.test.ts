@@ -4,7 +4,11 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { executer, lignes } from "@/lib/db";
 import { creerClient } from "@/lib/metier/clients";
-import { ancienneteMiseAJour, enregistrerMiseAJour, listerMisesAJour } from "@/lib/metier/mises-a-jour";
+import nodemailer, { type Transporter } from "nodemailer";
+import { creerContact } from "@/lib/metier/contacts";
+import { aujourdhuiParis } from "@/lib/metier/dates";
+import { modifierReglagesSmtp } from "@/lib/metier/emails";
+import { ancienneteMiseAJour, apercuEmailMiseAJour, enregistrerMiseAJour, listerMisesAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
 import { creerSite } from "@/lib/metier/sites";
 import { preparerBase, URL_TEST } from "./base";
 
@@ -58,5 +62,44 @@ describe.skipIf(!URL_TEST)("mises à jour des sites sur base réelle", () => {
     expect(ancienneteMiseAJour("2030-05-20", "2030-05-20")).toBe("aujourd'hui");
     expect(ancienneteMiseAJour("2030-05-19", "2030-05-20")).toBe("hier");
     expect(ancienneteMiseAJour("2030-03-31", "2030-05-20")).toBe("il y a 50 jours");
+  });
+
+  it("bouton du haut : mise à jour notée + e-mail HTML au contact du site, Hugo en copie, une fois par jour", async () => {
+    const envois: { subject: string; html: string; to: unknown; cc?: unknown }[] = [];
+    const transport: Transporter = nodemailer.createTransport({
+      name: "simule", version: "1",
+      send(c: { data: (typeof envois)[number] }, rappel: (e: Error | null, i?: unknown) => void) {
+        envois.push(c.data);
+        rappel(null, { messageId: "<x@comhugo.xyz>", response: "250 Ok", accepted: [], rejected: [] });
+      },
+    } as never);
+    await modifierReglagesSmtp(pool, {
+      hote: "mail.comhugo.xyz", port: "465", chiffrement: "ssl", utilisateur: "contact@comhugo.xyz", mot_de_passe: "secret-de-test",
+      nom_expediteur: "Com'Hugo", email_expediteur: "contact@comhugo.xyz", repondre_a: "", copie_cachee: "copie@comhugo.xyz",
+    }, auteur);
+    const client = idDe(await creerClient(pool, { nom: "Garage Petit", statut: "actif", notes: "" }, auteur));
+    const vide = { prenom: "", nom: "", fonction: "", email: "", email_secondaire: "", telephone: "", adresse: "", code_postal: "", ville: "", pays: "", notes: "" };
+    const autreSite = idDe(await creerSite(pool, client, { nom: "Garage", url: "garage.example", type_site: "vitrine", contact_principal: "", date_debut: "", type_debut: "", notes: "" }, auteur));
+    // Sans contact : bouton indisponible, rien n'est noté.
+    expect(await apercuEmailMiseAJour(pool, autreSite)).toMatchObject({ pret: false, raison: expect.stringMatching(/aucun contact/) });
+    expect(await miseAJourAvecEmail(pool, autreSite, auteur, { environnement: "production", transport })).toMatchObject({ ok: false });
+    expect(await listerMisesAJour(pool, autreSite)).toEqual([]);
+
+    idDe(await creerContact(pool, client, { ...vide, prenom: "Luc", nom: "Petit", email: "luc@garage.example" }, auteur));
+    expect(await apercuEmailMiseAJour(pool, autreSite)).toEqual({ pret: true, destinataire: "luc@garage.example", nom: "Luc Petit", copie: "copie@comhugo.xyz", dejaAujourdhui: false });
+    const r = await miseAJourAvecEmail(pool, autreSite, auteur, { environnement: "production", transport });
+    expect(r).toMatchObject({ ok: true, envoye: true, destinataire: "luc@garage.example", copie: "copie@comhugo.xyz" });
+    expect(envois).toHaveLength(1);
+    expect(envois[0].to).toMatchObject({ address: "luc@garage.example" });
+    expect(envois[0].cc).toBe("copie@comhugo.xyz");
+    expect(envois[0].subject).toBe("Votre site Garage est entièrement à jour");
+    expect(envois[0].html).toContain("Votre site web est en parfaite santé.");
+    expect((await listerMisesAJour(pool, autreSite)).map((m) => m.faiteLe)).toEqual([aujourdhuiParis()]);
+    const [e] = await lignes<{ kind: string; status: string; cc_email: string }>(pool, "SELECT kind, status, cc_email FROM outbound_emails WHERE to_email = 'luc@garage.example'");
+    expect(e).toEqual({ kind: "mise_a_jour", status: "envoye", cc_email: "copie@comhugo.xyz" });
+    // Deuxième clic le même jour : refusé, aucun second e-mail.
+    expect((await apercuEmailMiseAJour(pool, autreSite)).dejaAujourdhui).toBe(true);
+    expect(await miseAJourAvecEmail(pool, autreSite, auteur, { environnement: "production", transport })).toMatchObject({ ok: false, erreur: expect.stringMatching(/déjà parti/) });
+    expect(envois).toHaveLength(1);
   });
 });

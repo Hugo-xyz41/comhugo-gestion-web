@@ -1,5 +1,6 @@
 "use client";
 
+import { nomPalier } from "@/lib/metier/libelles";
 import Link from "next/link";
 import { CalendarClock, CircleCheck, CircleSlash, Loader2, Search, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -27,7 +28,7 @@ function Palier({ p }: { p: EtatPalier }) {
   const s = STYLES[p.etat];
   const contenu = (
     <>
-      <span className="text-[15px] font-bold leading-none">J-{p.palier}</span>
+      <span className="text-[15px] font-bold leading-none">{nomPalier(p.palier)}</span>
       <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold leading-tight">
         <s.icone aria-hidden="true" className="size-3 shrink-0" />
         {p.etat === "non_envoye" ? s.libelle : `${s.libelle} ${date(p.date)}`}

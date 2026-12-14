@@ -105,7 +105,7 @@ describe.skipIf(!URL_TEST)("e-mails de fin de contrat automatiques", () => {
     const [suivi] = await suiviEnvoisAuto(pool, "fleurs");
     expect(suivi.siteNom).toBe("Fleurs Durand");
     const k = suivi.contrats.find((x) => x.periodeId === maintenance)!;
-    expect(k.paliers.map((p) => [p.palier, p.etat])).toEqual([[90, "non_envoye"], [60, "non_envoye"], [45, "envoye"], [30, "prevu"], [15, "prevu"], [7, "prevu"]]);
+    expect(k.paliers.map((p) => [p.palier, p.etat])).toEqual([[90, "non_envoye"], [60, "non_envoye"], [45, "envoye"], [30, "prevu"], [15, "prevu"], [7, "prevu"], [-30, "prevu"]]);
     expect(suivi.contrats.some((x) => x.periodeId === loin)).toBe(true); // contrat à venir, sans e-mail encore
     expect(await suiviEnvoisAuto(pool, "introuvable-xyz")).toEqual([]);
     expect((await suiviEnvoisAuto(pool)).map((x) => x.siteNom)).toEqual(["Fleurs Durand"]);
@@ -133,6 +133,53 @@ describe.skipIf(!URL_TEST)("e-mails de fin de contrat automatiques", () => {
     expect(bilan.envoyes).toBe(0);
     const [e] = await lignes<{ status: string; auto_step: number | null }>(pool, "SELECT status, auto_step FROM outbound_emails WHERE period_id = ?", [periode]);
     expect(e).toEqual({ status: "annule", auto_step: null });
+    await activer(false);
+  });
+
+  it("J+30 : « maintenance expirée » une seule fois pour un contrat de maintenance non renouvelé, Hugo en copie", async () => {
+    await activer(true);
+    const expiree = await prestation("maintenance", -30);
+    const rattrapee = await prestation("maintenance", -33); // serveur arrêté 3 jours : rattrapé
+    const tropVieille = await prestation("maintenance", -40); // au-delà du rattrapage : rien
+    const hebergement = await prestation("hebergement", -30); // pas une maintenance : rien
+    const signee = await prestation("maintenance", -30);
+    await executer(pool, "UPDATE service_periods SET stage = 'devis_signe' WHERE id = ?", [signee]);
+    // Renouvelée (une période suivante existe) : rien.
+    const renouvelee = await prestation("maintenance", -30);
+    await executer(
+      pool,
+      `INSERT INTO service_periods (id, service_id, starts_on, ends_on, quote_deadline, deadline_set_on, price_ht_cents, vat_rate_bp, price_ttc_cents, stage, created_at, updated_at)
+       SELECT UUID(), service_id, ?, ?, ?, ?, 18000, 2000, 21600, 'en_cours', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3) FROM service_periods WHERE id = ?`,
+      [ajouterJours(auj, -29), ajouterJours(auj, 335), ajouterJours(auj, 300), auj, renouvelee],
+    );
+    // Prévu dans l'aperçu tant qu'il n'est pas parti.
+    expect((await prochainsEnvois(pool, 30)).filter((e) => e.palier === -30).map((e) => e.periodeId).sort()).toEqual([expiree, rattrapee].sort());
+    const s = serveur();
+    expect((await envoyerFinsDeContrat(pool, { environnement: "production", transport: s.transport })).erreurs).toBe(0);
+    const fins = s.envois.filter((m) => m.html.includes("TERMINÉ"));
+    expect(fins).toHaveLength(2);
+    expect(fins[0].html).toContain("Le contrat de maintenance de votre site web est arrivé à expiration.");
+    expect(fins[0].html).not.toContain("<!-- ANALYTICS");
+    expect(fins[0].subject).toBe("Le contrat de maintenance de votre site Fleurs Durand est terminé");
+    expect(fins[0].cc).toBe("copie@comhugo.xyz");
+    const envoyes = await lignes<{ period_id: string; auto_step: number; kind: string }>(pool, "SELECT period_id, auto_step, kind FROM outbound_emails WHERE auto_step = -30");
+    expect(envoyes.map((e) => e.period_id).sort()).toEqual([expiree, rattrapee].sort());
+    expect(envoyes.every((e) => e.kind === "fin_contrat")).toBe(true);
+    expect(await lignes(pool, "SELECT id FROM outbound_emails WHERE period_id IN (?, ?, ?, ?)", [tropVieille, hebergement, signee, renouvelee])).toEqual([]);
+    // Jamais deux fois.
+    const s2 = serveur();
+    await envoyerFinsDeContrat(pool, { environnement: "production", transport: s2.transport });
+    expect(s2.envois.filter((m) => m.html.includes("TERMINÉ"))).toHaveLength(0);
+    // Suivi par site : « J+30 » envoyé.
+    const [suivi] = await suiviEnvoisAuto(pool, "fleurs");
+    expect(suivi.contrats.find((x) => x.periodeId === expiree)!.paliers.at(-1)).toMatchObject({ palier: -30, etat: "envoye" });
+    // Option « non » dans Règles : plus rien après la fin.
+    expect((await modifierReglagesFinContrat(pool, { actif: "oui", paliers: "90, 60, 45, 30, 15, 7", expiree: "non" }, auteur)).ok).toBe(true);
+    expect((await lireReglages(pool)).expireeAuto).toBe(false);
+    await prestation("maintenance", -30);
+    const s3 = serveur();
+    await envoyerFinsDeContrat(pool, { environnement: "production", transport: s3.transport });
+    expect(s3.envois.filter((m) => m.html.includes("TERMINÉ"))).toHaveLength(0);
     await activer(false);
   });
 });

@@ -6,7 +6,7 @@ import { dateCourte } from "@/components/echeances";
 import { Carte, TitrePage } from "@/components/page";
 import { ajouterJours, aujourdhuiParis } from "@/lib/metier/dates";
 import { CODE_MODELE_PROSPECTION, CODE_MODELE_RAPPEL, CODE_MODELE_RELANCE, CODE_MODELE_RELANCE_FIN, listerModeles, type Modele } from "@/lib/metier/emails";
-import { TYPES_PRESTATION } from "@/lib/metier/libelles";
+import { nomPalier, TYPES_PRESTATION } from "@/lib/metier/libelles";
 import { DUREES } from "@/lib/auth/sessions";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -235,10 +235,11 @@ export default async function PageRegles() {
           la fin du contrat. Chaque matin (à partir de {r.heureCalcul} h), le {fort("modèle HTML relié au type de prestation")} (fin de maintenance) part au
           contact principal du client, {fort("avec vous en copie")}, et le bloc « Fin du contrat dans X jours » se met à la bonne date. Arrêt dès que le devis est
           signé ({ARRETS[r.arret].toLowerCase()}), si la prestation est arrêtée ou archivée. Un même palier ne part jamais deux fois.
+          {r.expireeAuto && <>Et {fort("30 jours après la fin")} d&apos;un contrat de maintenance non renouvelé, l&apos;e-mail HTML {fort("« maintenance expirée »")} part une fois (J+30). </>}
           Les rappels vous proposent ensuite une {fort("relance en texte simple")} (« avez-vous bien reçu mon e-mail ? souhaitez-vous un devis ? »), envoyée par vous.
         </div>
         <FormulaireFinContrat action={actionReglagesFinContrat}
-          initial={{ actif: r.finContratAuto ? "oui" : "non", paliers: r.paliersFinContrat.join(", ") }} />
+          initial={{ actif: r.finContratAuto ? "oui" : "non", paliers: r.paliersFinContrat.join(", "), expiree: r.expireeAuto ? "oui" : "non" }} />
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           <div>
             <h3 className="mb-2 flex items-center gap-2 text-[15px] font-semibold"><CalendarCheck aria-hidden="true" className="size-4 text-signal" />
@@ -248,7 +249,7 @@ export default async function PageRegles() {
                 {prevus.slice(0, 15).map((e) => (
                   <li key={`${e.periodeId}:${e.palier}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
                     <strong className="w-24 shrink-0">{dateCourte(e.date)}</strong>
-                    <span className="rounded bg-encre px-1.5 py-0.5 text-[11px] font-bold text-white">J-{e.palier}</span>
+                    <span className="rounded bg-encre px-1.5 py-0.5 text-[11px] font-bold text-white">{nomPalier(e.palier)}</span>
                     <Link href={`/sites/${e.siteId}#maintenance`} className="font-medium underline decoration-filet underline-offset-4 hover:decoration-signal">{e.siteNom}</Link>
                     <span className="text-encre-70">{e.clientNom}</span>
                     {e.sansModele && <span className="text-[12px] text-encre-45">(pas de modèle HTML pour ce type : rien ne part)</span>}
@@ -265,7 +266,7 @@ export default async function PageRegles() {
                 {faits.slice(0, 10).map((e) => (
                   <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
                     <strong className="shrink-0">{formaterHorodatage(e.date)}</strong>
-                    {e.palier !== null && <span className="rounded bg-encre px-1.5 py-0.5 text-[11px] font-bold text-white">J-{e.palier}</span>}
+                    {e.palier !== null && <span className="rounded bg-encre px-1.5 py-0.5 text-[11px] font-bold text-white">{nomPalier(e.palier)}</span>}
                     <Link href={`/emails/${e.id}`} className="font-medium underline decoration-filet underline-offset-4 hover:decoration-signal">{e.clientNom ?? e.destinataire}</Link>
                     <span className={e.statut === "envoye" ? "text-heberge" : "font-semibold text-signal"}>{STATUTS_EMAIL[e.statut as keyof typeof STATUTS_EMAIL]}</span>
                   </li>
