@@ -1,6 +1,6 @@
 # Suivi du projet — COM'HUGO GESTION WEB
 
-Dernière mise à jour : 14 décembre 2026
+Dernière mise à jour : 14 décembre 2026 — toutes les phases du cahier des charges sont en production
 
 ## Phases
 
@@ -13,7 +13,7 @@ Dernière mise à jour : 14 décembre 2026
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
 | 6 | Audits SEO, PageSpeed Insights, rapports PDF | ✅ Terminée — `v0.6.0` en production le 14/12/2026 |
-| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites : `v0.7.0` puis `v0.7.1` en production le 14/12/2026 ; 7b (export clients et contacts, sans import Trello) validée le 14/12/2026, publication `v0.7.2` en cours |
+| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ✅ Terminée — `v0.7.2` en production le 14/12/2026 (7a tableau de bord et rapport 9 h, surveillance des sites, 7b export clients et contacts ; import Trello écarté par Hugo) |
 
 ## Étape 0 — détail
 
@@ -288,7 +288,7 @@ Périmètre décidé par Hugo le 14/12/2026 : **pas d'import Trello** (il ressai
 - [x] Réservé à une session connectée ; chaque export est inscrit au journal (données personnelles)
 - [x] Tests : 272/272 (fichiers relus octet par octet, CRC ; sur base réelle : lignes, filtres, archives, journal, date de Paris)
 - [x] Essai par Hugo en préproduction : validé le 14/12/2026
-- [ ] Publication `v0.7.2` par Hugo
+- [x] Publication `v0.7.2` par Hugo le 14/12/2026 (PR #14) ; vérifié : version active et en bonne santé, export refusé sans connexion (401)
 
 ## Décisions techniques
 
