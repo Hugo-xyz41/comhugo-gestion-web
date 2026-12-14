@@ -141,8 +141,9 @@ export async function actionChercherFavicon(siteId: string): Promise<{ image?: s
   await auteur();
   const site = await lireSite(db(), siteId);
   if (!site) return { erreur: "Site introuvable." };
-  if (adresseEssai(site.url)) return { erreur: "Adresse d'essai : aucun favicon à récupérer." };
+  // Essai noté d'abord : une adresse d'essai n'est pas redemandée à chaque affichage.
   await noterEssaiFavicon(db(), siteId);
+  if (adresseEssai(site.url)) return { erreur: "Adresse d'essai : aucun favicon à récupérer." };
   const r = await chercherFavicon(site.url);
   if (!r.ok) return { erreur: r.erreur };
   return { image: `data:${r.type};base64,${r.image.toString("base64")}`, source: r.source };

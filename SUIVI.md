@@ -345,6 +345,9 @@ Décision de Hugo du 14/12/2026 : **nouvelle règle** — le modèle HTML de fin
 - [x] Tests : 305/305 (migration 022)
 - [x] Page « E-mails automatiques » (/emails/automatiques, lien depuis E-mails et Règles) : recherche instantanée par site, adresse ou client (sans recharger la page) ; par site et par contrat, frise J-90 → J-7 : envoyé (date, lien vers l'e-mail), prévu, non envoyé
 - [x] Page 3, fiche client : bandeau sombre (sites suivis, contrats en cours et total TTC annuel, prochaine échéance colorée selon l'urgence, contact principal avec boutons Écrire / Appeler), sommaire collant, sites et maintenance en premier, contacts avec initiales et boutons e-mail / téléphone, historique replié au-delà de 8 lignes
+- [x] Listes de choix des formules : 🛡️ Essentielle, 🖌️ Classique, 🚀 Premium (vitrine et e-commerce)
+- [x] Page 4, calendrier : barre sombre (navigation, vues, nombre d'échéances, TTC, en alerte, moins de 60 jours), grille contrastée (aujourd'hui encadré), étiquettes colorées selon l'urgence avec picto de formule, liste avec bloc date ; clic → maintenance de la fiche du site
+- [x] 5 clients d'exemple (une maintenance différente chacun) ajoutés à `donnees-test.sh` : préproduction uniquement (refus si APP_ENV ≠ preproduction ou si le serveur est celui de gestor.wf)
 - [ ] Essai par Hugo en préproduction (les envois y partent à l'adresse de test), puis activation en production par Hugo
 
 ## Favicon automatique et ergonomie page par page (14/12/2026, branche `fonction/favicon-et-ergonomie`, en préproduction pour essai)
