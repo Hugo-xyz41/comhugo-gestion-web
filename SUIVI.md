@@ -340,6 +340,7 @@ Demandé par Hugo le 14/12/2026 : vignette du site récupérée automatiquement 
 - [x] Essai réel : favicons de comhugo.xyz, les3paniers.com et les3chemins.com trouvés
 - [x] Page 1, liste des sites : vignettes plus grandes, noms plus visibles, cartes plus contrastées, visuel de la formule à côté de chaque échéance, clic sur une échéance → maintenance de la fiche du site
 - [x] Tests : 296/296
+- [x] Page 2, accueil : en-tête sombre (actions urgentes, à prévoir, maintenances en cours), bloc « Prochaines maintenances à renouveler » (6 premières, visuel de la formule, couleur selon l'urgence, clic → maintenance de la fiche du site), cases chiffrées plus contrastées (rouge plein si alerte, coche verte « Rien à signaler » à zéro)
 - [ ] Essai par Hugo en préproduction ; pages suivantes à reprendre une par une
 
 ## Décisions techniques
