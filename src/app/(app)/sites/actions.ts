@@ -146,5 +146,5 @@ export async function actionMiseAJour(siteId: string, _: EtatFormulaire, donnees
   const resultat = await enregistrerMiseAJour(db(), siteId, valeurs, a);
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   rafraichir(siteId);
-  return { message: "Mise à jour enregistrée.", tentative: Date.now() };
+  return { message: `Site noté entièrement à jour ${/^\d{4}-\d{2}-\d{2}$/.test(valeurs.date) ? `le ${valeurs.date.split("-").reverse().join("/")}` : "aujourd'hui"}.`, tentative: Date.now() };
 }

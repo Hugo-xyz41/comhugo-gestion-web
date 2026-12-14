@@ -297,6 +297,7 @@ Demandée par Hugo le 14/12/2026.
 - [x] Carte « Mises à jour du site » sur la fiche du site : case « Site entièrement mis à jour » (obligatoire pour enregistrer), date (aujourd'hui par défaut, jamais dans le futur), note facultative (2 000 caractères)
 - [x] Dernière mise à jour affichée (date et ancienneté, note) ; historique des 20 dernières ; chaque mise à jour inscrite au journal ; rien n'est supprimé (table `site_updates`, migration 019)
 - [x] Tests : 276/276
+- [x] Rendu plus visible et ludique (demande de Hugo, 14/12/2026) : carte en tête de fiche, pastille de couleur à côté du nom (vert ≤ 30 jours, orange ≤ 90, rouge au-delà ou jamais), jauge, grande case animée, date et note qui apparaissent une fois cochée, bandeau « Bravo ! » avec confettis (animations coupées si le Mac demande moins d'animations)
 - [ ] Essai par Hugo en préproduction, puis publication
 
 ## Google Search Console (14/12/2026, branche `fonction/search-console`, en préproduction pour essai)

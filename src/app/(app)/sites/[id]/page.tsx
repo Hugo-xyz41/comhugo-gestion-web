@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BoutonTechnique, FormulaireMiseAJour, FormulaireSante } from "@/components/fiches/formulaire-technique";
+import { BoutonTechnique, FormulaireSante } from "@/components/fiches/formulaire-technique";
+import { FormulaireMiseAJour } from "@/components/fiches/mise-a-jour";
 import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { ChoixLogo } from "@/components/fiches/choix-logo";
 import { LogoSite } from "@/components/logo-site";
@@ -13,7 +14,7 @@ import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
 import { actionControler, actionLogo, actionMiseAJour, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
-import { ancienneteMiseAJour, listerMisesAJour } from "@/lib/metier/mises-a-jour";
+import { ancienneteMiseAJour, listerMisesAJour, type MiseAJour } from "@/lib/metier/mises-a-jour";
 import { etatSearchConsole, searchConsoleDuSite } from "@/lib/metier/search-console";
 import { DetailSearchConsole } from "@/components/search-console";
 import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
@@ -36,6 +37,61 @@ function EtatExtension({ e }: { e: Extension }) {
     return <span className="text-emerald-700">À jour</span>;
   }
   return <span className="text-encre-45">Pas encore contrôlée</span>;
+}
+
+/** Fraîcheur de la dernière mise à jour complète : à jour (30 jours), à revoir (90 jours), en retard. */
+const SEUIL_A_JOUR = 30;
+const SEUIL_RETARD = 90;
+
+function fraicheur(derniere: MiseAJour | null, aujourdhui: string) {
+  if (!derniere) return { jours: null, niveau: "retard" as const, libelle: "Jamais noté à jour" };
+  const jours = Math.max(0, Math.round((Date.parse(`${aujourdhui}T00:00:00Z`) - Date.parse(`${derniere.faiteLe}T00:00:00Z`)) / 86_400_000));
+  if (jours <= SEUIL_A_JOUR) return { jours, niveau: "ok" as const, libelle: "À jour" };
+  if (jours <= SEUIL_RETARD) return { jours, niveau: "bientot" as const, libelle: "À revoir bientôt" };
+  return { jours, niveau: "retard" as const, libelle: "Mise à jour en retard" };
+}
+
+const TEINTES = {
+  ok: { pastille: "bg-emerald-100 text-emerald-800 ring-emerald-600/30", fond: "bg-emerald-50 border-emerald-200", jauge: "bg-emerald-500", texte: "text-emerald-800", emoji: "🟢" },
+  bientot: { pastille: "bg-amber-100 text-amber-900 ring-amber-600/30", fond: "bg-amber-50 border-amber-200", jauge: "bg-amber-500", texte: "text-amber-900", emoji: "🟠" },
+  retard: { pastille: "bg-red-100 text-red-800 ring-red-600/30", fond: "bg-red-50 border-red-200", jauge: "bg-red-500", texte: "text-red-800", emoji: "🔴" },
+};
+
+function PastilleMiseAJour({ derniere, aujourdhui }: { derniere: MiseAJour | null; aujourdhui: string }) {
+  const f = fraicheur(derniere, aujourdhui);
+  return (
+    <a href="#mises-a-jour" className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ring-1 hover:underline ${TEINTES[f.niveau].pastille}`}>
+      <span aria-hidden="true">{TEINTES[f.niveau].emoji}</span>
+      {f.libelle}{derniere ? ` · ${ancienneteMiseAJour(derniere.faiteLe, aujourdhui)}` : ""}
+    </a>
+  );
+}
+
+function EtatMiseAJour({ derniere, aujourdhui }: { derniere: MiseAJour | null; aujourdhui: string }) {
+  const f = fraicheur(derniere, aujourdhui);
+  const t = TEINTES[f.niveau];
+  // Jauge : pleine le jour de la mise à jour, vide après 90 jours.
+  const reste = f.jours === null ? 0 : Math.max(0, 100 - Math.round((f.jours / SEUIL_RETARD) * 100));
+  return (
+    <div className={`mb-5 rounded-2xl border px-5 py-4 ${t.fond}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className={`text-lg font-semibold ${t.texte}`}><span aria-hidden="true">{t.emoji} </span>{f.libelle}</p>
+        {derniere && (
+          <p className="text-sm">
+            <span className="text-encre-70">Dernière mise à jour complète : </span>
+            <strong>{formaterDate(derniere.faiteLe)}</strong> <span className="text-encre-70">({ancienneteMiseAJour(derniere.faiteLe, aujourdhui)})</span>
+          </p>
+        )}
+      </div>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/80" role="img" aria-label={f.jours === null ? "Aucune mise à jour enregistrée" : `${f.jours} jour(s) depuis la dernière mise à jour`}>
+        <div className={`h-full rounded-full transition-all ${t.jauge}`} style={{ width: `${reste}%` }} />
+      </div>
+      <p className="mt-1.5 text-[12px] text-encre-70">
+        {f.jours === null ? "Aucune mise à jour complète enregistrée pour ce site." : `Vert jusqu'à ${SEUIL_A_JOUR} jours, orange jusqu'à ${SEUIL_RETARD} jours, rouge au-delà.`}
+      </p>
+      {derniere?.note && <p className="mt-2 whitespace-pre-line rounded-lg bg-white/70 px-3 py-2 text-sm text-encre-70">📝 {derniere.note}</p>}
+    </div>
+  );
 }
 
 export default async function PageSite({ params }: { params: Promise<{ id: string }> }) {
@@ -64,8 +120,27 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           <BadgeTypeSite type={site.type_site} />
           {site.heberge && <RepereHeberge />}
           {site.archiveLe && <BadgeArchive />}
+          <PastilleMiseAJour derniere={derniereMaj} aujourdhui={aujourdhui} />
         </span>
       </TitrePage>
+
+      <Carte titre="Mises à jour du site" id="mises-a-jour">
+        <EtatMiseAJour derniere={derniereMaj} aujourdhui={aujourdhui} />
+        {actif ? <FormulaireMiseAJour action={actionMiseAJour.bind(null, id)} aujourdhui={aujourdhui} /> : <p className="text-sm text-encre-45">Site archivé : plus de mise à jour à enregistrer.</p>}
+        {misesAJour.length > 1 && (
+          <details className="mt-5 text-sm">
+            <summary className="cursor-pointer font-semibold">Historique ({misesAJour.length}{misesAJour.length >= 20 ? " dernières" : ""})</summary>
+            <ul className="mt-2 divide-y divide-filet">
+              {misesAJour.map((m) => (
+                <li key={m.id} className="py-2">
+                  <span className="font-medium">{formaterDate(m.faiteLe)}</span>
+                  {m.note && <span className="block whitespace-pre-line text-encre-70">{m.note}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </Carte>
 
       <Carte titre="Logo du site">
         <ChoixLogo envoyer={actionLogo.bind(null, id)} retirer={actionRetirerLogo.bind(null, id)} aLogo={Boolean(site.logo)} />
@@ -104,34 +179,6 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           </>
         ) : (
           <p className="text-sm text-amber-800">{gsc.erreur} <span className="text-encre-45">(vérifié le {formaterHorodatage(gsc.actualiseLe)})</span></p>
-        )}
-      </Carte>
-
-      <Carte titre="Mises à jour du site" id="mises-a-jour">
-        <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed">
-          {derniereMaj ? (
-            <>
-              <span className="text-encre-45">Dernière mise à jour complète : </span>
-              <strong>{formaterDate(derniereMaj.faiteLe)}</strong> <span className="text-encre-45">({ancienneteMiseAJour(derniereMaj.faiteLe, aujourdhui)})</span>
-              {derniereMaj.note && <span className="mt-1 block whitespace-pre-line text-encre-70">{derniereMaj.note}</span>}
-            </>
-          ) : (
-            <span className="text-encre-45">Aucune mise à jour complète enregistrée pour ce site.</span>
-          )}
-        </div>
-        {actif ? <FormulaireMiseAJour action={actionMiseAJour.bind(null, id)} aujourdhui={aujourdhui} /> : <p className="text-sm text-encre-45">Site archivé : plus de mise à jour à enregistrer.</p>}
-        {misesAJour.length > 1 && (
-          <details className="mt-5 text-sm">
-            <summary className="cursor-pointer font-semibold">Historique ({misesAJour.length}{misesAJour.length >= 20 ? " dernières" : ""})</summary>
-            <ul className="mt-2 divide-y divide-filet">
-              {misesAJour.map((m) => (
-                <li key={m.id} className="py-2">
-                  <span className="font-medium">{formaterDate(m.faiteLe)}</span>
-                  {m.note && <span className="block whitespace-pre-line text-encre-70">{m.note}</span>}
-                </li>
-              ))}
-            </ul>
-          </details>
         )}
       </Carte>
 
