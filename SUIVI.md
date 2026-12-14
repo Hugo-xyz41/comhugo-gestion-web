@@ -290,7 +290,7 @@ Périmètre décidé par Hugo le 14/12/2026 : **pas d'import Trello** (il ressai
 - [x] Essai par Hugo en préproduction : validé le 14/12/2026
 - [x] Publication `v0.7.2` par Hugo le 14/12/2026 (PR #14) ; vérifié : version active et en bonne santé, export refusé sans connexion (401)
 
-## Mises à jour des sites (14/12/2026, branche `fonction/mise-a-jour-site`, en préproduction pour essai)
+## Mises à jour des sites (14/12/2026, `v0.8.0` en production)
 
 Demandée par Hugo le 14/12/2026.
 
@@ -298,9 +298,9 @@ Demandée par Hugo le 14/12/2026.
 - [x] Dernière mise à jour affichée (date et ancienneté, note) ; historique des 20 dernières ; chaque mise à jour inscrite au journal ; rien n'est supprimé (table `site_updates`, migration 019)
 - [x] Tests : 276/276
 - [x] Rendu plus visible et ludique (demande de Hugo, 14/12/2026) : carte en tête de fiche, pastille de couleur à côté du nom (vert ≤ 30 jours, orange ≤ 90, rouge au-delà ou jamais), jauge, grande case animée, date et note qui apparaissent une fois cochée, bandeau « Bravo ! » avec confettis (animations coupées si le Mac demande moins d'animations)
-- [ ] Essai par Hugo en préproduction, puis publication
+- [x] Publication `v0.8.0` par Hugo le 14/12/2026 (PR #16) ; vérifié : migrations 019 et 020 appliquées, sauvegarde avant déploiement, version active et en bonne santé à 21 h 39
 
-## Google Search Console (14/12/2026, branche `fonction/search-console`, en préproduction pour essai)
+## Google Search Console (14/12/2026, `v0.8.0` en production, liaison en attente)
 
 Demandée par Hugo le 14/12/2026. Choix : connexion par **compte de service** (lecture seule), données **Recherches Google** et **Sitemaps** (pas l'indexation de l'accueil).
 L'API ne donne ni les « Problèmes de sécurité » ni les « Actions manuelles » : non proposés.
