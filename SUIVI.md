@@ -311,7 +311,9 @@ L'API ne donne ni les « Problèmes de sécurité » ni les « Actions manuelles
 - [x] Actualisation chaque jour à partir de 6 h (tâche planifiée), ou à la demande (tous les sites ou un site) ; table `search_console_sites` (migration 020) ; aucun e-mail
 - [x] Affichage : carte sur la fiche du site, liste des sites sur la page Audits SEO, section « Recherches Google » dans le PDF d'audit
 - [x] Tests (Google simulé, clé RSA générée pour l'essai) : 290/290
-- [ ] Hugo : créer le compte de service, l'ajouter aux propriétés, coller la clé ; essai en préproduction, puis publication
+- [x] Hugo : projet Google Cloud « comhugo-gestion », clé PageSpeed, compte de service créé et clé collée en préproduction (acceptée par Google)
+- [ ] **En attente (bug Google)** : la Search Console refuse d'ajouter le compte de service (« adresse e-mail introuvable »), bug connu depuis avril 2026 pour les comptes de service récents. Hugo met cette étape de côté (14/12/2026). À réessayer plus tard ; si le blocage persiste, proposer la connexion par le compte Google de Hugo (OAuth, lecture seule).
+- [ ] En production après publication : créer une nouvelle clé JSON du même compte de service et la coller sur gestor.wf
 
 ## Décisions techniques
 
