@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Archive, BellRing, CalendarClock, FileClock, FilePen, Globe, MailWarning, Send, ShieldAlert, Target, TriangleAlert, UserRoundSearch, Users, Wrench, FileWarning, type LucideIcon } from "lucide-react";
+import { Activity, Archive, BadgeCheck, ShieldX, BellRing, CalendarClock, FileClock, FilePen, Globe, Layers, MailWarning, ScanSearch, Send, Server, ShieldAlert, Target, TriangleAlert, UserRoundSearch, Users, Wrench, FileWarning, Link2, type LucideIcon } from "lucide-react";
 import { Picto } from "@/components/icones";
 import { LienBouton, TitreSection } from "@/components/page";
 import { etatCompte } from "@/lib/auth/compte";
@@ -11,6 +11,11 @@ import { compterRappelsATraiter } from "@/lib/metier/rappels";
 import { compterEmails } from "@/lib/metier/emails";
 import { compterProspection } from "@/lib/metier/prospects";
 import { compterInterventions } from "@/lib/metier/technique";
+import { compterSurveillance } from "@/lib/metier/surveillance";
+import { compterAccueil, compterContrats } from "@/lib/metier/accueil";
+import { listerPrestations } from "@/lib/metier/prestations";
+import { filtrerElements, rapportEnDirect } from "@/lib/metier/rapport";
+import { FiltresElements, ListeElements, lireFiltres, TitrePriorite } from "@/components/rapport";
 
 function Chiffre({
   valeur,
@@ -63,9 +68,14 @@ function Repartition({ vitrines, ecommerce, autres }: { vitrines: number; ecomme
   );
 }
 
-export default async function Accueil() {
+/** Nombre d'actions montrées sur l'accueil sans filtre (la suite est dans le rapport du jour). */
+const APERCU = 8;
+
+type Proprietes = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function Accueil({ searchParams }: Proprietes) {
   const session = await exigerSession();
-  const [compte, fiches, renouvellements, rappels, emails, prospection, technique] = await Promise.all([
+  const [compte, fiches, renouvellements, rappels, emails, prospection, technique, accueil, prestations, direct, parametres, surveillance] = await Promise.all([
     etatCompte(db(), session),
     compterFiches(db()),
     compterRenouvellements(db()),
@@ -73,7 +83,18 @@ export default async function Accueil() {
     compterEmails(db()),
     compterProspection(db()),
     compterInterventions(db()),
+    compterAccueil(db()),
+    listerPrestations(db()),
+    rapportEnDirect(db()),
+    searchParams,
+    compterSurveillance(db()),
   ]);
+  const contrats = compterContrats(prestations);
+  const filtres = lireFiltres(parametres);
+  const filtre = Object.values(filtres).some(Boolean);
+  const actions = filtrerElements(direct.elements, filtres);
+  const urgentes = actions.filter((e) => e.priorite === "urgent");
+  const aPrevoir = actions.filter((e) => e.priorite === "a_prevoir");
   const pluriel = (n: number) => (n > 1 ? "s" : "");
   return (
     <div className="space-y-10">
@@ -82,17 +103,42 @@ export default async function Accueil() {
           <span className="mb-6 block h-1 w-12 bg-signal" aria-hidden="true" />
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Bonjour.</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-encre-70">
-            {rappels > 0 ? (
+            {direct.chiffres.urgents > 0 ? (
               <>
-                {rappels} rappel{pluriel(rappels)} de renouvellement à traiter aujourd&apos;hui.{" "}
-                <Link href="/rappels" className="font-semibold text-encre underline decoration-signal underline-offset-4">Voir les rappels</Link>
+                {direct.chiffres.urgents} action{pluriel(direct.chiffres.urgents)} urgente{pluriel(direct.chiffres.urgents)} et {direct.chiffres.aPrevoir} à prévoir aujourd&apos;hui.{" "}
+                <Link href="#actions" className="font-semibold text-encre underline decoration-signal underline-offset-4">Voir les actions</Link>
               </>
+            ) : direct.chiffres.aPrevoir > 0 ? (
+              <>Rien d&apos;urgent aujourd&apos;hui ; {direct.chiffres.aPrevoir} action{pluriel(direct.chiffres.aPrevoir)} à prévoir.</>
             ) : (
-              "Aucun rappel de renouvellement à traiter."
+              "Rien à traiter aujourd'hui."
             )}
           </p>
         </div>
         <LienBouton href="/clients/nouveau">Nouveau client</LienBouton>
+      </section>
+
+      <section id="actions" className="scroll-mt-6 space-y-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <TitreSection>Actions prioritaires</TitreSection>
+          <Link href="/rapports" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
+            Rapports quotidiens
+          </Link>
+        </div>
+        <FiltresElements elements={direct.elements} valeurs={filtres} action="/" />
+        {filtre && <p className="text-sm text-encre-70">{actions.length} action{pluriel(actions.length)} sur {direct.elements.length} correspondent aux filtres.</p>}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div>
+            <TitrePriorite priorite="urgent" nombre={urgentes.length} />
+            <ListeElements elements={filtre ? urgentes : urgentes.slice(0, APERCU)} groupes={false} vide={filtre ? "Aucune action urgente pour ces filtres." : "Aucune action urgente."} />
+            {!filtre && urgentes.length > APERCU && <p className="mt-2 text-sm text-encre-70">… et {urgentes.length - APERCU} autre{pluriel(urgentes.length - APERCU)} : <Link href="/?priorite=urgent#actions" className="font-semibold text-encre underline decoration-signal underline-offset-4">tout afficher</Link></p>}
+          </div>
+          <div>
+            <TitrePriorite priorite="a_prevoir" nombre={aPrevoir.length} />
+            <ListeElements elements={filtre ? aPrevoir : aPrevoir.slice(0, APERCU)} groupes={false} vide={filtre ? "Aucune action à prévoir pour ces filtres." : "Aucune action à prévoir."} />
+            {!filtre && aPrevoir.length > APERCU && <p className="mt-2 text-sm text-encre-70">… et {aPrevoir.length - APERCU} autre{pluriel(aPrevoir.length - APERCU)} : <Link href="/?priorite=a_prevoir#actions" className="font-semibold text-encre underline decoration-signal underline-offset-4">tout afficher</Link></p>}
+          </div>
+        </div>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
@@ -101,6 +147,22 @@ export default async function Accueil() {
         <Chiffre valeur={fiches.sites} libelle={`site${pluriel(fiches.sites)} suivi${pluriel(fiches.sites)}`} icone={Globe} href="/sites">
           <Repartition vitrines={fiches.vitrines} ecommerce={fiches.ecommerce} autres={fiches.autres} />
         </Chiffre>
+      </section>
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <TitreSection>Contrats</TitreSection>
+          <Link href="/prestations" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
+            Voir les prestations
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Chiffre valeur={contrats.actifs} libelle={`contrat${pluriel(contrats.actifs)} actif${pluriel(contrats.actifs)}`} icone={BadgeCheck} href="/prestations" />
+          <Chiffre valeur={contrats.hebergements} libelle={`hébergement${pluriel(contrats.hebergements)}`} icone={Server} href="/prestations" />
+          <Chiffre valeur={contrats.domaines} libelle={`nom${pluriel(contrats.domaines)} de domaine`} icone={Link2} href="/prestations" />
+          <Chiffre valeur={contrats.maintenances} libelle={`contrat${pluriel(contrats.maintenances)} de maintenance`} icone={Layers} href="/prestations" />
+          <Chiffre valeur={accueil.sitesSansMaintenance} libelle={`site${pluriel(accueil.sitesSansMaintenance)} sans maintenance`} icone={Globe} href="/sites" />
+        </div>
       </section>
 
       <section>
@@ -129,7 +191,7 @@ export default async function Accueil() {
         <div className="grid gap-4 sm:grid-cols-3">
           <Chiffre valeur={emails.brouillons} libelle={`brouillon${pluriel(emails.brouillons)} à envoyer`} icone={FilePen} href="/emails?vue=brouillons" />
           <Chiffre valeur={emails.problemes} libelle="à vérifier ou en erreur" icone={MailWarning} href="/emails?vue=problemes" alerte />
-          <Chiffre valeur={emails.envoyes30j} libelle={`envoyé${pluriel(emails.envoyes30j)} ces 30 derniers jours`} icone={Send} href="/emails?vue=envoyes" />
+          <Chiffre valeur={accueil.emailsMois} libelle={`envoyé${pluriel(accueil.emailsMois)} ce mois-ci`} icone={Send} href="/emails?vue=envoyes" />
         </div>
       </section>
 
@@ -149,15 +211,20 @@ export default async function Accueil() {
 
       <section>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <TitreSection>Technique</TitreSection>
+          <TitreSection>Technique et surveillance</TitreSection>
           <Link href="/technique" className="text-sm font-medium text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">
             Voir les interventions
           </Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Chiffre valeur={surveillance.horsLigne} libelle={`site${pluriel(surveillance.horsLigne)} hors ligne`} icone={Activity} href="/surveillance" alerte />
+          <Chiffre valeur={surveillance.suspects} libelle={`site${pluriel(surveillance.suspects)} avec un signe de piratage possible`} icone={ShieldX} href="/surveillance" alerte />
+          <Chiffre valeur={surveillance.aVerifier} libelle={`site${pluriel(surveillance.aVerifier)} à vérifier (sécurité)`} icone={TriangleAlert} href="/surveillance" />
+          <Chiffre valeur={surveillance.surveilles} libelle={`site${pluriel(surveillance.surveilles)} surveillé${pluriel(surveillance.surveilles)}`} icone={Globe} href="/surveillance" />
           <Chiffre valeur={technique.urgentes} libelle={`site${pluriel(technique.urgentes)} avec une alerte urgente`} icone={ShieldAlert} href="/technique" alerte />
           <Chiffre valeur={technique.total} libelle={`site${pluriel(technique.total)} nécessitant une intervention`} icone={Wrench} href="/technique" />
           <Chiffre valeur={technique.fichesVides} libelle={`fiche${pluriel(technique.fichesVides)} technique${pluriel(technique.fichesVides)} à remplir`} icone={TriangleAlert} href="/technique" />
+          <Chiffre valeur={accueil.auditsSeo} libelle={`audit${pluriel(accueil.auditsSeo)} SEO réalisé${pluriel(accueil.auditsSeo)}`} icone={ScanSearch} href="/seo" />
         </div>
       </section>
 

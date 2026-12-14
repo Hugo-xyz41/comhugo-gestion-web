@@ -51,3 +51,14 @@ export function echeanceParDefaut(debut: string): string {
   const anniversaire = ajouterAns(debut, 1);
   return anniversaire.slice(8) !== debut.slice(8) ? anniversaire : ajouterJours(anniversaire, -1);
 }
+
+/** Instant (UTC) du début d'un jour de Paris, minuit heure de Paris (heure d'été comprise). */
+export function debutJourParis(date: string): Date {
+  const approche = versUtc(date);
+  const parties = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(approche));
+  const v = (type: string) => Number(parties.find((p) => p.type === type)?.value);
+  const murale = Date.UTC(v("year"), v("month") - 1, v("day"), v("hour"), v("minute"));
+  return new Date(approche - (murale - approche));
+}

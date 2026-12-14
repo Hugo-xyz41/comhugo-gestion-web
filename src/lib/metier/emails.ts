@@ -463,7 +463,7 @@ export async function compterEmails(base: Requetable): Promise<{ brouillons: num
     `SELECT SUM(status = 'brouillon') AS brouillons,
             SUM(status IN ('erreur', 'a_verifier')) AS problemes,
             SUM(status = 'envoye' AND sent_at >= UTC_TIMESTAMP(3) - INTERVAL 30 DAY) AS envoyes
-       FROM outbound_emails WHERE kind <> 'essai'`,
+       FROM outbound_emails WHERE kind NOT IN ('essai', 'rapport', 'alerte')`,
   );
   return { brouillons: Number(l?.brouillons ?? 0), problemes: Number(l?.problemes ?? 0), envoyes30j: Number(l?.envoyes ?? 0) };
 }
@@ -730,7 +730,7 @@ export async function preparerEmailRappel(
 export async function actualiserBrouillon(base: Requetable, id: string): Promise<void> {
   const email = await lireEmail(base, id);
   if (!email || (email.statut !== "brouillon" && email.statut !== "erreur")) return;
-  if (email.type === "renvoi" || email.type === "essai") return;
+  if (email.type === "renvoi" || email.type === "essai" || email.type === "rapport" || email.type === "alerte") return;
   let corps = email.source;
   if (email.format === "html") {
     if (!email.rappelId || !email.modeleId) return;

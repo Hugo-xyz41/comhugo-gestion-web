@@ -86,6 +86,8 @@ export const TYPES_EMAIL = {
   essai: "Essai de configuration",
   prospection: "Prospection",
   relance: "Relance de prospection",
+  rapport: "Rapport quotidien (pour vous)",
+  alerte: "Alerte de surveillance (pour vous)",
 } as const;
 export type TypeEmail = keyof typeof TYPES_EMAIL;
 

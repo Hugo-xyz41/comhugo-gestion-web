@@ -7,8 +7,10 @@ import { ICONES, Picto } from "./icones";
 /** Menu principal : l'outil de gestion. */
 const GESTION = [
   { href: "/", libelle: "Accueil", icone: ICONES.accueil },
+  { href: "/rapports", libelle: "Rapports", icone: ICONES.rapports },
   { href: "/clients", libelle: "Clients", icone: ICONES.clients },
   { href: "/sites", libelle: "Sites", icone: ICONES.sites },
+  { href: "/surveillance", libelle: "Surveillance", icone: ICONES.surveillance },
   { href: "/technique", libelle: "Technique", icone: ICONES.technique },
   { href: "/seo", libelle: "Audits SEO", icone: ICONES.seo },
   { href: "/prestations", libelle: "Prestations", icone: ICONES.prestations },

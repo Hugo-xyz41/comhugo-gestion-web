@@ -1,6 +1,6 @@
 # Suivi du projet — COM'HUGO GESTION WEB
 
-Dernière mise à jour : 13 décembre 2026
+Dernière mise à jour : 14 décembre 2026
 
 ## Phases
 
@@ -12,8 +12,8 @@ Dernière mise à jour : 13 décembre 2026
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
-| 6 | Audits SEO, PageSpeed Insights, rapports PDF | 🟡 Développée, en préproduction pour essai (branche `fonction/etape-6-seo`) |
-| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
+| 6 | Audits SEO, PageSpeed Insights, rapports PDF | ✅ Terminée — `v0.6.0` en production le 14/12/2026 |
+| 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | 🟡 7a (tableau de bord, rapport 9 h) et surveillance des sites validés le 14/12/2026, publication `v0.7.0` en cours ; 7b (imports, exports) à faire |
 
 ## Étape 0 — détail
 
@@ -236,8 +236,41 @@ Choix de Hugo : **50 pages** lues par site ; **clé Google PageSpeed** créée p
 - [x] Logo Com'Hugo : en-tête de l'application, page de connexion, favicon et rapports PDF ; « Vos coordonnées » réglables dans Règles, reprises en pied de chaque page du PDF ; mise en page du PDF corrigée (chevauchements) (demande de Hugo, 14/12/2026)
 - [x] Tests : 217/217 (robot sur site simulé, robots.txt, contrôles, notes, PageSpeed, PDF, file d'attente et campagne sur base réelle)
 - [x] Essai par Hugo en préproduction : clé Google créée, audits de pc-se.fr, PDF, logo et coordonnées — validé par Hugo le 14/12/2026
-- [ ] Fusion dans `main` et publication de `v0.6.0` par Hugo ; puis, en production : coller la clé Google dans « Audits SEO » et remplir « Vos coordonnées » dans Règles
+- [x] Publiée en `v0.6.0` par Hugo le 14/12/2026 (PR #10) : sauvegarde puis migrations 014, 015 et 016 appliquées en production, version active et en bonne santé
+- [x] Alerte GitHub « Google API Key » : fausse alerte (clés factices des tests, aucune vraie clé dans le dépôt) ; clés factices écrites en deux morceaux (PR #11), alerte fermée par Hugo
+- [ ] En production, par Hugo : coller la clé Google dans « Audits SEO » et remplir « Vos coordonnées » dans Règles
 - [ ] Plus tard (prévu au cahier des charges) : connexion à Google Search Console (impressions, clics, positions)
+
+## Étape 7a — tableau de bord complet et rapport quotidien (14/12/2026, branche `fonction/etape-7a-tableau-de-bord`, en préproduction pour essai)
+
+Découpage validé par Hugo le 14/12/2026 : 7a (tableau de bord, filtres, rapport quotidien) puis 7b (imports Trello en JSON, CSV et Excel avec correspondance des colonnes et détection des doublons ; exports CSV et Excel).
+
+- [x] Rapport quotidien calculé chaque jour à partir de 9 h (heure de Paris, réglable), jamais avant le calcul des rappels ; un rapport par jour, figé, conservé (rubrique « Rapports », navigation entre les jours)
+- [x] Classement : **urgent** (rappels du jour, e-mails en erreur ou à vérifier, contrats arrivés à échéance, date limite de signature dans 7 jours ou dépassée, devis signé à confirmer dans 15 jours, relances en retard d'une semaine, alertes techniques urgentes), **à prévoir** (devis à préparer, devis envoyés en attente de signature, brouillons, relances du jour), **aucune intervention** (contrats à jour, renouvellements confirmés, rappels déjà envoyés, prestations suspendues ou résiliées) ; chaque élément mène à sa fiche
+- [x] Une prestation n'apparaît qu'une fois (si un rappel est à traiter, c'est le rappel qui est listé)
+- [x] Résumé par e-mail **à Hugo seul** (adresse réglable, par défaut l'adresse de copie des réglages d'envoi), une seule fois par jour (réservation en base avant l'envoi), désactivable ; mêmes règles d'envoi que les autres e-mails (préproduction : adresse de test uniquement ; développement : rien) ; jamais compté parmi les e-mails aux clients ; bouton « M'envoyer ce résumé »
+- [x] Rapport en PDF (logo, coordonnées en pied de page)
+- [x] Tableau de bord : actions prioritaires (calculées en direct) avec filtres par date, client, type de prestation, niveau de maintenance, statut, échéance et priorité ; nouveaux chiffres : contrats actifs, hébergements, noms de domaine, contrats de maintenance, sites sans maintenance, e-mails envoyés ce mois-ci, audits SEO réalisés
+- [x] Règles : carte « Rapport quotidien — réglable » (heure, résumé oui/non, adresse) ; règles fixes des e-mails mises à jour (seule exception automatique : le résumé à Hugo)
+- [x] Tests : 234/234 (classement, filtres, résumé, PDF, heure d'été ; sur base réelle : heure, une seule fois par jour, un seul résumé, préproduction redirigée, développement bloqué, résumé désactivé, historique)
+- [x] Essai par Hugo en préproduction : validé le 14/12/2026 (publication groupée avec la surveillance des sites)
+- [ ] Étape 7b : imports Trello (JSON, CSV, Excel) et exports CSV / Excel
+
+## Surveillance des sites (14/12/2026, branche `fonction/surveillance-sites`, en préproduction pour essai)
+
+Demandée par Hugo le 14/12/2026, avant la publication de 7a. Choix validés : vérification toutes les 15 minutes ; alerte par e-mail immédiate à Hugo seul ; pas de liste noire Google (Web Risk payant) pour l'instant.
+
+- [x] Disponibilité de chaque site actif à chaque passage de la tâche planifiée (15 min) : une visite de la page d'accueil (redirections suivies, 15 s maximum, adresses internes refusées, adresses d'essai `.example` ignorées) ; en panne si injoignable, erreur 5xx, 404, message d'erreur de base de données ou PHP, écran blanc ; « lent » au-delà de 5 s ; un pare-feu qui refuse le robot (401/403/429) n'est pas une panne
+- [x] Incident ouvert après 2 échecs de suite (pas de fausse alerte pour une coupure de quelques secondes) ; un seul incident ouvert par site et par type (contrôle fait par la base) ; **une seule alerte** par incident, puis un message « rétabli »
+- [x] Analyse de sécurité chaque nuit (à partir de 3 h) : page d'accueil vue par un visiteur et par Google ; signes repérés : message de pirate, spam pharmaceutique ou de casino, texte japonais/chinois inattendu, script dissimulé ou de minage, cadre invisible, liens cachés, redirection vers un autre site, contenu montré seulement à Google, nouveau script externe par rapport à la référence ; bouton « J'ai vérifié : faux signal »
+- [x] Marche à suivre pour chaque signe (demandée par Hugo le 14/12/2026) : étapes courtes, fichiers à examiner en priorité (avec le thème WordPress repéré dans la page), texte exact à rechercher (commande grep prête à copier, recherche phpMyAdmin), premiers gestes communs (sauvegarde, mots de passe, administrateurs inconnus, fichiers modifiés récemment, demande d'examen Google) ; sur la page Surveillance et dans l'e-mail d'alerte
+- [x] Alertes : à l'adresse du rapport quotidien, jamais à un client ; mêmes règles d'envoi (préproduction : adresse de test ; développement : rien) ; désactivables dans Règles ; jamais comptées parmi les e-mails aux clients
+- [x] Page « Surveillance » (état, temps de réponse, disponibilité 24 h / 30 j, constats, historique des incidents, vérification à la demande) ; chiffres sur l'Accueil ; incidents en cours en urgent dans le rapport de 9 h
+- [x] Tests : 260/260 (règles de panne et de piratage, marches à suivre ; sur base réelle : 2 échecs avant incident, une seule alerte, retour en ligne, analyse de nuit une fois par jour, faux signal, préproduction redirigée, développement bloqué, alertes désactivées)
+- [x] Essai par Hugo en préproduction : validé le 14/12/2026
+- [ ] Publication `v0.7.0` (avec 7a) par Hugo : fusion de la branche dans main, puis release
+
+Limite assumée : l'analyse ne voit que la page d'accueil publique, pas les fichiers du serveur ; l'absence de signe n'est pas une garantie.
 
 ## Décisions techniques
 

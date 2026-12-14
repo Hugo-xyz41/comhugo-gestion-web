@@ -29,6 +29,10 @@ import { FormulaireReglagesSeo } from "@/components/fiches/formulaire-seo";
 import { actionReglagesSeo } from "../seo/actions";
 import { CAMPAGNES_SEO } from "@/lib/metier/reglages";
 import { LIMITE_PAGES } from "@/lib/metier/seo";
+import { FormulaireReglagesRapport, FormulaireReglagesSurveillance } from "@/components/fiches/formulaire-rapport";
+import { actionReglagesRapport } from "../rapports/actions";
+import { actionReglagesSurveillance } from "../surveillance/actions";
+import { lireReglagesSmtp } from "@/lib/metier/emails";
 
 export const metadata: Metadata = { title: "Règles — COM'HUGO GESTION WEB" };
 
@@ -166,13 +170,15 @@ function TableauEmails({ modeles, relances }: { modeles: Modele[]; relances: num
 
 export default async function PageRegles() {
   await exigerSession();
-  const [r, executions, modifications, modeles, coordonnees] = await Promise.all([
+  const [r, executions, modifications, modeles, coordonnees, smtp] = await Promise.all([
     lireReglages(db()),
     dernieresExecutions(db(), 5),
     historiqueReglages(db()),
     listerModeles(db()),
     lireCoordonnees(db()),
+    lireReglagesSmtp(db()),
   ]);
+  const adresseRapport = smtp ? (smtp.copieCachee ?? smtp.emailExpediteur) : null;
   const delais = r.delaisRappels.map((d) => `J-${d}`).join(", ");
   return (
     <div className="max-w-4xl space-y-6">
@@ -188,7 +194,8 @@ export default async function PageRegles() {
             <p className="text-lg font-semibold">Aucun e-mail ne part tout seul.</p>
             <p className="text-sm leading-relaxed text-white/80">
               L&apos;application calcule, prévient et prépare des brouillons, mais chaque e-mail ne part qu&apos;après vos deux clics :
-              « Envoyer » puis « Oui, envoyer maintenant ». Aucune tâche planifiée n&apos;envoie de message, ni aux clients, ni à vous.
+              « Envoyer » puis « Oui, envoyer maintenant ». Aucune tâche planifiée n&apos;envoie de message à un client ; seuls le résumé du
+              rapport quotidien et les alertes de surveillance des sites vous sont envoyés, à votre propre adresse (désactivables ci-dessous).
             </p>
           </div>
         </div>
@@ -284,6 +291,25 @@ export default async function PageRegles() {
         <FormulaireReglagesTechnique action={actionReglagesTechnique} initial={String(r.reverificationTechnique)} />
       </Carte>
 
+      <Carte titre="Rapport quotidien — réglable" id="rapport">
+        <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
+          Aujourd&apos;hui : rapport calculé chaque jour à partir de {fort(`${r.heureRapport} h`)} (heure de Paris), résumé par e-mail{" "}
+          {fort(r.emailRapport ? `envoyé à ${r.destinataireRapport || adresseRapport || "votre adresse"}` : "désactivé")}. Le rapport ne contacte jamais un client ;
+          il reste consultable dans la rubrique Rapports.
+        </div>
+        <FormulaireReglagesRapport action={actionReglagesRapport} adresseParDefaut={adresseRapport}
+          initial={{ heure: String(r.heureRapport), email: r.emailRapport ? "oui" : "non", destinataire: r.destinataireRapport }} />
+      </Carte>
+
+      <Carte titre="Surveillance des sites — réglable" id="surveillance">
+        <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
+          Aujourd&apos;hui : disponibilité vérifiée toutes les 15 minutes, analyse des signes de piratage chaque nuit ; alerte par e-mail{" "}
+          {fort(r.alertesSurveillance ? `envoyée à ${r.destinataireRapport || adresseRapport || "votre adresse"}` : "désactivée")}. Un incident s&apos;ouvre après deux
+          vérifications en échec de suite (une coupure de quelques secondes ne déclenche rien). Jamais aucun message à un client.
+        </div>
+        <FormulaireReglagesSurveillance action={actionReglagesSurveillance} initial={r.alertesSurveillance ? "oui" : "non"} />
+      </Carte>
+
       <Carte titre="Vos coordonnées — réglables" id="coordonnees">
         <p className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
           Reprises avec votre logo dans les rapports PDF. Les champs laissés vides n&apos;apparaissent pas.
@@ -317,7 +343,8 @@ export default async function PageRegles() {
             titre="E-mails aux clients"
             regles={[
               <>{fort("Aucun e-mail n'est envoyé à un client sans votre validation explicite")}, message par message.</>,
-              <>Un e-mail ne part qu&apos;après « Envoyer » puis {fort("« Oui, envoyer maintenant »")} ; aucune tâche planifiée n&apos;envoie de message.</>,
+              <>Un e-mail ne part qu&apos;après « Envoyer » puis {fort("« Oui, envoyer maintenant »")} ; aucune tâche planifiée n&apos;écrit à un client.</>,
+              <>Seules exceptions automatiques, toujours à votre propre adresse : le {fort("résumé du rapport quotidien")} (une fois par jour au plus) et les {fort("alertes de surveillance")} (une par incident).</>,
               <>« Préparer l&apos;e-mail » d&apos;un rappel crée seulement un {fort("brouillon")}, modifiable ; le rappel passe « traité » une fois l&apos;e-mail parti.</>,
               <>« Renvoyer » envoie une {fort("copie identique")}, à la même adresse ou à une autre, après confirmation ; le renvoi est relié à l&apos;original.</>,
               <>Chaque envoi vous est adressé en {fort("copie cachée")} ; tous les e-mails restent dans l&apos;historique (page E-mails et fiche client).</>,
