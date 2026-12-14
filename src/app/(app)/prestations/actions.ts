@@ -16,6 +16,7 @@ import {
   modifierPrestation,
   renouveler,
   restaurerPrestation,
+  lirePrestation,
 } from "@/lib/metier/prestations";
 import type { Auteur, ResultatMetier } from "@/lib/metier/validation";
 
@@ -51,8 +52,19 @@ function etatErreur(resultat: ResultatMetier & { ok: false }, valeurs: Record<st
 
 function rafraichir(prestationId: string) {
   revalidatePath(`/prestations/${prestationId}`);
+  revalidatePath("/sites/[id]", "page");
+  revalidatePath("/clients/[id]", "page");
   revalidatePath("/calendrier");
   revalidatePath("/prestations");
+}
+
+/** Après l'enregistrement : fiche du site si l'on en vient (champ caché « retour »), sinon la prestation. */
+async function apres(donnees: FormData, prestationId: string, ancre = ""): Promise<never> {
+  if (donnees.get("retour") === "site") {
+    const p = await lirePrestation(db(), prestationId);
+    if (p) redirect(`/sites/${p.siteId}#maintenance`);
+  }
+  redirect(`/prestations/${prestationId}${ancre}`);
 }
 
 export async function actionCreerPrestation(siteId: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
@@ -60,7 +72,8 @@ export async function actionCreerPrestation(siteId: string, _: EtatFormulaire, d
   const valeurs = lire(donnees, [...CHAMPS_PRESTATION, ...CHAMPS_PERIODE, "etape"]);
   const resultat = await creerPrestation(db(), siteId, valeurs, a);
   if (!resultat.ok) return etatErreur(resultat, valeurs);
-  redirect(`/prestations/${resultat.id}`);
+  rafraichir(resultat.id);
+  return apres(donnees, resultat.id);
 }
 
 export async function actionModifierPrestation(id: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
@@ -69,7 +82,7 @@ export async function actionModifierPrestation(id: string, _: EtatFormulaire, do
   const resultat = await modifierPrestation(db(), id, valeurs, a);
   if (!resultat.ok) return etatErreur(resultat, valeurs);
   rafraichir(id);
-  redirect(`/prestations/${id}`);
+  return apres(donnees, id);
 }
 
 export async function actionArchivagePrestation(id: string, archiver: boolean): Promise<EtatFormulaire> {
@@ -93,7 +106,7 @@ export async function actionModifierPeriode(
   const resultat = await modifierPeriode(db(), periodeId, valeurs, a);
   if (!resultat.ok) return etatErreur(resultat, valeurs);
   rafraichir(prestationId);
-  redirect(`/prestations/${prestationId}#periodes`);
+  return apres(donnees, prestationId, "#periodes");
 }
 
 export async function actionChangerEtape(
@@ -118,7 +131,7 @@ export async function actionRenouveler(prestationId: string, _: EtatFormulaire, 
   const resultat = await renouveler(db(), prestationId, valeurs, a);
   if (!resultat.ok) return etatErreur(resultat, valeurs);
   rafraichir(prestationId);
-  redirect(`/prestations/${prestationId}#periodes`);
+  return apres(donnees, prestationId, "#periodes");
 }
 
 export async function actionCreerDevis(
@@ -134,7 +147,7 @@ export async function actionCreerDevis(
   const resultat = await creerDevis(db(), periodeId, valeurs, fichier(donnees, "piece"), a);
   if (!resultat.ok) return etatErreur(resultat, valeurs);
   rafraichir(prestationId);
-  redirect(`/prestations/${prestationId}#devis`);
+  return apres(donnees, prestationId, "#devis");
 }
 
 export async function actionModifierDevis(
@@ -151,7 +164,7 @@ export async function actionModifierDevis(
   const resultat = await modifierDevis(db(), devisId, valeurs, fichier(donnees, "piece"), a);
   if (!resultat.ok) return etatErreur(resultat, valeurs);
   rafraichir(prestationId);
-  redirect(`/prestations/${prestationId}#devis`);
+  return apres(donnees, prestationId, "#devis");
 }
 
 export async function actionModifierFormule(id: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {

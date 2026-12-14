@@ -324,6 +324,8 @@ Demandée par Hugo le 14/12/2026 (« début du contrat » et « début de la pé
 - [x] Pastille « 🛠 Échéance … » à côté du nom du site (prochaine échéance à suivre)
 - [x] Formulaires de prestation et de période : prix, début et fin en haut dans des cases de couleur avec pictogrammes, TTC calculé en direct ; libellés clarifiés : « Début du contrat (première souscription) » = date fixe de la toute première souscription ; « Début de l'année en cours » / « Fin de l'année en cours » = la période payée, qui change à chaque renouvellement
 - [x] Accès à la fiche : bouton « Fiche du site » dans la liste des sites et sur la fiche client ; le lien « Site » d'une prestation mène à la fiche du site
+- [x] Navigation raccourcie (demande de Hugo) : la fiche du site devient le point central. Barre de raccourcis qui reste visible (Maintenance, Alertes, Mises à jour, Technique, Extensions, SEO, Search Console, Modifier le site) ; cartes réordonnées (maintenance, alertes et mises à jour d'abord, logo en dernier) ; depuis la fiche, boutons directs « Modifier prix et dates », « Ajouter le devis », « Renouveler », « Formule et contrat » et changement d'étape sur place ; après enregistrement, retour à la fiche du site (« ?depuis=site ») ; un site créé ou modifié s'ouvre sur sa fiche ; fil d'Ariane Clients › client › site › prestation
+- [x] Emblèmes des formules : bouclier + engrenage (1 Essentielle), bouclier + pinceau (2 Classique), bouclier + fusée (3 Premium), affichés sur la fiche du site, la fiche client, la prestation, les formules et dans le formulaire (légende)
 - [x] Tests : 290/290
 - [ ] Essai par Hugo en préproduction, puis publication
 

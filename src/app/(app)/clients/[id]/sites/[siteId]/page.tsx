@@ -21,7 +21,7 @@ export default async function PageModifierSite({ params }: { params: Promise<{ i
   const contacts = optionsContacts(await listerContactsClient(db(), id), site.contact_principal);
   return (
     <div className="max-w-3xl">
-      <TitrePage titre={`Modifier ${site.nom}`} fil={[{ href: "/clients", libelle: "Clients" }, { href: `/clients/${id}`, libelle: client.nom }]} />
+      <TitrePage titre={`Modifier ${site.nom}`} fil={[{ href: "/clients", libelle: "Clients" }, { href: `/clients/${id}`, libelle: client.nom }, { href: `/sites/${siteId}`, libelle: site.nom }]} />
       <Carte>
         <FormulaireSite
           action={actionModifierSite.bind(null, siteId)}
@@ -34,7 +34,7 @@ export default async function PageModifierSite({ params }: { params: Promise<{ i
             type_debut: site.type_debut ?? "",
             notes: site.notes ?? "",
           }}
-          annuler={`/clients/${id}#sites`}
+          annuler={`/sites/${siteId}`}
           bouton="Enregistrer"
           contacts={contacts}
         />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BoutonArchivage } from "@/components/fiches/commun";
 import Link from "next/link";
+import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
 import { Alarme, BadgeArchive, BadgeEtat, BadgeStatut, BadgeTypeSite, Carte, COULEURS_SITE, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { LogoSite } from "@/components/logo-site";
 import { exigerSession } from "@/lib/auth/requete";
@@ -208,6 +209,7 @@ function PrestationsSite({ prestations, ajout }: { prestations: Awaited<ReturnTy
               <Link href={`/prestations/${p.id}`}
                 className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg bg-surface/80 px-3 py-2 text-sm transition hover:bg-surface ${p.statut !== "actif" || p.archiveLe ? "opacity-60" : ""}`}>
                 <span className="flex flex-wrap items-center gap-2">
+                  {estNiveauMaintenance(p.formuleNiveau) && <EmblemeMaintenance niveau={p.formuleNiveau} taille={28} />}
                   {comprendHebergement(p) && <RepereHeberge compact />}
                   <span className="font-medium">{p.libelle}</span>
                   {p.formuleNom && <span className="text-encre-45">{p.formuleNom}</span>}

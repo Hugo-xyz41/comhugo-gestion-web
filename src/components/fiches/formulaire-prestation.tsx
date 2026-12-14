@@ -4,6 +4,7 @@ import { CalendarPlus, CalendarX2, Euro, Flag, Handshake, PenLine, Wrench } from
 import { useActionState } from "react";
 import { Alerte, BoutonEnvoi, Champ, ETAT_INITIAL, Liste, ZoneTexte } from "@/components/formulaire";
 import { ETAPES_PERIODE, STATUTS_PRESTATION, TYPES_PRESTATION } from "@/lib/metier/libelles";
+import { LegendeEmblemes } from "@/components/embleme-maintenance";
 import { CaseCouleur, CalculTtc } from "./cases";
 import { CadreFormulaire, Grille, type ActionFormulaire } from "./commun";
 
@@ -75,6 +76,7 @@ export function FormulairePrestation(props: {
   initial: Record<string, string>;
   annuler: string;
   bouton: string;
+  retour?: "site";
   formules: Option[];
   /** Création : la première période est saisie en même temps. */
   creation: boolean;
@@ -102,6 +104,7 @@ export function FormulairePrestation(props: {
             <CaseCouleur icone={Wrench} titre="Formule" teinte="neutre">
               <Liste libelle="Formule de maintenance" name="formule" defaultValue={valeur("formule")} erreur={erreur("formule")}
                 options={[{ valeur: "", libelle: "Aucune" }, ...formules]} aide="Seulement pour les prestations avec maintenance." />
+              <LegendeEmblemes />
               {!creation && (
                 <Liste libelle="Statut" name="statut" defaultValue={valeur("statut")} erreur={erreur("statut")} options={options(STATUTS_PRESTATION)} required
                   aide="Une prestation résiliée ou suspendue disparaît du calendrier." />
@@ -133,6 +136,7 @@ export function FormulairePeriode(props: {
   initial: Record<string, string>;
   annuler: string;
   bouton: string;
+  retour?: "site";
   defauts?: Defauts;
 }) {
   const { defauts, ...cadre } = props;
@@ -144,6 +148,7 @@ export function FormulaireDevis(props: {
   initial: Record<string, string>;
   annuler: string;
   bouton: string;
+  retour?: "site";
   pieceActuelle: string | null;
 }) {
   const { pieceActuelle, ...cadre } = props;

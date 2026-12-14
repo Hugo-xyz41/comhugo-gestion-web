@@ -7,7 +7,7 @@ import { montantSaisie } from "@/lib/metier/montants";
 import { lirePeriode } from "@/lib/metier/prestations";
 import { formaterDate } from "@/lib/metier/validation";
 import { actionCreerDevis } from "../../../actions";
-import { chargerPrestation } from "../../chargement";
+import { chargerPrestation, origine } from "../../chargement";
 
 export const metadata: Metadata = { title: "Nouveau devis — COM'HUGO GESTION WEB" };
 
@@ -20,6 +20,7 @@ export default async function PageNouveauDevis({
 }) {
   const { prestation: p, fil, modifiable } = await chargerPrestation(params);
   const { periode: periodeId } = await searchParams;
+  const o = await origine(searchParams, p.siteId, `/prestations/${p.id}#devis`);
   const periode = typeof periodeId === "string" ? await lirePeriode(db(), periodeId) : p.periode;
   if (!periode || periode.prestationId !== p.id) notFound();
   if (!modifiable) redirect(`/prestations/${p.id}`);
@@ -32,7 +33,8 @@ export default async function PageNouveauDevis({
         <FormulaireDevis
           action={actionCreerDevis.bind(null, p.id, periode.id)}
           initial={{ ht: montantSaisie(periode.ht) }}
-          annuler={`/prestations/${p.id}#devis`}
+          annuler={o.annuler}
+          retour={o.retour}
           bouton="Enregistrer le devis"
           pieceActuelle={null}
         />

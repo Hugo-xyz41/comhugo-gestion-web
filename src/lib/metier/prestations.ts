@@ -69,6 +69,8 @@ export type Prestation = {
   libelle: string;
   formuleId: string | null;
   formuleNom: string | null;
+  /** Niveau de la formule : 1 Essentielle, 2 Classique, 3 Premium. */
+  formuleNiveau: number | null;
   description: string | null;
   debutContrat: string | null;
   statut: StatutPrestation;
@@ -95,6 +97,7 @@ type LignePrestation = {
   label: string | null;
   plan_id: string | null;
   plan_name: string | null;
+  plan_level: number | null;
   description: string | null;
   started_on: string | null;
   status: StatutPrestation;
@@ -121,7 +124,7 @@ type LignePrestation = {
 };
 
 const SELECTION = `
-  SELECT sv.*, mp.name AS plan_name,
+  SELECT sv.*, mp.name AS plan_name, mp.level AS plan_level,
          s.name AS site_name, s.url AS site_url, s.site_type, s.archived_at IS NOT NULL AS site_archived,
          c.id AS client_id, c.name AS client_name, c.archived_at IS NOT NULL AS client_archived,
          p.id AS p_id, p.starts_on AS p_starts_on, p.ends_on AS p_ends_on, p.quote_deadline AS p_quote_deadline,
@@ -157,6 +160,7 @@ function versPrestation(l: LignePrestation, aujourdhui: string): Prestation {
     libelle: l.label || TYPES_PRESTATION[l.kind],
     formuleId: l.plan_id,
     formuleNom: l.plan_name,
+    formuleNiveau: l.plan_level === null ? null : Number(l.plan_level),
     description: l.description,
     debutContrat: l.started_on,
     statut: l.status,

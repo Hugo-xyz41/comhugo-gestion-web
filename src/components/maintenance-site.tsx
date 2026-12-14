@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { CalendarPlus, CalendarX2, Euro, Handshake, Plus, RefreshCcw, Settings2 } from "lucide-react";
+import { CalendarPlus, CalendarX2, Euro, FilePlus2, Handshake, Pencil, Plus, RefreshCcw, Settings2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { actionChangerEtape } from "@/app/(app)/prestations/actions";
+import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
+import { FormulaireEtape } from "@/components/fiches/formulaire-prestation";
 import { BadgeArchive, BadgeEtat } from "@/components/page";
 import { TEINTES_CASE, type Teinte } from "@/components/teintes";
 import { STATUTS_PRESTATION } from "@/lib/metier/libelles";
@@ -38,6 +41,8 @@ function Prestation({ p, modifiable }: { p: Prestation; modifiable: boolean }) {
   return (
     <li className={`rounded-2xl border border-filet bg-surface p-4 sm:p-5 ${inactive ? "opacity-60" : ""}`}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+        {estNiveauMaintenance(p.formuleNiveau) && <EmblemeMaintenance niveau={p.formuleNiveau} taille={56} />}
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2">
             <Link href={`/prestations/${p.id}`} className="text-lg font-semibold hover:underline">{p.libelle}</Link>
@@ -48,14 +53,15 @@ function Prestation({ p, modifiable }: { p: Prestation; modifiable: boolean }) {
           {p.formuleNom && <p className="text-sm text-encre-70">Formule {p.formuleNom}</p>}
           {etat?.alerte && !etat.regle && <p className="mt-1 text-sm font-semibold text-signal">⚠ {etat.alerte}</p>}
         </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           {modifiable && per && etat && !etat.regle && !inactive && (
-            <Link href={`/prestations/${p.id}/renouveler`} className={`${bouton} bg-encre text-white hover:bg-encre/90`}>
+            <Link href={`/prestations/${p.id}/renouveler?depuis=site`} className={`${bouton} bg-encre text-white hover:bg-encre/90`}>
               <RefreshCcw aria-hidden="true" className="size-4" />Renouveler
             </Link>
           )}
           <Link href={`/prestations/${p.id}`} className={`${bouton} border border-filet bg-surface hover:border-encre/40`}>
-            <Settings2 aria-hidden="true" className="size-4" />Gérer
+            <Settings2 aria-hidden="true" className="size-4" />Tout voir
           </Link>
         </div>
       </div>
@@ -68,6 +74,30 @@ function Prestation({ p, modifiable }: { p: Prestation; modifiable: boolean }) {
         </div>
       ) : (
         <p className="text-sm text-encre-45">Aucune période enregistrée.</p>
+      )}
+      {modifiable && !inactive && (
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t border-filet pt-4">
+          {per && (
+            <div className="w-full max-w-sm">
+              <FormulaireEtape action={actionChangerEtape.bind(null, p.id, per.id)} etape={per.etape} />
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {per && (
+              <Link href={`/prestations/${p.id}/periodes/${per.id}?depuis=site`} className={`${bouton} border border-violet-300 bg-violet-50 text-violet-900 hover:border-violet-500`}>
+                <Euro aria-hidden="true" className="size-4" />Modifier prix et dates
+              </Link>
+            )}
+            {per && (
+              <Link href={`/prestations/${p.id}/devis/nouveau?periode=${per.id}&depuis=site`} className={`${bouton} border border-rose-300 bg-rose-50 text-rose-900 hover:border-rose-500`}>
+                <FilePlus2 aria-hidden="true" className="size-4" />Ajouter le devis
+              </Link>
+            )}
+            <Link href={`/prestations/${p.id}/modifier?depuis=site`} className={`${bouton} border border-filet bg-surface hover:border-encre/40`}>
+              <Pencil aria-hidden="true" className="size-4" />Formule et contrat
+            </Link>
+          </div>
+        </div>
       )}
     </li>
   );

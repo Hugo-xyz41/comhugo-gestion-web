@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Nouvelle prestation — COM'HUGO GES
 
 export default async function PageNouvellePrestation({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await exigerSession();
-  const { site: siteId } = await searchParams;
+  const { site: siteId, depuis } = await searchParams;
   const site = typeof siteId === "string" ? await lireSite(db(), siteId) : null;
   if (!site) notFound();
   if (site.archiveLe || site.clientArchive) redirect(`/clients/${site.clientId}#sites`);
@@ -29,6 +29,7 @@ export default async function PageNouvellePrestation({ searchParams }: { searchP
         fil={[
           { href: "/clients", libelle: "Clients" },
           { href: `/clients/${site.clientId}`, libelle: site.clientNom },
+          { href: `/sites/${site.id}`, libelle: site.nom },
         ]}
       >
         <span className="flex flex-wrap items-center gap-2">
@@ -40,7 +41,8 @@ export default async function PageNouvellePrestation({ searchParams }: { searchP
           action={actionCreerPrestation.bind(null, site.id)}
           initial={{ tva: defauts.tva, etape: "en_cours" }}
           defauts={defauts}
-          annuler={`/clients/${site.clientId}#sites`}
+          annuler={depuis === "site" ? `/sites/${site.id}#maintenance` : `/clients/${site.clientId}#sites`}
+          retour={depuis === "site" ? "site" : undefined}
           bouton="Ajouter la prestation"
           formules={formules}
           creation

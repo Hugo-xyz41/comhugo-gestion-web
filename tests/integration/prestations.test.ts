@@ -174,7 +174,7 @@ describe.skipIf(!URL_TEST)("prestations et renouvellements sur base réelle", ()
       await creerPrestation(pool, vitrine, prestation({ type: "maintenance", formule: formules.vitrine_standard_1, debut: "2026-09-01", etape: "a_preparer" }), auteur),
     );
     const p = await lirePrestation(pool, maintenance);
-    expect(p).toMatchObject({ formuleNom: "Maintenance Essentielle – Vitrine standard" });
+    expect(p).toMatchObject({ formuleNom: "Maintenance Essentielle – Vitrine standard", formuleNiveau: 1 });
     expect(p?.periode).toMatchObject({ ht: 48000, ttc: 57600, echeance: "2027-08-31", etape: "a_preparer" });
     // Remise client : le prix saisi prime sur le catalogue (1 440 €) ; changer le catalogue ne touche pas la prestation.
     const remise = idDe(

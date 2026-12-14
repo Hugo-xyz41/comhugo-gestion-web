@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Pencil, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAlert, Wrench } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BoutonTechnique, FormulaireSante } from "@/components/fiches/formulaire-technique";
 import { FormulaireMiseAJour } from "@/components/fiches/mise-a-jour";
@@ -41,6 +42,17 @@ function EtatExtension({ e }: { e: Extension }) {
   }
   return <span className="text-encre-45">Pas encore contrôlée</span>;
 }
+
+/** Raccourcis vers les parties de la fiche (barre qui reste visible en haut). */
+const SOMMAIRE = [
+  { ancre: "maintenance", libelle: "Maintenance", Icone: Wrench },
+  { ancre: "alertes", libelle: "Alertes", Icone: TriangleAlert },
+  { ancre: "mises-a-jour", libelle: "Mises à jour", Icone: RefreshCw },
+  { ancre: "technique", libelle: "Technique", Icone: Server },
+  { ancre: "extensions", libelle: "Extensions", Icone: Puzzle },
+  { ancre: "seo", libelle: "SEO", Icone: ScanSearch },
+  { ancre: "search-console", libelle: "Search Console", Icone: TrendingUp },
+];
 
 /** Fraîcheur de la dernière mise à jour complète : à jour (30 jours), à revoir (90 jours), en retard. */
 const SEUIL_A_JOUR = 30;
@@ -118,7 +130,6 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
       <TitrePage
         titre={<span className="flex items-center gap-4"><LogoSite site={site} taille={72} />{site.nom}</span>}
         fil={[{ href: "/sites", libelle: "Sites" }, { href: `/clients/${site.clientId}#sites`, libelle: site.clientNom }]}
-        actions={!site.archiveLe && !site.clientArchive && <LienBouton href={`/clients/${site.clientId}/sites/${site.id}`} variante="discret">Modifier le site</LienBouton>}
       >
         <span className="flex flex-wrap items-center gap-2">
           <a href={site.url} target="_blank" rel="noopener noreferrer" className="break-all underline decoration-filet underline-offset-4 hover:decoration-signal">{site.url}</a>
@@ -134,9 +145,23 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         </span>
       </TitrePage>
 
+      <nav aria-label="Aller à une partie de la fiche"
+        className="sticky top-2 z-20 flex flex-wrap items-center gap-1.5 rounded-2xl border border-filet bg-surface/95 p-2 shadow-[0_2px_8px_rgb(17_0_32/0.08)] backdrop-blur">
+        {SOMMAIRE.map(({ ancre, libelle, Icone }) => (
+          <a key={ancre} href={`#${ancre}`} className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-encre-70 transition hover:bg-fond hover:text-encre">
+            <Icone aria-hidden="true" className="size-4" />{libelle}
+          </a>
+        ))}
+        {actif && (
+          <Link href={`/clients/${site.clientId}/sites/${site.id}`} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-encre px-3.5 text-sm font-semibold text-white hover:bg-encre/90">
+            <Pencil aria-hidden="true" className="size-4" />Modifier le site
+          </Link>
+        )}
+      </nav>
+
       <Carte titre="Maintenance et prestations" id="maintenance">
         <MaintenanceSite prestations={prestations.filter((x) => !x.archiveLe)} modifiable={actif}
-          ajout={actif ? `/prestations/nouvelle?site=${id}` : null} />
+          ajout={actif ? `/prestations/nouvelle?site=${id}&depuis=site` : null} />
         {prestations.some((x) => x.archiveLe) && (
           <p className="mt-4 text-sm text-encre-45">
             {prestations.filter((x) => x.archiveLe).length} prestation(s) archivée(s) :{" "}
@@ -145,6 +170,10 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
             ))}
           </p>
         )}
+      </Carte>
+
+      <Carte titre="Alertes techniques" id="alertes">
+        {fiche.alertes.length ? <ListeAlertes alertes={fiche.alertes} /> : <p className="text-sm text-emerald-700">Aucune alerte : tout est à jour.</p>}
       </Carte>
 
       <Carte titre="Mises à jour du site" id="mises-a-jour">
@@ -165,51 +194,8 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         )}
       </Carte>
 
-      <Carte titre="Logo du site">
-        <ChoixLogo envoyer={actionLogo.bind(null, id)} retirer={actionRetirerLogo.bind(null, id)} aLogo={Boolean(site.logo)} />
-      </Carte>
-
-      <Carte titre="Audit SEO" id="seo"
-        actions={actif && !auditEnFile && <BoutonSeo action={actionAuditer.bind(null, id)} enCours="Ajout…" variante="discret">{dernierAudit ? "Relancer l'audit" : "Lancer l'audit"}</BoutonSeo>}>
-        {auditEnFile && <p className="mb-3 text-sm font-medium">Audit {auditEnFile.statut === "en_cours" ? "en cours" : "en attente"} : rechargez la page dans une à deux minutes.</p>}
-        {dernierAudit ? (
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-1.5 text-sm">Globale <PastilleNote valeur={dernierAudit.notes.globale} titre="Note globale" /><Evolution avant={termines[1]?.notes.globale} apres={dernierAudit.notes.globale} /></span>
-            <span className="flex items-center gap-1.5 text-sm">Technique <PastilleNote valeur={dernierAudit.notes.technique} titre="Technique" /></span>
-            <span className="flex items-center gap-1.5 text-sm">Éditorial <PastilleNote valeur={dernierAudit.notes.editorial} titre="Éditorial" /></span>
-            <span className="flex items-center gap-1.5 text-sm">Performance <PastilleNote valeur={dernierAudit.notes.performance} titre="Performance" /></span>
-            <Link href={`/seo/${dernierAudit.id}`} className="text-sm font-medium underline decoration-signal underline-offset-4">
-              Voir l&apos;audit du {formaterHorodatage(dernierAudit.fin ?? dernierAudit.demandeLe)}{termines.length > 1 ? ` (${termines.length} audits)` : ""}
-            </Link>
-          </div>
-        ) : (
-          !auditEnFile && <p className="text-sm text-encre-45">{actif ? "Jamais audité." : "Site archivé : il n'est pas audité."}</p>
-        )}
-      </Carte>
-
-      <Carte titre="Google Search Console" id="search-console"
-        actions={gscEtat.configuree && actif && <BoutonRapport action={actionActualiserSearchConsole.bind(null, id)} enCours="Actualisation…" variante="discret">Actualiser</BoutonRapport>}>
-        {!gscEtat.configuree ? (
-          <p className="text-sm text-encre-45">
-            Search Console non reliée : <Link href="/seo#search-console" className="underline decoration-signal underline-offset-4">la relier</Link> pour voir les recherches Google et les sitemaps de ce site.
-          </p>
-        ) : !gsc ? (
-          <p className="text-sm text-encre-45">Pas encore actualisé : les données arrivent avec l&apos;actualisation quotidienne, ou cliquez sur « Actualiser ».</p>
-        ) : gsc.donnees ? (
-          <>
-            <DetailSearchConsole d={gsc.donnees} />
-            <p className="mt-4 text-[12px] text-encre-45">Actualisé le {formaterHorodatage(gsc.actualiseLe)}.</p>
-          </>
-        ) : (
-          <p className="text-sm text-amber-800">{gsc.erreur} <span className="text-encre-45">(vérifié le {formaterHorodatage(gsc.actualiseLe)})</span></p>
-        )}
-      </Carte>
-
-      <Carte titre="Alertes techniques">
-        {fiche.alertes.length ? <ListeAlertes alertes={fiche.alertes} /> : <p className="text-sm text-emerald-700">Aucune alerte : tout est à jour.</p>}
-      </Carte>
-
       <Carte
+        id="technique"
         titre="Informations techniques"
         actions={<LienBouton href={`/sites/${id}/technique`} variante="discret">{p ? "Modifier" : "Remplir la fiche"}</LienBouton>}
       >
@@ -331,6 +317,46 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           </dl>
           <BoutonTechnique action={actionControler.bind(null, id)} enCours="Contrôle en cours (jusqu'à une minute)…">Contrôler maintenant</BoutonTechnique>
         </div>
+      </Carte>
+
+      <Carte titre="Audit SEO" id="seo"
+        actions={actif && !auditEnFile && <BoutonSeo action={actionAuditer.bind(null, id)} enCours="Ajout…" variante="discret">{dernierAudit ? "Relancer l'audit" : "Lancer l'audit"}</BoutonSeo>}>
+        {auditEnFile && <p className="mb-3 text-sm font-medium">Audit {auditEnFile.statut === "en_cours" ? "en cours" : "en attente"} : rechargez la page dans une à deux minutes.</p>}
+        {dernierAudit ? (
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="flex items-center gap-1.5 text-sm">Globale <PastilleNote valeur={dernierAudit.notes.globale} titre="Note globale" /><Evolution avant={termines[1]?.notes.globale} apres={dernierAudit.notes.globale} /></span>
+            <span className="flex items-center gap-1.5 text-sm">Technique <PastilleNote valeur={dernierAudit.notes.technique} titre="Technique" /></span>
+            <span className="flex items-center gap-1.5 text-sm">Éditorial <PastilleNote valeur={dernierAudit.notes.editorial} titre="Éditorial" /></span>
+            <span className="flex items-center gap-1.5 text-sm">Performance <PastilleNote valeur={dernierAudit.notes.performance} titre="Performance" /></span>
+            <Link href={`/seo/${dernierAudit.id}`} className="text-sm font-medium underline decoration-signal underline-offset-4">
+              Voir l&apos;audit du {formaterHorodatage(dernierAudit.fin ?? dernierAudit.demandeLe)}{termines.length > 1 ? ` (${termines.length} audits)` : ""}
+            </Link>
+          </div>
+        ) : (
+          !auditEnFile && <p className="text-sm text-encre-45">{actif ? "Jamais audité." : "Site archivé : il n'est pas audité."}</p>
+        )}
+      </Carte>
+
+      <Carte titre="Google Search Console" id="search-console"
+        actions={gscEtat.configuree && actif && <BoutonRapport action={actionActualiserSearchConsole.bind(null, id)} enCours="Actualisation…" variante="discret">Actualiser</BoutonRapport>}>
+        {!gscEtat.configuree ? (
+          <p className="text-sm text-encre-45">
+            Search Console non reliée : <Link href="/seo#search-console" className="underline decoration-signal underline-offset-4">la relier</Link> pour voir les recherches Google et les sitemaps de ce site.
+          </p>
+        ) : !gsc ? (
+          <p className="text-sm text-encre-45">Pas encore actualisé : les données arrivent avec l&apos;actualisation quotidienne, ou cliquez sur « Actualiser ».</p>
+        ) : gsc.donnees ? (
+          <>
+            <DetailSearchConsole d={gsc.donnees} />
+            <p className="mt-4 text-[12px] text-encre-45">Actualisé le {formaterHorodatage(gsc.actualiseLe)}.</p>
+          </>
+        ) : (
+          <p className="text-sm text-amber-800">{gsc.erreur} <span className="text-encre-45">(vérifié le {formaterHorodatage(gsc.actualiseLe)})</span></p>
+        )}
+      </Carte>
+
+      <Carte titre="Logo du site">
+        <ChoixLogo envoyer={actionLogo.bind(null, id)} retirer={actionRetirerLogo.bind(null, id)} aLogo={Boolean(site.logo)} />
       </Carte>
     </div>
   );
