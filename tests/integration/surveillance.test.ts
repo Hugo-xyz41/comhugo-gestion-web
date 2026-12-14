@@ -85,6 +85,19 @@ describe.skipIf(!URL_TEST)("surveillance des sites sur base réelle", () => {
     expect(await listerIncidents(pool)).toEqual([]);
   });
 
+  it("verrous propres à chaque base : une autre base (préproduction / production) ne bloque pas, la même base oui", async () => {
+    const autre = await pool.getConnection();
+    try {
+      await autre.query("SELECT GET_LOCK('comhugo_surveillance', 0), GET_LOCK('autre_base:comhugo_surveillance', 0)");
+      expect((await lancerSurveillance(pool, { declenchement: "manuel", ...opts() })).lance).toBe(true);
+      await autre.query("SELECT GET_LOCK(CONCAT(DATABASE(), ':comhugo_surveillance'), 0)");
+      expect(await lancerSurveillance(pool, { declenchement: "manuel", ...opts() })).toEqual({ lance: false, raison: "vérification déjà en cours" });
+    } finally {
+      await autre.query("SELECT RELEASE_ALL_LOCKS()");
+      autre.release();
+    }
+  });
+
   it("tâche planifiée : pas deux vérifications en moins de 10 minutes", async () => {
     const t = new Date("2030-05-20T08:00:00Z");
     expect((await lancerSurveillance(pool, { declenchement: "planifie", maintenant: t, ...opts() })).lance).toBe(true);

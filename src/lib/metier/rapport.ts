@@ -593,7 +593,7 @@ export async function lancerRapport(
 
   const connexion = await base.getConnection();
   try {
-    const [verrou] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(?, 0) AS ok", [VERROU]);
+    const [verrou] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(CONCAT(DATABASE(), ':', ?), 0) AS ok", [VERROU]);
     if (Number(verrou?.ok) !== 1) return { lance: false, raison: "rapport déjà en cours" };
     try {
       if (options.declenchement === "planifie") {
@@ -616,7 +616,7 @@ export async function lancerRapport(
       }
       return { lance: true, jour, urgents: contenu.chiffres.urgents, aPrevoir: contenu.chiffres.aPrevoir, email };
     } finally {
-      await lignes(connexion, "SELECT RELEASE_LOCK(?)", [VERROU]);
+      await lignes(connexion, "SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':', ?))", [VERROU]);
     }
   } finally {
     connexion.release();

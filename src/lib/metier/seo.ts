@@ -138,7 +138,7 @@ export async function traiterFile(base: Pool, options: { outils?: Outils } = {})
   const outils = options.outils ?? OUTILS_REELS;
   const connexion = await base.getConnection();
   try {
-    const [verrou] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(?, 0) AS ok", [VERROU]);
+    const [verrou] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(CONCAT(DATABASE(), ':', ?), 0) AS ok", [VERROU]);
     if (Number(verrou?.ok) !== 1) return null;
     try {
       // Verrou obtenu : un audit encore « en cours » a été interrompu (redémarrage du serveur).
@@ -164,7 +164,7 @@ export async function traiterFile(base: Pool, options: { outils?: Outils } = {})
         }
       }
     } finally {
-      await lignes(connexion, "SELECT RELEASE_LOCK(?)", [VERROU]);
+      await lignes(connexion, "SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':', ?))", [VERROU]);
     }
   } finally {
     connexion.release();

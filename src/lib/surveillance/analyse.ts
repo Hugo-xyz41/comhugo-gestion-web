@@ -85,10 +85,16 @@ function texteVisible(html: string): string {
 
 const extrait = (texte: string, index: number) => texte.slice(Math.max(0, index - 40), index + 60).replace(/\s+/g, " ").trim();
 
-const DEFIGURATION = /\b(hacked by|defaced by|h[a4]ck[e3]d by|owned by|was here|greetz to)\b/i;
-const PHARMA = /\b(viagra|cialis|levitra|kamagra|tadalafil|sildenafil)\b/i;
-const JEUX_PIRATAGE = /\b(slot gacor|situs slot|judi online|togel|bandar togel|slot88|maxwin)\b/i;
-const SPAM_DIVERS = /\b(online casino|casino en ligne|payday loans?|replica watches|porn|xxx|escort girls?)\b/i;
+/**
+ * Mots entiers, lettres accentuées comprises : « \b » ne connaît que l'alphabet anglais, si bien que « cialis » était trouvé
+ * dans « Spécialisé » (le « é » passait pour une séparation). Ici, toute lettre ou chiffre, accentué ou non, prolonge le mot.
+ */
+const motsEntiers = (alternatives: string) => new RegExp(`(?<![\\p{L}\\p{N}_])(${alternatives})(?![\\p{L}\\p{N}_])`, "iu");
+
+const DEFIGURATION = motsEntiers("hacked by|defaced by|h[a4]ck[e3]d by|owned by|was here|greetz to");
+const PHARMA = motsEntiers("viagra|cialis|levitra|kamagra|tadalafil|sildenafil");
+const JEUX_PIRATAGE = motsEntiers("slot gacor|situs slot|judi online|togel|bandar togel|slot88|maxwin");
+const SPAM_DIVERS = motsEntiers("online casino|casino en ligne|payday loans?|replica watches|porn|xxx|escort girls?");
 const CJK = /[぀-ヿ㐀-䶿一-鿿가-힯]/g;
 
 const SCRIPTS_MALVEILLANTS: [RegExp, string][] = [
