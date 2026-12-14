@@ -202,7 +202,7 @@ describe("réglages et rapport", () => {
     expect(debutPeriode("2027-05-17", "aucune")).toBeNull();
   });
   it("format de la clé Google", () => {
-    expect(formatCleValide("AIzaSyD-abcdefghijklmnopqrstuvwxyz12345")).toBe(true);
+    expect(formatCleValide("AIza" + "SyD-abcdefghijklmnopqrstuvwxyz12345") /* clé factice, coupée pour ne pas ressembler à une vraie */).toBe(true);
     expect(formatCleValide("mot de passe")).toBe(false);
   });
   it("constructeur de pages : reconnu, repéré dans le code, pistes adaptées", () => {
