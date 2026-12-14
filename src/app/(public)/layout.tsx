@@ -9,8 +9,10 @@ export default function MiseEnPagePublique({ children }: { children: React.React
     <main className="flex min-h-dvh flex-col items-center justify-center px-5 py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center justify-between gap-4">
-          <p className="text-sm font-semibold tracking-[0.18em] text-encre">
-            COM&apos;HUGO <span className="text-signal">·</span> GESTION WEB
+          <p className="flex items-center gap-3 text-sm font-semibold tracking-[0.18em] text-encre">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-comhugo.png" alt="Com'Hugo" width={56} height={56} className="size-14 rounded-xl" />
+            <span>COM&apos;HUGO <span className="text-signal">·</span> GESTION WEB</span>
           </p>
           <BadgeEnvironnement />
         </div>

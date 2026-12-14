@@ -17,12 +17,18 @@ import { dernieresExecutions } from "@/lib/metier/rappels";
 import { lireReglages } from "@/lib/metier/reglages";
 import { formaterHorodatage } from "@/lib/metier/validation";
 import { actionLancerCalcul } from "../rappels/actions";
-import { actionReglagesDevis, actionReglagesRappels } from "./actions";
+import { actionCoordonnees, actionReglagesDevis, actionReglagesRappels } from "./actions";
+import { FormulaireCoordonnees } from "@/components/fiches/formulaire-coordonnees";
+import { lireCoordonnees } from "@/lib/metier/entreprise";
 import { actionReglagesProspection } from "../prospection/actions";
 import { actionReglagesTechnique } from "../sites/actions";
 import { FormulaireReglagesTechnique } from "@/components/fiches/formulaire-technique";
 import { JOURS_ALERTE_PHP, JOURS_ALERTE_SSL } from "@/lib/technique/alertes";
 import { FormulaireReglagesProspection } from "@/components/fiches/formulaire-prospection";
+import { FormulaireReglagesSeo } from "@/components/fiches/formulaire-seo";
+import { actionReglagesSeo } from "../seo/actions";
+import { CAMPAGNES_SEO } from "@/lib/metier/reglages";
+import { LIMITE_PAGES } from "@/lib/metier/seo";
 
 export const metadata: Metadata = { title: "Règles — COM'HUGO GESTION WEB" };
 
@@ -160,11 +166,12 @@ function TableauEmails({ modeles, relances }: { modeles: Modele[]; relances: num
 
 export default async function PageRegles() {
   await exigerSession();
-  const [r, executions, modifications, modeles] = await Promise.all([
+  const [r, executions, modifications, modeles, coordonnees] = await Promise.all([
     lireReglages(db()),
     dernieresExecutions(db(), 5),
     historiqueReglages(db()),
     listerModeles(db()),
+    lireCoordonnees(db()),
   ]);
   const delais = r.delaisRappels.map((d) => `J-${d}`).join(", ");
   return (
@@ -277,6 +284,22 @@ export default async function PageRegles() {
         <FormulaireReglagesTechnique action={actionReglagesTechnique} initial={String(r.reverificationTechnique)} />
       </Carte>
 
+      <Carte titre="Vos coordonnées — réglables" id="coordonnees">
+        <p className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
+          Reprises avec votre logo dans les rapports PDF. Les champs laissés vides n&apos;apparaissent pas.
+        </p>
+        <FormulaireCoordonnees action={actionCoordonnees} initial={{ ...coordonnees }} />
+      </Carte>
+
+      <Carte titre="Audits SEO — réglable" id="seo">
+        <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
+          Aujourd&apos;hui : campagne automatique {fort(CAMPAGNES_SEO[r.campagneSeo].toLowerCase())}. Elle ajoute tous les sites actifs à la file d&apos;audits
+          au premier passage de la tâche planifiée de la période ; les audits se font ensuite un par un, en arrière-plan.
+        </div>
+        <FormulaireReglagesSeo action={actionReglagesSeo} initial={r.campagneSeo}
+          options={Object.entries(CAMPAGNES_SEO).map(([valeur, libelle]) => ({ valeur, libelle }))} />
+      </Carte>
+
       <Carte titre="Règles fixes">
         <div className="grid gap-7 md:grid-cols-2">
           <Regles
@@ -344,6 +367,19 @@ export default async function PageRegles() {
               <>À prévoir : certificat qui expire dans {JOURS_ALERTE_SSL} jours, PHP en fin de support dans {JOURS_ALERTE_PHP} jours, WordPress ou extensions en retard, fiche à revérifier.</>,
               <>Les extensions payantes (hors annuaire) ne sont pas contrôlées : vérifiez-les à la main.</>,
               <>Alertes internes uniquement : {fort("aucun e-mail")} n&apos;est envoyé, ni à vous ni aux clients.</>,
+            ]}
+          />
+          <Regles
+            titre="Audits SEO"
+            regles={[
+              <>Jusqu&apos;à {fort(`${LIMITE_PAGES} pages`)} lues par site : l&apos;accueil, les pages liées, puis celles du sitemap.</>,
+              <>{fort("Une requête par seconde")} au plus (davantage si le site le demande dans robots.txt) ; un seul audit à la fois.</>,
+              <>Le fichier {fort("robots.txt est respecté")} : une page interdite n&apos;est jamais lue. Aucune protection n&apos;est contournée.</>,
+              <>Ce qui n&apos;a pas pu être contrôlé est noté {fort("« non vérifié »")} et n&apos;entre pas dans les notes : aucun résultat n&apos;est supposé.</>,
+              <>Notes sur 100 : correct = 1 point, à améliorer = ½, critique = 0, pondérés selon l&apos;importance ; note globale = technique 40 %, éditorial 35 %, performance 25 %.</>,
+              <>Performance mesurée par {fort("Google PageSpeed Insights")} (page d&apos;accueil, mobile) si la clé est enregistrée ; la clé est chiffrée.</>,
+              <>Historique conservé : chaque audit garde ses notes, ses constats et ses pages, pour comparer dans le temps.</>,
+              <>Le rapport PDF est un document de travail pour vous ; {fort("aucun e-mail")} n&apos;est envoyé par les audits.</>,
             ]}
           />
           <Regles

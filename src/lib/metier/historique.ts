@@ -48,6 +48,10 @@ const LIBELLES: Record<string, string> = {
   relance_passee: "Relance passée",
   opposition_ajoutee: "Ajout à la liste d'opposition",
   opposition_retiree: "Retrait de la liste d'opposition",
+  audit_seo_demande: "Audit SEO demandé",
+  campagne_seo_demandee: "Campagne d'audits SEO lancée",
+  cle_pagespeed_modifiee: "Clé Google PageSpeed enregistrée",
+  cle_pagespeed_retiree: "Clé Google PageSpeed retirée",
 };
 
 const CHAMPS: Record<string, string> = {
@@ -90,6 +94,8 @@ const CHAMPS: Record<string, string> = {
   delaiDevisJours: "date limite proposée",
   tvaDefaut: "TVA proposée",
   relancesProspection: "relances de prospection",
+  reverificationTechnique: "délai de revérification des fiches techniques",
+  campagneSeo: "campagne d'audits SEO",
 };
 
 export type EvenementHistorique = { id: number; quand: Date; texte: string };

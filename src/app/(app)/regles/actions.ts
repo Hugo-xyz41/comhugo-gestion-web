@@ -5,6 +5,7 @@ import type { EtatFormulaire } from "@/components/formulaire";
 import { contexteRequete, exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { lancerCalcul } from "@/lib/metier/rappels";
+import { CHAMPS_COORDONNEES, modifierCoordonnees } from "@/lib/metier/entreprise";
 import { modifierReglagesDevis, modifierReglagesRappels } from "@/lib/metier/reglages";
 import type { Auteur } from "@/lib/metier/validation";
 
@@ -51,4 +52,13 @@ export async function actionReglagesDevis(_: EtatFormulaire, donnees: FormData):
     message: resultat.modifies.length ? "Valeurs par défaut enregistrées (prestations existantes inchangées)." : "Aucun changement.",
     tentative: Date.now(),
   };
+}
+
+export async function actionCoordonnees(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const valeurs = Object.fromEntries(CHAMPS_COORDONNEES.map((c) => [c, String(donnees.get(c) ?? "").slice(0, 400)]));
+  const resultat = await modifierCoordonnees(db(), valeurs, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
+  revalidatePath("/regles");
+  return { message: resultat.modifies.length ? "Coordonnées enregistrées." : "Aucun changement.", tentative: Date.now() };
 }

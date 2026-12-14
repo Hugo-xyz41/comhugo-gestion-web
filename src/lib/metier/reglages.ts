@@ -27,7 +27,12 @@ export type Reglages = {
   relancesProspection: number[];
   /** Fiche technique (et sauvegarde vérifiée) signalée « à revérifier » au-delà de ce nombre de jours. */
   reverificationTechnique: number;
+  /** Campagne automatique d'audits SEO de tous les sites (la nuit). */
+  campagneSeo: CampagneSeo;
 };
+
+export const CAMPAGNES_SEO = { mensuelle: "Une fois par mois", trimestrielle: "Une fois par trimestre", aucune: "Jamais (audits à la main seulement)" } as const;
+export type CampagneSeo = keyof typeof CAMPAGNES_SEO;
 
 export const REGLAGES_DEFAUT: Reglages = {
   delaisRappels: [60, 45, 30, 15, 7, 1],
@@ -38,6 +43,7 @@ export const REGLAGES_DEFAUT: Reglages = {
   tvaDefaut: 2000,
   relancesProspection: [7, 15, 30],
   reverificationTechnique: 90,
+  campagneSeo: "mensuelle",
 };
 
 const CLES: Record<keyof Reglages, string> = {
@@ -49,6 +55,7 @@ const CLES: Record<keyof Reglages, string> = {
   tvaDefaut: "tva.defaut",
   relancesProspection: "prospection.relances",
   reverificationTechnique: "technique.reverification",
+  campagneSeo: "seo.campagne",
 };
 
 /** « 60, 45, 30 » → [60, 45, 30] (triés, sans doublon). null si la saisie est invalide. */
@@ -81,6 +88,8 @@ export async function lireReglages(base: Requetable): Promise<Reglages> {
   const reverification = Number(valeurs.get(CLES.reverificationTechnique));
   if (valeurs.has(CLES.reverificationTechnique) && Number.isInteger(reverification) && reverification >= 7 && reverification <= 730)
     r.reverificationTechnique = reverification;
+  const campagne = valeurs.get(CLES.campagneSeo);
+  if (campagne && campagne in CAMPAGNES_SEO) r.campagneSeo = campagne as CampagneSeo;
   return r;
 }
 
@@ -192,5 +201,20 @@ export async function modifierReglagesTechnique(
   const analyse = analyser(schemaTechnique, donnees);
   if (!analyse.ok) return analyse;
   const modifies = await enregistrer(base, { reverificationTechnique: analyse.valeurs.reverification }, auteur, "technique");
+  return { ok: true, modifies };
+}
+
+const schemaSeo = z.object({
+  campagne: z.enum(Object.keys(CAMPAGNES_SEO) as [CampagneSeo, ...CampagneSeo[]], { message: "Choix invalide." }),
+});
+
+export async function modifierReglagesSeo(
+  base: Requetable,
+  donnees: Record<string, unknown>,
+  auteur: Auteur,
+): Promise<ResultatMetier<{ modifies: string[] }>> {
+  const analyse = analyser(schemaSeo, donnees);
+  if (!analyse.ok) return analyse;
+  const modifies = await enregistrer(base, { campagneSeo: analyse.valeurs.campagne }, auteur, "seo");
   return { ok: true, modifies };
 }

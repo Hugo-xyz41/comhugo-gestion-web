@@ -12,7 +12,7 @@ Dernière mise à jour : 13 décembre 2026
 | 3 | Modèles d'e-mails HTML, SMTP, file de validation, historique des envois, page « E-mails », e-mail libre, « Renvoyer », e-mails sur la fiche client | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 4 | Prospection, relances, oppositions et RGPD ; modèles d'e-mails HTML ; e-mails en texte simple signés ; rappel proposant les formules | ✅ Terminée — `v0.4.0` en production le 13/12/2026 |
 | 5 | Fiches techniques, extensions WordPress, alertes d'obsolescence ; vue en fiches, logos, code couleur des échéances | ✅ Terminée — `v0.5.0` en production le 13/12/2026 |
-| 6 | Audits SEO, PageSpeed Insights, rapports PDF | ⚪ À faire |
+| 6 | Audits SEO, PageSpeed Insights, rapports PDF | 🟡 Développée, en préproduction pour essai (branche `fonction/etape-6-seo`) |
 | 7 | Tableau de bord complet, rapport quotidien 9 h, imports Trello CSV/XLSX, exports | ⚪ À faire |
 
 ## Étape 0 — détail
@@ -218,6 +218,26 @@ Demande de Hugo après validation de l'étape 5. Choix : colonnes **par mois** d
 - [x] Essai et validation par Hugo (13/12/2026 : « tout est ok »)
 - [x] Publiée en `v0.5.0` par Hugo le 13/12/2026 (avec l'étape 5) : migrations 012 et 013 appliquées en production, version active et en bonne santé
 - [x] Données d'essai de la préproduction effacées avec l'accord de Hugo (13/12/2026, sauvegarde `20261213-224009` faite juste avant) : 5 clients (dont « Hugo Leroy »), contacts, sites, prestations, rappels, devis, e-mails, prospects ; compte, réglages, modèles et formules conservés
+
+## Étape 6 — audits SEO (14/12/2026, branche `fonction/etape-6-seo`, en préproduction pour essai)
+
+Choix de Hugo : **50 pages** lues par site ; **clé Google PageSpeed** créée par Hugo (guidé), saisie dans l'application et chiffrée ; audits **à la main + campagne mensuelle** la nuit (réglable : mensuelle, trimestrielle, jamais) ; rapport PDF **pour Hugo uniquement** (document de travail détaillé).
+
+- [x] Page « Audits SEO » (menu) : tous les sites actifs avec leurs notes (globale, technique, éditorial, performance) et l'évolution ; « Lancer l'audit » par site ; « Auditer tous les sites » ; état de la file ; clé Google (saisie, remplacement, retrait)
+- [x] Fiche site : carte « Audit SEO » (notes, lien vers le dernier audit, lancer / relancer)
+- [x] Robot d'audit poli : robots.txt respecté (pages interdites jamais lues, Crawl-delay), une requête par seconde au plus, un audit à la fois, 50 pages (accueil, liens, sitemap), adresses internes du serveur refusées, aucune protection contournée
+- [x] 26 contrôles : technique (disponibilité, temps de réponse, HTTPS, robots.txt, sitemap, indexabilité, canonical, pages en erreur, liens cassés internes et 15 externes, redirections, structure des URL), éditorial (title, meta description, H1, hiérarchie, quantité de contenu, ALT, maillage et pages orphelines, contenus en double), performance (note Google mobile, Core Web Vitals des vrais visiteurs, temps de chargement, images, poids, ressources bloquantes, affichage mobile)
+- [x] Chaque contrôle : critique / à améliorer / correct / **non vérifié** (jamais supposé) avec recommandation concrète et adresses concernées ; notes sur 100 (non vérifié exclu) ; liste « Corrections à effectuer » par priorité
+- [x] Historique : chaque audit conservé (notes, constats, pages) ; flèches d'évolution et « avant : … » par contrôle
+- [x] Rapport PDF aux couleurs de Com'Hugo (notes, corrections, mesures Google, détail par catégorie, annexe des pages) ; vérifié dans la version compilée
+- [x] Règles : réglage de la campagne + règles fixes des audits ; aucun e-mail envoyé
+- [x] Pistes de correction adaptées au constructeur du site (Divi ou Elementor, pris dans la fiche technique ou repéré dans le code de la page d'accueil), dans l'audit et le PDF (demande de Hugo, 14/12/2026)
+- [x] Détail page par page de chaque contrôle (bouton « Voir le détail et les correctifs ») : ce qui a été trouvé (titres H1 relevés, texte du title, images sans ALT…) et un correctif proposé, tiré du contenu de la page (à relire) ; aussi dans le PDF ; lien vers la fiche technique si le constructeur n'est pas reconnu (demande de Hugo, 14/12/2026)
+- [x] Logo Com'Hugo : en-tête de l'application, page de connexion, favicon et rapports PDF ; « Vos coordonnées » réglables dans Règles, reprises en pied de chaque page du PDF ; mise en page du PDF corrigée (chevauchements) (demande de Hugo, 14/12/2026)
+- [x] Tests : 217/217 (robot sur site simulé, robots.txt, contrôles, notes, PageSpeed, PDF, file d'attente et campagne sur base réelle)
+- [x] Essai par Hugo en préproduction : clé Google créée, audits de pc-se.fr, PDF, logo et coordonnées — validé par Hugo le 14/12/2026
+- [ ] Fusion dans `main` et publication de `v0.6.0` par Hugo ; puis, en production : coller la clé Google dans « Audits SEO » et remplir « Vos coordonnées » dans Règles
+- [ ] Plus tard (prévu au cahier des charges) : connexion à Google Search Console (impressions, clics, positions)
 
 ## Décisions techniques
 

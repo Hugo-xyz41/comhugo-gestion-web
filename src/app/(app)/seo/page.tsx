@@ -1,0 +1,120 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Hourglass, KeyRound, LoaderCircle } from "lucide-react";
+import { BoutonSeo, FormulaireClePagespeed } from "@/components/fiches/formulaire-seo";
+import { LogoSite } from "@/components/logo-site";
+import { Carte, TitrePage, Vide } from "@/components/page";
+import { Evolution, PastilleNote } from "@/components/seo";
+import { exigerSession } from "@/lib/auth/requete";
+import { db } from "@/lib/db";
+import type { TypeSite } from "@/lib/metier/libelles";
+import { CAMPAGNES_SEO, lireReglages } from "@/lib/metier/reglages";
+import { etatClePagespeed, etatFile, LIMITE_PAGES, listerSitesSeo } from "@/lib/metier/seo";
+import { formaterHorodatage } from "@/lib/metier/validation";
+import { actionAuditer, actionCampagne, actionClePagespeed, actionRetirerCle } from "./actions";
+
+export const metadata: Metadata = { title: "Audits SEO — COM'HUGO GESTION WEB" };
+
+export default async function PageSeo() {
+  await exigerSession();
+  const [sites, file, cle, reglages] = await Promise.all([listerSitesSeo(db()), etatFile(db()), etatClePagespeed(db()), lireReglages(db())]);
+  const audites = sites.filter((s) => s.dernier?.statut === "termine");
+  const moyenne = audites.length ? Math.round(audites.reduce((t, s) => t + (s.dernier!.notes.globale ?? 0), 0) / audites.length) : null;
+  return (
+    <div className="space-y-6">
+      <TitrePage titre="Audits SEO" actions={sites.length > 0 && <BoutonSeo action={actionCampagne} enCours="Ajout à la file…">Auditer tous les sites</BoutonSeo>}>
+        Chaque audit lit jusqu&apos;à {LIMITE_PAGES} pages du site, une par seconde, en respectant son fichier robots.txt, puis note la technique, l&apos;éditorial et la
+        performance sur 100. Ce qui n&apos;a pas pu être contrôlé est marqué « non vérifié », jamais supposé.{" "}
+        Campagne automatique : <strong className="font-semibold text-encre">{CAMPAGNES_SEO[reglages.campagneSeo].toLowerCase()}</strong>{" "}
+        (<Link href="/regles#seo" className="underline decoration-signal underline-offset-4">modifier</Link>).
+      </TitrePage>
+
+      {(file.enAttente > 0 || file.enCours > 0) && (
+        <p className="flex items-center gap-2 rounded-xl bg-encre px-4 py-3 text-sm font-medium text-white">
+          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          {file.enCours > 0 ? "Un audit est en cours" : "Audits en attente"}
+          {file.enAttente > 0 && ` · ${file.enAttente} en attente`} — rechargez la page pour suivre l&apos;avancement.
+        </p>
+      )}
+
+      {!cle.configuree && (
+        <p className="flex items-start gap-2 rounded-xl border border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <KeyRound aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          Sans clé Google PageSpeed, la performance (vitesse, Core Web Vitals, images) reste « non vérifiée ». Ajoutez la clé en bas de page.
+        </p>
+      )}
+
+      {sites.length === 0 ? (
+        <Vide>Aucun site actif à auditer.</Vide>
+      ) : (
+        <section aria-label="Sites">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-sm text-encre-70">
+            <span>{audites.length} site{audites.length > 1 ? "s" : ""} audité{audites.length > 1 ? "s" : ""} sur {sites.length}</span>
+            {moyenne !== null && <span>Note moyenne : <strong className="text-encre">{moyenne}/100</strong></span>}
+          </div>
+          <ul className="space-y-2">
+            {sites.map((s) => {
+              const d = s.dernier;
+              const fait = d?.statut === "termine";
+              return (
+                <li key={s.siteId} className="grid gap-3 rounded-xl border border-filet bg-surface px-4 py-3 shadow-[0_1px_2px_rgb(17_0_32/0.06)] lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-6">
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <LogoSite site={{ id: s.siteId, nom: s.nom, logo: s.logo, type_site: s.typeSite as TypeSite | null }} taille={44} />
+                    <div className="min-w-0">
+                      <Link href={`/sites/${s.siteId}#seo`} className="font-semibold hover:underline">{s.nom}</Link>
+                      <p className="truncate text-sm text-encre-45">
+                        {s.clientNom} ·{" "}
+                        {s.enFile ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-encre"><Hourglass aria-hidden="true" className="size-3.5" />{s.enFile === "en_cours" ? "audit en cours" : "en attente"}</span>
+                        ) : d ? (
+                          <Link href={`/seo/${d.id}`} className="underline decoration-filet underline-offset-4 hover:decoration-signal">
+                            {d.statut === "echec" ? "dernier audit en échec" : `audit du ${formaterHorodatage(d.fin ?? d.demandeLe)}`}
+                          </Link>
+                        ) : (
+                          "jamais audité"
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  {fait ? (
+                    <Link href={`/seo/${d!.id}`} className="flex flex-wrap items-center gap-2 rounded-lg p-1 transition hover:bg-fond" aria-label={`Voir l'audit de ${s.nom}`}>
+                      <span className="flex items-center gap-1.5"><PastilleNote valeur={d!.notes.globale} titre="Note globale" /><Evolution avant={s.precedent?.notes.globale} apres={d!.notes.globale} /></span>
+                      <span className="flex items-center gap-1 text-xs text-encre-45">
+                        T <PastilleNote valeur={d!.notes.technique} titre="Technique" /> É <PastilleNote valeur={d!.notes.editorial} titre="Éditorial" /> P <PastilleNote valeur={d!.notes.performance} titre="Performance" />
+                      </span>
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                  {!s.enFile && <BoutonSeo action={actionAuditer.bind(null, s.siteId)} enCours="Ajout…" variante="discret">{d ? "Relancer l'audit" : "Lancer l'audit"}</BoutonSeo>}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-[13px] text-encre-45">T : technique · É : éditorial · P : performance. Vert : 80 et plus ; orange : 50 à 79 ; rouge : moins de 50 ; « – » : non vérifié.</p>
+        </section>
+      )}
+
+      <Carte titre="Clé Google PageSpeed Insights" icone={KeyRound}>
+        <div className="mb-5 space-y-2 text-sm leading-relaxed text-encre-70">
+          <p>
+            {cle.configuree
+              ? <>Clé enregistrée{cle.modifieeLe ? ` le ${formaterHorodatage(cle.modifieeLe)}` : ""} (chiffrée, jamais réaffichée). Elle sert aux mesures de vitesse de la page d&apos;accueil, sur mobile.</>
+              : "Aucune clé : les mesures de performance ne sont pas faites."}
+          </p>
+          <details className="rounded-lg bg-fond px-4 py-3">
+            <summary className="cursor-pointer font-semibold text-encre">Comment créer la clé (gratuit, 5 minutes)</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Ouvrez console.cloud.google.com avec votre compte Google et créez un projet (par exemple « Com&apos;Hugo audits »).</li>
+              <li>Menu « API et services › Bibliothèque » : cherchez « PageSpeed Insights API » et cliquez sur « Activer ».</li>
+              <li>« API et services › Identifiants » : « Créer des identifiants › Clé API ».</li>
+              <li>Cliquez sur la clé, « Restrictions relatives aux API » : cochez seulement « PageSpeed Insights API », puis « Enregistrer ».</li>
+              <li>Copiez la clé et collez-la ci-dessous.</li>
+            </ol>
+          </details>
+        </div>
+        <FormulaireClePagespeed action={actionClePagespeed} retirer={actionRetirerCle} configuree={cle.configuree} />
+      </Carte>
+    </div>
+  );
+}

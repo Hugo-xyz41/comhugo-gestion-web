@@ -31,6 +31,7 @@ export function CadreFormulaire({
   return (
     <form action={envoyer} key={etat.tentative ?? 0} className="space-y-6" noValidate>
       {etat.erreur && <Alerte>{etat.erreur}</Alerte>}
+      {etat.message && <Alerte type="succes">{etat.message}</Alerte>}
       {children(valeur, erreur)}
       <div className="flex flex-col-reverse gap-3 border-t border-filet pt-6 sm:flex-row sm:items-center">
         <BoutonEnvoi enCours="Enregistrement…">{bouton}</BoutonEnvoi>
