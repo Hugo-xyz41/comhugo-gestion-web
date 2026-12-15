@@ -10,7 +10,7 @@ import { ajouterJours, aujourdhuiParis } from "@/lib/metier/dates";
 import { CODE_MODELE_RELANCE_FIN, lireEmail, modeleRappelParDefaut, modifierReglagesSmtp } from "@/lib/metier/emails";
 import { creerPrestation, lirePrestation } from "@/lib/metier/prestations";
 import { lireReglages, modifierReglagesFinContrat } from "@/lib/metier/reglages";
-import { envoyerFinsDeContrat, prochainsEnvois, suiviEnvoisAuto } from "@/lib/metier/relances-auto";
+import { envoyerFinsDeContrat, lancerFinsDeContrat, palierDu, prochainsEnvois, suiviEnvoisAuto } from "@/lib/metier/relances-auto";
 import { creerSite } from "@/lib/metier/sites";
 import { preparerBase, URL_TEST } from "./base";
 
@@ -38,15 +38,17 @@ describe.skipIf(!URL_TEST)("e-mails de fin de contrat automatiques", () => {
   let siteSansContact = "";
   const auj = aujourdhuiParis();
 
-  /** Prestation dont la fin tombe dans `jours` jours. */
-  async function prestation(type: string, jours: number, surSite = site) {
+  /** Prestation dont la fin tombe dans `jours` jours ; ajoutée il y a un mois, sauf `nouvelle` (ajoutée à l'instant). */
+  async function prestation(type: string, jours: number, surSite = site, nouvelle = false) {
     const fin = ajouterJours(auj, jours);
     const debut = ajouterJours(fin, -365);
     const id = idDe(await creerPrestation(pool, surSite, {
       type, intitule: `${type}-${jours}-${randomUUID().slice(0, 4)}`, formule: "", description: "", debut_contrat: "", statut: "", notes: "",
       debut, echeance: fin, limite_devis: "", ht: "180", tva: "", notes_periode: "", etape: "",
     }, auteur));
-    return (await lirePrestation(pool, id))!.periode!.id;
+    const periode = (await lirePrestation(pool, id))!.periode!.id;
+    if (!nouvelle) await executer(pool, "UPDATE service_periods SET created_at = created_at - INTERVAL 30 DAY WHERE id = ?", [periode]);
+    return periode;
   }
   const activer = (actif: boolean) => modifierReglagesFinContrat(pool, { actif: actif ? "oui" : "non", paliers: "90, 60, 45, 30, 15, 7" }, auteur);
 
@@ -180,6 +182,46 @@ describe.skipIf(!URL_TEST)("e-mails de fin de contrat automatiques", () => {
     const s3 = serveur();
     await envoyerFinsDeContrat(pool, { environnement: "production", transport: s3.transport });
     expect(s3.envois.filter((m) => m.html.includes("Votre site n'est plus suivi."))).toHaveLength(0);
+    await activer(false);
+  });
+
+  it("contrat ajouté tard (moins de 7 jours) : « expire dans N jours » part tout de suite, puis les paliers suivants ; un ancien contrat attend", async () => {
+    await activer(true);
+    const nouveau16 = await prestation("maintenance", 16, site, true); // comme un site ajouté le 16/12 pour une fin au 01/01
+    const nouveau50 = await prestation("maintenance", 50, site, true);
+    const loin = await prestation("maintenance", 120, site, true); // pas encore dans la fenêtre des paliers : rien
+    const ancien = await prestation("maintenance", 16); // ajouté il y a un mois : palier J-30 manqué depuis 14 jours, rien
+    expect((await prochainsEnvois(pool, 30)).filter((e) => e.periodeId === nouveau16).map((e) => [e.date, e.palier])).toEqual([[auj, 30], [ajouterJours(auj, 1), 15], [ajouterJours(auj, 9), 7]]);
+    const s = serveur();
+    await envoyerFinsDeContrat(pool, { environnement: "production", transport: s.transport });
+    const parPeriode = await lignes<{ period_id: string; auto_step: number }>(pool, "SELECT period_id, auto_step FROM outbound_emails WHERE period_id IN (?, ?, ?, ?)", [nouveau16, nouveau50, loin, ancien]);
+    expect(parPeriode.map((e) => [e.period_id, Number(e.auto_step)]).sort()).toEqual([[nouveau16, 30], [nouveau50, 60]].sort());
+    const mail = s.envois.find((m) => m.html.includes("dans 16 jours"))!;
+    expect(mail.html).toContain("arrive à échéance dans 16 jours");
+    expect(mail.to).toMatchObject({ address: "lea@fleurs.example" });
+    // Déjà prévenu : plus de rattrapage, on attend le palier suivant (J-15 demain).
+    const s2 = serveur();
+    await envoyerFinsDeContrat(pool, { environnement: "production", transport: s2.transport });
+    expect(s2.envois).toHaveLength(0);
+    expect(palierDu(ajouterJours(auj, 16), ajouterJours(auj, 1), [90, 60, 45, 30, 15, 7])).toBe(15);
+  });
+
+  it("passage léger après l'envoi du matin : seuls les contrats ajoutés dans la journée partent (toutes les 15 minutes)", async () => {
+    await activer(true);
+    const midi = new Date(`${auj}T11:00:00Z`);
+    await executer(pool, "INSERT INTO job_runs (job, trigger_kind, run_date, status, started_at, finished_at) VALUES ('fin_contrat', 'planifie', ?, 'reussi', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))", [auj]);
+    const ancien = await prestation("maintenance", 45); // palier du jour, mais l'envoi du matin est déjà passé : pas de deuxième envoi aujourd'hui
+    await executer(pool, "DELETE FROM outbound_emails WHERE period_id = ?", [ancien]);
+    expect(await lancerFinsDeContrat(pool, { environnement: "production", transport: serveur().transport, maintenant: midi })).toEqual({ lance: false, raison: "déjà fait aujourd'hui" });
+    const ajoute = await prestation("maintenance", 20, site, true);
+    const s = serveur();
+    const r = await lancerFinsDeContrat(pool, { environnement: "production", transport: s.transport, maintenant: midi });
+    expect(r).toMatchObject({ lance: true, bilan: { envoyes: 1 } });
+    expect(s.envois[0].html).toContain("dans 20 jours");
+    expect(await lignes(pool, "SELECT id FROM outbound_emails WHERE period_id = ?", [ancien])).toEqual([]);
+    expect(await lancerFinsDeContrat(pool, { environnement: "production", transport: serveur().transport, maintenant: midi })).toEqual({ lance: false, raison: "déjà fait aujourd'hui" });
+    const [{ n }] = await lignes<{ n: number }>(pool, "SELECT COUNT(*) AS n FROM outbound_emails WHERE period_id = ?", [ajoute]);
+    expect(Number(n)).toBe(1);
     await activer(false);
   });
 });
