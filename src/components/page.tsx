@@ -46,7 +46,7 @@ export function TitrePage({
 
 /**
  * Bandeau d'une bord à l'autre de l'écran, pour rythmer une page (chiffres clés, appel à l'action, regroupement).
- * sombre : fond violet foncé, texte blanc ; teinte : fond gris violet ; clair : fond blanc.
+ * sombre : fond violet foncé, texte blanc ; teinte : fond gris violet ; clair : fond blanc ; libre : fond donné par className.
  */
 export function Bandeau({
   ton = "clair",
@@ -54,7 +54,7 @@ export function Bandeau({
   className = "",
   children,
 }: {
-  ton?: "sombre" | "teinte" | "clair";
+  ton?: "sombre" | "teinte" | "clair" | "libre";
   id?: string;
   className?: string;
   children: React.ReactNode;
@@ -63,6 +63,7 @@ export function Bandeau({
     sombre: "bg-encre text-white bg-linear-to-br from-encre via-encre to-[#3a1450]",
     teinte: "bg-[#f4f2f8] border-y border-filet",
     clair: "bg-surface border-y border-filet",
+    libre: "",
   }[ton];
   return (
     <section id={id} className={`pleine-largeur relative isolate overflow-hidden py-8 sm:py-10 ${fond} ${className}`}>

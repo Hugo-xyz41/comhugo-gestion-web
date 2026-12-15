@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoutonCalcul, FormulaireReglagesDevis, FormulaireReglagesRappels } from "@/components/fiches/formulaire-rappels";
-import { BellRing, CalendarCheck, Mail, MailCheck, MailPlus, PenLine, Send, ShieldCheck, UserRound, Zap } from "lucide-react";
+import { Activity, BellRing, CalendarCheck, Clock, FileText, Gauge, Mail, MailCheck, MailPlus, PenLine, Send, ShieldCheck, UserRound, Zap } from "lucide-react";
 import { dateCourte } from "@/components/echeances";
-import { Carte, TitrePage } from "@/components/page";
+import { Bandeau, Carte, TitrePage } from "@/components/page";
 import { ajouterJours, aujourdhuiParis } from "@/lib/metier/dates";
 import { CODE_MODELE_PROSPECTION, CODE_MODELE_RAPPEL, CODE_MODELE_RELANCE, CODE_MODELE_RELANCE_FIN, listerModeles, type Modele } from "@/lib/metier/emails";
 import { nomPalier, TYPES_PRESTATION } from "@/lib/metier/libelles";
@@ -184,6 +184,13 @@ function TableauEmails({ modeles, relances }: { modeles: Modele[]; relances: num
   );
 }
 
+/** Raccourcis vers chaque règle (barre collante en haut de la page). */
+const SOMMAIRE: [string, string][] = [
+  ["emails", "E-mails"], ["fin-contrat", "Fin de contrat"], ["rappels", "Rappels"], ["devis", "Devis"], ["calcul", "Calcul du matin"],
+  ["prospection", "Prospection"], ["fiches-techniques", "Fiches techniques"], ["rapport", "Rapport"], ["surveillance", "Surveillance"],
+  ["coordonnees", "Coordonnées"], ["seo", "SEO"], ["fixes", "Règles fixes"],
+];
+
 export default async function PageRegles() {
   await exigerSession();
   const [r, executions, modifications, modeles, coordonnees, smtp, prevus, faits] = await Promise.all([
@@ -199,13 +206,45 @@ export default async function PageRegles() {
   const adresseRapport = smtp ? (smtp.copieCachee ?? smtp.emailExpediteur) : null;
   const delais = r.delaisRappels.map((d) => `J-${d}`).join(", ");
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-8">
       <TitrePage titre="Règles de l'application">
         Le récapitulatif de toutes les règles appliquées. Les règles de la première partie sont réglables ici ; les autres sont fixes
         (elles protègent vos données ou évitent les erreurs) et ne changent que sur votre demande, dans une nouvelle version.
       </TitrePage>
 
-      <Carte titre="E-mails : qui envoie quoi, et quand" icone={Mail}>
+      <Bandeau ton="sombre" className="-mt-8 sm:-mt-10">
+        <p className="mb-4 text-sm font-bold uppercase tracking-[0.18em] text-white/70">En un coup d&apos;œil</p>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+          {[
+            { ancre: "fin-contrat", icone: Zap, titre: "E-mails automatiques", valeur: r.finContratAuto ? "Activés" : "Désactivés", alerte: false, vif: r.finContratAuto },
+            { ancre: "rappels", icone: BellRing, titre: "Rappels", valeur: delais, alerte: false, vif: false },
+            { ancre: "calcul", icone: Clock, titre: "Calcul du matin", valeur: `dès ${r.heureCalcul} h`, alerte: executions[0]?.statut === "echec", vif: false },
+            { ancre: "rapport", icone: FileText, titre: "Rapport quotidien", valeur: `${r.heureRapport} h · e-mail ${r.emailRapport ? "oui" : "non"}`, alerte: false, vif: false },
+            { ancre: "surveillance", icone: Activity, titre: "Alertes de surveillance", valeur: r.alertesSurveillance ? "Activées" : "Désactivées", alerte: !r.alertesSurveillance, vif: false },
+            { ancre: "seo", icone: Gauge, titre: "Campagne SEO", valeur: CAMPAGNES_SEO[r.campagneSeo], alerte: false, vif: false },
+          ].map((t) => (
+            <li key={t.ancre}>
+              <a href={`#${t.ancre}`}
+                className={`flex h-full items-start gap-3 rounded-2xl p-4 ring-1 transition hover:-translate-y-0.5 ${t.alerte ? "bg-signal ring-signal" : t.vif ? "bg-heberge ring-heberge" : "bg-white/[0.07] ring-white/15 hover:bg-white/10"}`}>
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-encre" aria-hidden="true"><t.icone className="size-5" /></span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold text-white/80">{t.titre}</span>
+                  <span className="block text-[15px] font-bold leading-snug">{t.valeur}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Bandeau>
+
+      <nav aria-label="Aller à une règle"
+        className="sticky top-2 z-20 flex flex-wrap items-center gap-1.5 rounded-2xl border border-filet bg-surface/95 p-2 shadow-[0_2px_8px_rgb(17_0_32/0.08)] backdrop-blur">
+        {SOMMAIRE.map(([ancre, libelle]) => (
+          <a key={ancre} href={`#${ancre}`} className="inline-flex h-9 items-center rounded-xl px-3 text-sm font-semibold text-encre-70 transition hover:bg-fond hover:text-encre">{libelle}</a>
+        ))}
+      </nav>
+
+      <Carte titre="E-mails : qui envoie quoi, et quand" id="emails" icone={Mail}>
         <div className="mb-5 flex gap-4 rounded-xl bg-encre p-4 text-white sm:p-5">
           <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-signal" aria-hidden="true"><ShieldCheck className="size-6" /></span>
           <div>
@@ -277,7 +316,8 @@ export default async function PageRegles() {
         </div>
       </Carte>
 
-      <Carte titre="Rappels de renouvellement — réglables">
+      <div className="grid items-start gap-8 xl:grid-cols-2">
+      <Carte titre="Rappels de renouvellement — réglables" id="rappels">
         <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
           Aujourd&apos;hui : rappels à {fort(delais)} avant la date limite de signature du devis · calcul chaque jour à partir de{" "}
           {fort(`${r.heureCalcul} h`)} · rattrapage : {fort(RATTRAPAGES[r.rattrapage].toLowerCase())} · arrêt :{" "}
@@ -289,16 +329,19 @@ export default async function PageRegles() {
         />
       </Carte>
 
-      <Carte titre="Devis et tarifs — valeurs proposées, réglables">
+      <Carte titre="Devis et tarifs — valeurs proposées, réglables" id="devis">
         <p className="mb-5 text-sm leading-relaxed text-encre-70">
           Ces valeurs sont seulement proposées quand vous créez ou renouvelez une prestation : vous pouvez toujours les changer au cas par cas.
           Les modifier ne touche aucune prestation existante.
         </p>
         <FormulaireReglagesDevis action={actionReglagesDevis} initial={{ delai_devis: String(r.delaiDevisJours), tva: tauxSaisie(r.tvaDefaut) }} />
       </Carte>
+      </div>
 
+      <div className="grid items-start gap-8 xl:grid-cols-2">
       <Carte
         titre="Calcul du matin"
+        id="calcul"
         actions={<BoutonCalcul action={actionLancerCalcul} />}
       >
         <p className="mb-4 text-sm leading-relaxed text-encre-70">
@@ -331,7 +374,7 @@ export default async function PageRegles() {
       </Carte>
 
       {modifications.length > 0 && (
-        <Carte titre="Dernières modifications des règles">
+        <Carte titre="Dernières modifications des règles" id="historique">
           <ol className="space-y-2 text-sm">
             {modifications.map((m) => (
               <li key={m.id} className="grid gap-x-4 sm:grid-cols-[11rem_1fr]">
@@ -343,7 +386,10 @@ export default async function PageRegles() {
         </Carte>
       )}
 
-      <Carte titre="Relances de prospection — réglables">
+      </div>
+
+      <div className="grid items-start gap-8 xl:grid-cols-2">
+      <Carte titre="Relances de prospection — réglables" id="prospection">
         <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
           Aujourd&apos;hui : relances proposées à {fort(r.relancesProspection.map((d) => `J+${d}`).join(", "))} après le premier contact, tant que le
           prospect n&apos;a pas répondu. Elles sont seulement proposées : vous les préparez et les envoyez.
@@ -351,7 +397,7 @@ export default async function PageRegles() {
         <FormulaireReglagesProspection action={actionReglagesProspection} initial={r.relancesProspection.join(", ")} />
       </Carte>
 
-      <Carte titre="Fiches techniques — réglable">
+      <Carte titre="Fiches techniques — réglable" id="fiches-techniques">
         <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
           Aujourd&apos;hui : une fiche technique non vérifiée depuis {fort(`${r.reverificationTechnique} jours`)} (ou une sauvegarde vérifiée il y a plus
           longtemps) apparaît dans les interventions techniques.
@@ -359,6 +405,9 @@ export default async function PageRegles() {
         <FormulaireReglagesTechnique action={actionReglagesTechnique} initial={String(r.reverificationTechnique)} />
       </Carte>
 
+      </div>
+
+      <div className="grid items-start gap-8 xl:grid-cols-2">
       <Carte titre="Rapport quotidien — réglable" id="rapport">
         <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
           Aujourd&apos;hui : rapport calculé chaque jour à partir de {fort(`${r.heureRapport} h`)} (heure de Paris), résumé par e-mail{" "}
@@ -378,6 +427,9 @@ export default async function PageRegles() {
         <FormulaireReglagesSurveillance action={actionReglagesSurveillance} initial={r.alertesSurveillance ? "oui" : "non"} />
       </Carte>
 
+      </div>
+
+      <div className="grid items-start gap-8 xl:grid-cols-2">
       <Carte titre="Vos coordonnées — réglables" id="coordonnees">
         <p className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
           Reprises avec votre logo dans les rapports PDF. Les champs laissés vides n&apos;apparaissent pas.
@@ -394,7 +446,9 @@ export default async function PageRegles() {
           options={Object.entries(CAMPAGNES_SEO).map(([valeur, libelle]) => ({ valeur, libelle }))} />
       </Carte>
 
-      <Carte titre="Règles fixes">
+      </div>
+
+      <Carte titre="Règles fixes" id="fixes">
         <div className="grid gap-7 md:grid-cols-2">
           <Regles
             titre="Rappels"
