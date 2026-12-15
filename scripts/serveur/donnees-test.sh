@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fiches de démonstration pour essayer l'application — PRÉPRODUCTION UNIQUEMENT (refusé ailleurs).
-#   donnees-test.sh            crée 4 clients « TEST · … » avec contacts, sites et prestations (si absents)
+#   donnees-test.sh            crée 4 clients « TEST · … » avec contacts, sites et prestations (si absents),
+#                              et 5 clients d'exemple avec chacun une maintenance différente (formules 1, 2, 3, vitrine et e-commerce)
 #   donnees-test.sh --effacer  supprime toutes les fiches « TEST · … », leurs prestations, devis, PDF, e-mails et historique
 # Les échéances sont calculées à partir de la date du jour, pour que le calendrier ait toujours de quoi montrer.
 # Les formules de maintenance ne sont PAS remplies (c'est Hugo qui les saisit).
@@ -11,6 +12,8 @@ umask 077
 
 ENV_APP="$(grep -E '^APP_ENV=' "$RACINE/shared/.env" | cut -d= -f2-)"
 [ "$ENV_APP" = "preproduction" ] || { echo "Refusé : réservé à la préproduction (APP_ENV=$ENV_APP)."; exit 1; }
+# Double sécurité : jamais sur la production (gestor.wf), même si APP_ENV était mal réglé.
+! grep -qi "gestor\.wf" "$RACINE/shared/.env" || { echo "Refusé : ce serveur est celui de gestor.wf (production)."; exit 1; }
 
 if [ "${1:-}" = "--effacer" ]; then
   REQ_DEVIS="SELECT q.id FROM quotes q JOIN service_periods p ON p.id = q.period_id JOIN services sv ON sv.id = p.service_id
@@ -58,9 +61,9 @@ SQL
   exit 0
 fi
 
-[ "$(sql -e "SELECT COUNT(*) FROM clients WHERE name LIKE 'TEST · %'")" = "0" ] \
-  || { echo "Les fiches TEST existent déjà (donnees-test.sh --effacer pour les supprimer)."; exit 0; }
-
+if [ "$(sql -e "SELECT COUNT(*) FROM clients WHERE name = 'TEST · Boulangerie Martin'")" != "0" ]; then
+  echo "Les 4 fiches TEST de base existent déjà."
+else
 sql <<'SQL'
 SET @c1 = UUID(), @c2 = UUID(), @c3 = UUID(), @c4 = UUID();
 SET @k1 = UUID(), @k2 = UUID(), @k3 = UUID(), @k4 = UUID(), @k5 = UUID();
@@ -148,4 +151,37 @@ INSERT INTO prospects (id, company_name, name_key, first_name, last_name, job_ti
    'Menuiserie', NULL, 'Orléans', 'a_contacter', 'Annuaire professionnel', @auj - INTERVAL 4 YEAR, 'interet_legitime', NULL, NULL, NULL,
    'Démonstration : plus de 3 ans sans contact.', @t, @t);
 SQL
-echo "Fiches TEST créées : $(sql -e "SELECT COUNT(*) FROM clients WHERE name LIKE 'TEST · %'") clients, $(sql -e "SELECT COUNT(*) FROM sites s JOIN clients c ON c.id = s.client_id WHERE c.name LIKE 'TEST · %'") sites, $(sql -e "SELECT COUNT(*) FROM services sv JOIN sites s ON s.id = sv.site_id JOIN clients c ON c.id = s.client_id WHERE c.name LIKE 'TEST · %'") prestations."
+fi
+
+# ── 5 clients d'exemple : une maintenance différente chacun (demande de Hugo du 15/12/2026, maquette uniquement) ──
+# Échéances choisies pour tomber sur les paliers des e-mails automatiques (J-45, J-90, J-15, J-60, J-7) et remplir le calendrier.
+if [ "$(sql -e "SELECT COUNT(*) FROM clients WHERE name = 'TEST · Fromagerie Bernard'")" != "0" ]; then
+  echo "Les 5 clients d'exemple existent déjà."
+else
+exemple() { # nom, clé, prénom, nom contact, e-mail, site, adresse, type site, formule, type prestation, jours avant fin, étape, client depuis
+  sql <<SQL
+SET @c = UUID(), @k = UUID(), @s = UUID(), @v = UUID(), @t = UTC_TIMESTAMP(3), @auj = CURDATE();
+SET @f = (SELECT id FROM maintenance_plans WHERE code = '$9');
+SET @prix = COALESCE((SELECT annual_price_cents FROM maintenance_plans WHERE code = '$9'), 60000);
+SET @fin = @auj + INTERVAL ${11} DAY;
+INSERT INTO clients (id, name, name_key, status, notes, archived_at, created_at, updated_at)
+  VALUES (@c, 'TEST · $1', '$2', 'actif', 'Client d''exemple (préproduction uniquement).', NULL, @t, @t);
+INSERT INTO contacts (id, client_id, first_name, last_name, job_title, email, email_secondary, phone, address, postal_code, city, country, notes, archived_at, created_at, updated_at)
+  VALUES (@k, @c, '$3', '$4', 'Gérant(e)', '$5', NULL, CONCAT('01 99 00 ', LPAD(FLOOR(RAND() * 100), 2, '0'), ' 00'), NULL, NULL, 'Tours', 'France', NULL, NULL, @t, @t);
+INSERT INTO sites (id, client_id, name, url, url_key, site_type, main_contact_id, started_on, start_kind, notes, archived_at, favicon_checked_at, created_at, updated_at)
+  VALUES (@s, @c, '$6', 'https://$7', '$7', '$8', @k, '${13}', 'creation', NULL, NULL, @t, @t, @t);
+INSERT INTO services (id, site_id, kind, label, plan_id, description, started_on, status, notes, archived_at, created_at, updated_at)
+  VALUES (@v, @s, '${10}', NULL, @f, NULL, '${13}', 'actif', 'Exemple de démonstration.', NULL, @t, @t);
+INSERT INTO service_periods (id, service_id, starts_on, ends_on, quote_deadline, deadline_set_on, price_ht_cents, vat_rate_bp, price_ttc_cents, stage, notes, created_at, updated_at)
+  VALUES (UUID(), @v, @fin - INTERVAL 1 YEAR + INTERVAL 1 DAY, @fin, @fin - INTERVAL 30 DAY, @auj, @prix, 2000, ROUND(@prix * 1.2), '${12}', NULL, @t, @t);
+INSERT INTO activity_log (action, entity_type, entity_id, details, created_at)
+  VALUES ('client_cree', 'client', @c, JSON_OBJECT('libelle', 'TEST · $1', 'source', 'donnees-test'), @t);
+SQL
+}
+exemple "Fromagerie Bernard"     "test fromagerie bernard"     "Paul"   "Bernard" "paul@fromagerie-bernard.example"  "Fromagerie Bernard" "www.fromagerie-bernard.example" vitrine   vitrine_standard_1   maintenance                      45  en_cours     2022-03-01
+exemple "Cabinet Kiné Moreau"    "test cabinet kine moreau"    "Inès"   "Moreau"  "ines@kine-moreau.example"         "Cabinet Moreau"     "www.kine-moreau.example"        vitrine   vitrine_importante_2 maintenance                      90  en_cours     2023-06-12
+exemple "Domaine Girard"         "test domaine girard"         "Hugo"   "Girard"  "contact@domaine-girard.example"   "Domaine Girard"     "www.domaine-girard.example"     vitrine   vitrine_importante_3 maintenance                      15  devis_envoye 2020-09-01
+exemple "Boutique Lina"          "test boutique lina"          "Lina"   "Petit"   "lina@boutique-lina.example"       "Boutique Lina"      "boutique-lina.example"          ecommerce ecommerce_petite_2   hebergement_domaine_maintenance  60  en_cours     2024-01-15
+exemple "Librairie du Port"      "test librairie du port"      "Jeanne" "Leroux"  "jeanne@librairie-du-port.example" "Librairie du Port"  "www.librairie-du-port.example"  ecommerce ecommerce_grosse_3   maintenance                      7   en_cours     2021-11-02
+fi
+echo "Fiches TEST présentes : $(sql -e "SELECT COUNT(*) FROM clients WHERE name LIKE 'TEST · %'") clients, $(sql -e "SELECT COUNT(*) FROM sites s JOIN clients c ON c.id = s.client_id WHERE c.name LIKE 'TEST · %'") sites, $(sql -e "SELECT COUNT(*) FROM services sv JOIN sites s ON s.id = sv.site_id JOIN clients c ON c.id = s.client_id WHERE c.name LIKE 'TEST · %'") prestations."

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { lireConfiguration } from "@/lib/env";
 import { lancerCalcul } from "@/lib/metier/rappels";
 import { lancerRapport } from "@/lib/metier/rapport";
+import { lancerFinsDeContrat } from "@/lib/metier/relances-auto";
 import { lancerTachesSeo } from "@/lib/metier/seo";
 import { actualiserSearchConsole } from "@/lib/metier/search-console";
 import { lancerAnalyseSecurite, lancerSurveillance } from "@/lib/metier/surveillance";
@@ -26,7 +27,8 @@ function secretValide(recu: string, attendu: string): boolean {
  * - surveillance des sites : disponibilité à chaque passage (toutes les 15 minutes), signes de piratage une fois par nuit (à partir de 3 h).
  * - Google Search Console (si reliée) : recherches et sitemaps de chaque site, une fois par jour à partir de 6 h.
  *   Contrôles, audits, surveillance et Search Console peuvent durer plusieurs minutes : ils sont lancés en arrière-plan et la réponse n'attend pas leur fin.
- * N'envoie aucun e-mail à un client : seuls le résumé du rapport quotidien et les alertes de surveillance partent, à l'adresse de Hugo (si les réglages le prévoient).
+ * - e-mails de fin de contrat aux clients (J-90… J-7, Hugo en copie) : SEULEMENT si Hugo a activé l'envoi automatique dans Règles.
+ * Aucun autre e-mail ne part vers un client : le résumé du rapport quotidien et les alertes de surveillance vont à Hugo seul.
  */
 export async function POST(requete: Request) {
   const entete = requete.headers.get("authorization") ?? "";
@@ -35,6 +37,13 @@ export async function POST(requete: Request) {
     return NextResponse.json({ erreur: "Accès refusé." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
   const rappels = await lancerCalcul(db(), { declenchement: "planifie" });
+  let finContrat: Awaited<ReturnType<typeof lancerFinsDeContrat>> | { lance: false; raison: string };
+  try {
+    finContrat = await lancerFinsDeContrat(db());
+  } catch (erreur) {
+    console.error("E-mails de fin de contrat :", erreur);
+    finContrat = { lance: false, raison: "erreur" };
+  }
   let rapport: Awaited<ReturnType<typeof lancerRapport>> | { lance: false; raison: string };
   try {
     rapport = await lancerRapport(db(), { declenchement: "planifie" });
@@ -51,5 +60,5 @@ export async function POST(requete: Request) {
     .then(() => lancerAnalyseSecurite(db(), { declenchement: "planifie" }))
     .catch((erreur) => console.error("Analyse de sécurité des sites :", erreur));
   void actualiserSearchConsole(db(), { declenchement: "planifie" }).catch((erreur) => console.error("Search Console :", erreur));
-  return NextResponse.json({ rappels, rapport, technique: { lance: technique } }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ rappels, finContrat, rapport, technique: { lance: technique } }, { headers: { "Cache-Control": "no-store" } });
 }

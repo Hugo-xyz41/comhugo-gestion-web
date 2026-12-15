@@ -5,8 +5,11 @@ import { redirect } from "next/navigation";
 import type { EtatFormulaire } from "@/components/formulaire";
 import { contexteRequete, exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
-import { enregistrerLogo, POIDS_MAX_LOGO, supprimerLogo } from "@/lib/metier/logos";
-import { enregistrerMiseAJour } from "@/lib/metier/mises-a-jour";
+import { enregistrerLogo, noterEssaiFavicon, POIDS_MAX_LOGO, supprimerLogo } from "@/lib/metier/logos";
+import { lireSite } from "@/lib/metier/sites";
+import { chercherFavicon } from "@/lib/sites/favicon";
+import { adresseEssai } from "@/lib/surveillance/lecture";
+import { enregistrerMiseAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
 import {
   apercuSante,
@@ -130,6 +133,22 @@ export async function actionLogo(siteId: string, donnees: FormData): Promise<{ e
   return { message: "Logo enregistré." };
 }
 
+/**
+ * Favicon du site (vignette automatique ou bouton « Récupérer le favicon ») : renvoyé tel quel au navigateur,
+ * qui l'ajuste en carré de 256 pixels puis l'enregistre comme un logo choisi à la main (actionLogo).
+ */
+export async function actionChercherFavicon(siteId: string): Promise<{ image?: string; source?: string; erreur?: string }> {
+  await auteur();
+  const site = await lireSite(db(), siteId);
+  if (!site) return { erreur: "Site introuvable." };
+  // Essai noté d'abord : une adresse d'essai n'est pas redemandée à chaque affichage.
+  await noterEssaiFavicon(db(), siteId);
+  if (adresseEssai(site.url)) return { erreur: "Adresse d'essai : aucun favicon à récupérer." };
+  const r = await chercherFavicon(site.url);
+  if (!r.ok) return { erreur: r.erreur };
+  return { image: `data:${r.type};base64,${r.image.toString("base64")}`, source: r.source };
+}
+
 export async function actionRetirerLogo(siteId: string): Promise<{ erreur?: string; message?: string }> {
   const a = await auteur();
   const resultat = await supprimerLogo(db(), siteId, a);
@@ -137,6 +156,22 @@ export async function actionRetirerLogo(siteId: string): Promise<{ erreur?: stri
   rafraichir(siteId);
   revalidatePath("/calendrier/fiches");
   return { message: "Logo retiré." };
+}
+
+/** Bouton du haut de la fiche (confirmé par Hugo) : mise à jour notée aujourd'hui + e-mail HTML au client, Hugo en copie. */
+export async function actionMiseAJourAvecEmail(siteId: string): Promise<{ erreur?: string; message?: string; emailId?: string }> {
+  const a = await auteur();
+  const resultat = await miseAJourAvecEmail(db(), siteId, a);
+  if (!resultat.ok) {
+    rafraichir(siteId);
+    return { erreur: resultat.erreur };
+  }
+  rafraichir(siteId);
+  revalidatePath("/emails");
+  const copie = resultat.copie ? `, vous en copie (${resultat.copie})` : "";
+  return resultat.envoye
+    ? { message: `Site noté entièrement à jour aujourd'hui. E-mail envoyé à ${resultat.destinataire}${copie}.`, emailId: resultat.emailId }
+    : { erreur: `Site noté entièrement à jour aujourd'hui, mais l'e-mail n'est pas parti : ${resultat.erreurEnvoi}. Il vous attend dans E-mails.`, emailId: resultat.emailId };
 }
 
 /** « Site entièrement mis à jour » : date (aujourd'hui par défaut) et note facultative. Aucun e-mail. */

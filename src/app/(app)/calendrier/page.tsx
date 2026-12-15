@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight, Clock, TriangleAlert } from "lucide-react";
+import { PICTOS_NIVEAU } from "../prestations/options";
+import { tonEcheance } from "@/lib/metier/tableau";
 import { ICONES, Picto } from "@/components/icones";
 import { BadgeEtat, COULEURS_SITE, LegendeSites, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
@@ -27,6 +30,9 @@ export default async function PageCalendrier({ searchParams }: Proprietes) {
   const echeances = await listerEcheances(db(), p.debut, p.fin, { resiliees }, aujourdhui);
   const parJour = grouper(echeances, (e) => e.echeance);
   const parMois = grouper(echeances, (e) => `${e.echeance.slice(0, 7)}-01`);
+  const actives = echeances.filter((e) => e.etat.code !== "resilie" && e.statut !== "resilie");
+  const rouges = actives.filter((e) => tonEcheance(e.etat) === "rouge").length;
+  const oranges = actives.filter((e) => tonEcheance(e.etat) === "orange").length;
 
   const adresse = (changements: Record<string, string>) => {
     const q = new URLSearchParams({ vue, mois: ancre.slice(0, 7), ...(resiliees ? { resiliees: "1" } : {}), ...changements });
@@ -41,47 +47,71 @@ export default async function PageCalendrier({ searchParams }: Proprietes) {
         signature du devis figure dans le détail.
       </TitrePage>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-filet bg-surface p-3">
-        <nav aria-label="Vue" className="flex flex-wrap rounded-lg bg-fond p-1">
-          {(Object.keys(VUES) as Vue[]).map((v) => (
-            <Link key={v} href={adresse({ vue: v })} aria-current={v === vue ? "page" : undefined}
-              className={`rounded-md px-3.5 py-1.5 text-sm font-semibold transition ${v === vue ? "bg-encre text-white shadow-sm" : "text-encre-70 hover:text-encre"}`}>
-              {VUES[v]}
+      <section className="mb-5 overflow-hidden rounded-3xl bg-encre text-white shadow-[0_10px_30px_rgb(17_0_32/0.25)]">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
+          <div className="flex items-center gap-2">
+            <Link href={adresse({ mois: p.precedente })} aria-label="Période précédente"
+              className="inline-flex size-11 items-center justify-center rounded-xl bg-white/10 transition hover:bg-white/20"><ChevronLeft className="size-6" /></Link>
+            <h2 className="min-w-52 text-center text-2xl font-bold capitalize tracking-tight">{p.titre}</h2>
+            <Link href={adresse({ mois: p.suivante })} aria-label="Période suivante"
+              className="inline-flex size-11 items-center justify-center rounded-xl bg-white/10 transition hover:bg-white/20"><ChevronRight className="size-6" /></Link>
+            <Link href={adresse({ mois: aujourdhui.slice(0, 7) })}
+              className="ml-1 inline-flex h-11 items-center rounded-xl bg-white px-4 text-sm font-bold text-encre hover:bg-white/90">
+              Aujourd&apos;hui
             </Link>
-          ))}
-          <Link href="/calendrier/fiches" className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-semibold text-encre-70 transition hover:text-encre">
-            <Picto icone={ICONES.fiches} className="size-3.5" />
-            Fiches
-          </Link>
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link href={adresse({ mois: p.precedente })} aria-label="Période précédente"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-filet text-encre-70 hover:border-encre/40 hover:text-encre">‹</Link>
-          <h2 className="min-w-44 text-center text-lg font-semibold tracking-tight">{p.titre}</h2>
-          <Link href={adresse({ mois: p.suivante })} aria-label="Période suivante"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-filet text-encre-70 hover:border-encre/40 hover:text-encre">›</Link>
-          <Link href={adresse({ mois: aujourdhui.slice(0, 7) })}
-            className="ml-1 inline-flex h-9 items-center rounded-lg border border-filet px-3 text-sm font-medium text-encre-70 hover:border-encre/40 hover:text-encre">
-            Aujourd&apos;hui
-          </Link>
+          </div>
+          <nav aria-label="Vue" className="flex flex-wrap rounded-xl bg-white/10 p-1">
+            {(Object.keys(VUES) as Vue[]).map((v) => (
+              <Link key={v} href={adresse({ vue: v })} aria-current={v === vue ? "page" : undefined}
+                className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${v === vue ? "bg-white text-encre shadow-sm" : "text-white/85 hover:text-white"}`}>
+                {VUES[v]}
+              </Link>
+            ))}
+            <Link href="/calendrier/fiches" className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold text-white/85 transition hover:text-white">
+              <Picto icone={ICONES.fiches} className="size-3.5" />
+              Fiches
+            </Link>
+          </nav>
         </div>
-        <Link href={adresse({ resiliees: resiliees ? "" : "1" })} className="flex items-center gap-2 px-1 text-sm text-encre-70 hover:text-encre">
+        <div className="grid gap-px bg-white/10 sm:grid-cols-4">
+          <div className="bg-encre px-5 py-3 sm:px-6">
+            <span className="text-2xl font-bold">{echeances.length}</span>
+            <span className="ml-2 text-sm font-semibold text-white/80">échéance{echeances.length > 1 ? "s" : ""}</span>
+          </div>
+          <div className="bg-encre px-5 py-3 sm:px-6">
+            <span className="text-2xl font-bold">{formaterMontant(totalAFaire(echeances)).replace(/,00\s€$/, " €")}</span>
+            <span className="ml-2 text-sm font-semibold text-white/80">TTC à renouveler</span>
+          </div>
+          <div className={`px-5 py-3 sm:px-6 ${rouges ? "bg-signal" : "bg-encre"}`}>
+            <TriangleAlert aria-hidden="true" className="mr-1.5 inline size-4 align-[-2px]" />
+            <span className="text-2xl font-bold">{rouges}</span>
+            <span className="ml-2 text-sm font-semibold text-white/85">en alerte ou dépassée{rouges > 1 ? "s" : ""}</span>
+          </div>
+          <div className="bg-encre px-5 py-3 sm:px-6">
+            <Clock aria-hidden="true" className="mr-1.5 inline size-4 align-[-2px] text-amber-300" />
+            <span className="text-2xl font-bold text-amber-300">{oranges}</span>
+            <span className="ml-2 text-sm font-semibold text-white/80">dans moins de 60 jours</span>
+          </div>
+        </div>
+      </section>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <LegendeSites />
+          <span className="flex items-center gap-3 text-[13px] text-encre-70">{Object.entries(PICTOS_NIVEAU).map(([n, picto]) => (
+            <span key={n}>{picto} {["", "Essentielle", "Classique", "Premium"][Number(n)]}</span>
+          ))}</span>
+        </div>
+        <Link href={adresse({ resiliees: resiliees ? "" : "1" })} className="flex items-center gap-2 px-1 text-sm font-medium text-encre-70 hover:text-encre">
           <span className={`inline-flex size-4 items-center justify-center rounded border text-[11px] ${resiliees ? "border-encre bg-encre text-white" : "border-encre/40"}`} aria-hidden="true">
             {resiliees ? "✓" : ""}
           </span>
           Afficher les résiliées
         </Link>
       </div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <LegendeSites />
-        <p className="text-[13px] text-encre-45">
-          {echeances.length} échéance{echeances.length > 1 ? "s" : ""} · {formaterMontant(totalAFaire(echeances))} TTC à renouveler
-        </p>
-      </div>
 
       {vue === "mois" && (
-        <div className="hidden overflow-hidden rounded-2xl border border-filet bg-surface sm:block">
-          <div className="grid grid-cols-7 border-b border-filet bg-fond/60 text-center text-[12px] font-semibold uppercase tracking-wide text-encre-45">
+        <div className="hidden overflow-hidden rounded-2xl border border-filet bg-surface shadow-[0_1px_3px_rgb(17_0_32/0.08)] sm:block">
+          <div className="grid grid-cols-7 bg-encre/90 text-center text-[12px] font-bold uppercase tracking-wide text-white">
             {JOURS.map((j) => (
               <div key={j} className="py-2">{j}</div>
             ))}
@@ -89,10 +119,10 @@ export default async function PageCalendrier({ searchParams }: Proprietes) {
           {semainesDuMois(p.debut).map((semaine, i) => (
             <div key={i} className="grid grid-cols-7 border-b border-filet last:border-b-0">
               {semaine.map((jour, k) => (
-                <div key={k} className={`min-h-28 border-r border-filet p-1.5 last:border-r-0 ${jour ? "" : "bg-fond/40"} ${k >= 5 && jour ? "bg-fond/20" : ""}`}>
+                <div key={k} className={`min-h-32 border-r border-filet p-1.5 last:border-r-0 ${jour ? "" : "bg-fond/60"} ${k >= 5 && jour ? "bg-fond/30" : ""} ${jour === aujourdhui ? "bg-signal/[0.06] ring-2 ring-inset ring-signal" : ""}`}>
                   {jour && (
                     <>
-                      <p className={`mb-1 flex size-6 items-center justify-center rounded-full text-[12px] font-semibold ${jour === aujourdhui ? "bg-signal text-white" : "text-encre-45"}`}>
+                      <p className={`mb-1 flex size-7 items-center justify-center rounded-full text-[13px] font-bold ${jour === aujourdhui ? "bg-signal text-white" : "text-encre-70"}`}>
                         {Number(jour.slice(8))}
                       </p>
                       <ul className="space-y-1">
@@ -167,14 +197,16 @@ const detail = (e: Echeance) =>
 /** Étiquette d'une échéance : couleur du type de site, point vert si hébergement / domaine. */
 function Pastille({ e }: { e: Echeance }) {
   const c = couleur(e);
-  const alerte = e.etat.alerte && !e.etat.regle;
+  const ton = tonEcheance(e.etat);
+  const fond = ton === "rouge" ? "bg-signal text-white" : ton === "orange" ? "bg-amber-100 text-amber-950" : `${c.fond || "bg-fond"}`;
   return (
-    <Link href={`/prestations/${e.prestationId}`} title={detail(e)}
-      className={`flex items-center gap-1 rounded-md border-l-[3px] px-1.5 py-1 text-[12px] leading-tight transition hover:brightness-95 ${c.barre} ${c.fond || "bg-fond"} ${e.etat.regle ? "opacity-55" : ""} ${alerte ? "ring-1 ring-signal" : ""}`}>
+    <Link href={`/sites/${e.siteId}#maintenance`} title={detail(e)}
+      className={`flex items-center gap-1 rounded-md border-l-[4px] px-1.5 py-1 text-[12px] leading-tight shadow-[0_1px_1px_rgb(17_0_32/0.08)] transition hover:-translate-y-px hover:shadow-md ${c.barre} ${fond} ${e.etat.regle ? "opacity-55" : ""}`}>
+      {e.formuleNiveau && PICTOS_NIVEAU[e.formuleNiveau] && <span aria-hidden="true">{PICTOS_NIVEAU[e.formuleNiveau]}</span>}
       {e.heberge && <RepereHeberge compact />}
       {e.etat.code === "confirme" && <span aria-label="Renouvellement confirmé">✓</span>}
       <span className="min-w-0 truncate">
-        <span className="font-semibold">{e.clientNom}</span> <span className="text-encre-70">· {e.libelle}</span>
+        <span className="font-bold">{e.clientNom}</span> <span className={ton === "rouge" ? "text-white/85" : "text-encre-70"}>· {e.libelle}</span>
       </span>
     </Link>
   );
@@ -257,12 +289,16 @@ function LigneEcheance({ e }: { e: Echeance }) {
   const c = couleur(e);
   return (
     <li>
-      <Link href={`/prestations/${e.prestationId}`}
-        className={`grid gap-2 rounded-xl border border-filet border-l-4 bg-surface px-4 py-3 transition hover:border-encre/30 sm:grid-cols-[7rem_1fr_auto] sm:items-center sm:gap-4 ${c.barre} ${e.etat.regle ? "opacity-60" : c.fond}`}>
-        <span className="text-sm font-semibold">{formaterDate(e.echeance)}</span>
+      <Link href={`/sites/${e.siteId}#maintenance`}
+        className={`grid gap-2 rounded-2xl border border-filet border-l-[6px] bg-surface px-4 py-3 shadow-[0_1px_3px_rgb(17_0_32/0.08)] transition hover:shadow-[0_4px_14px_rgb(17_0_32/0.12)] sm:grid-cols-[4.5rem_1fr_auto] sm:items-center sm:gap-4 ${c.barre} ${e.etat.regle ? "opacity-60" : ""}`}>
+        <span className={`flex flex-col items-center justify-center rounded-xl py-1.5 ${tonEcheance(e.etat) === "rouge" ? "bg-signal text-white" : tonEcheance(e.etat) === "orange" ? "bg-amber-100 text-amber-950 ring-1 ring-amber-500" : "bg-encre text-white"}`}>
+          <span className="text-2xl font-bold leading-none">{Number(e.echeance.slice(8))}</span>
+          <span className="text-[11px] font-semibold uppercase">{nomMois(`${e.echeance.slice(0, 7)}-01`, false).slice(0, 4)}</span>
+        </span>
         <span className="min-w-0 space-y-0.5">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{e.clientNom}</span>
+            {e.formuleNiveau && PICTOS_NIVEAU[e.formuleNiveau] && <span aria-hidden="true" className="text-lg">{PICTOS_NIVEAU[e.formuleNiveau]}</span>}
+            <span className="text-[16px] font-bold">{e.clientNom}</span>
             <span className="text-encre-70">· {e.siteNom} · {e.libelle}</span>
             {e.heberge && <RepereHeberge compact />}
           </span>
@@ -273,7 +309,7 @@ function LigneEcheance({ e }: { e: Echeance }) {
         </span>
         <span className="flex flex-wrap items-center gap-2 sm:justify-end">
           <BadgeEtat etat={e.etat} />
-          <span className="text-sm text-encre-70">{formaterMontant(e.ttc)} TTC</span>
+          <span className="text-sm font-semibold">{formaterMontant(e.ttc)} TTC</span>
         </span>
       </Link>
     </li>

@@ -62,3 +62,25 @@ export function FormulaireReglagesSurveillance({ action, initial }: { action: Ac
     </form>
   );
 }
+
+/** Envoi automatique des e-mails de fin de contrat (au client, Hugo en copie). */
+export function FormulaireFinContrat({ action, initial }: { action: ActionFormulaire; initial: Record<string, string> }) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  const valeur = (c: string) => etat.valeurs?.[c] ?? initial[c] ?? "";
+  return (
+    <form action={envoyer} key={etat.tentative ?? 0} className="space-y-5" noValidate>
+      <Retour etat={etat} />
+      <Grille>
+        <Liste libelle="Envoi automatique" name="actif" defaultValue={valeur("actif")} erreur={etat.champs?.actif}
+          options={[{ valeur: "oui", libelle: "Activé : les e-mails partent tout seuls aux paliers" }, { valeur: "non", libelle: "Désactivé : rien ne part tout seul" }]}
+          aide="En l'activant, vous autorisez l'application à écrire à vos clients sans clic de votre part, pour ces e-mails uniquement." />
+        <Champ libelle="Paliers (jours avant la fin du contrat)" name="paliers" defaultValue={valeur("paliers")} erreur={etat.champs?.paliers}
+          aide="Par exemple : J-90, J-60, J-45, J-30, J-15, J-7 (au moins 7 jours d'écart)." />
+        <Liste libelle="E-mail « maintenance expirée » (J+30)" name="expiree" defaultValue={valeur("expiree")} erreur={etat.champs?.expiree}
+          options={[{ valeur: "oui", libelle: "Oui : 30 jours après la fin, si la maintenance n'est pas renouvelée" }, { valeur: "non", libelle: "Non" }]}
+          aide="Part seulement si l'envoi automatique est activé, pour les contrats de maintenance non renouvelés." />
+      </Grille>
+      <BoutonEnvoi enCours="Enregistrement…">Enregistrer l&apos;envoi automatique</BoutonEnvoi>
+    </form>
+  );
+}

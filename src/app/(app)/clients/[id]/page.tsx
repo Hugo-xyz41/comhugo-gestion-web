@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BoutonArchivage } from "@/components/fiches/commun";
 import Link from "next/link";
+import { CalendarClock, Globe, History, Mail, Phone, Users, Wrench } from "lucide-react";
+import { dateCourte } from "@/components/echeances";
+import { delaiCourt, tonEcheance } from "@/lib/metier/tableau";
 import { formaterMontant } from "@/lib/metier/montants";
 import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
 import { BadgeArchive, BadgeEtat, BadgeStatut, BadgeTypeSite, Carte, COULEURS_SITE, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
@@ -35,6 +38,21 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
     listerEmails(db(), { clientId: id }),
   ]);
   const modifiable = !client.archiveLe;
+  const sitesActifs = sites.filter((s) => !s.archiveLe);
+  const contactsActifs = contacts.filter((c) => !c.archiveLe);
+  const enCours = prestations
+    .filter((p) => p.statut === "actif" && !p.archiveLe && p.periode && p.etat && p.etat.code !== "resilie")
+    .sort((a, b) => a.periode!.echeance.localeCompare(b.periode!.echeance));
+  const totalTtc = enCours.reduce((t, p) => t + (p.periode!.ttc ?? 0), 0);
+  const prochaine = enCours[0] ?? null;
+  const tonProchaine = prochaine ? tonEcheance(prochaine.etat!) : "neutre";
+  const principal = contactsActifs.find((c) => c.email || c.telephone) ?? null;
+  const SOMMAIRE = [
+    { ancre: "sites", libelle: `Sites et maintenance (${sitesActifs.length})`, Icone: Wrench },
+    { ancre: "contacts", libelle: `Contacts (${contactsActifs.length})`, Icone: Users },
+    { ancre: "emails", libelle: `E-mails (${emails.length})`, Icone: Mail },
+    { ancre: "historique", libelle: "Historique", Icone: History },
+  ];
 
   return (
     <div className="space-y-6">
@@ -59,54 +77,68 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
         </span>
       </TitrePage>
 
+      <section className="overflow-hidden rounded-3xl bg-encre text-white shadow-[0_10px_30px_rgb(17_0_32/0.25)]">
+        <div className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+          <a href="#sites" className="flex items-center gap-4 bg-encre px-5 py-4 transition hover:bg-white/5">
+            <Globe aria-hidden="true" className="size-6 text-white/70" />
+            <span><span className="block text-3xl font-bold leading-none">{sitesActifs.length}</span>
+              <span className="text-[13px] font-semibold text-white/80">site{sitesActifs.length > 1 ? "s" : ""} suivi{sitesActifs.length > 1 ? "s" : ""}</span></span>
+          </a>
+          <a href="#sites" className="flex items-center gap-4 bg-encre px-5 py-4 transition hover:bg-white/5">
+            <Wrench aria-hidden="true" className="size-6 text-white/70" />
+            <span><span className="block text-3xl font-bold leading-none">{enCours.length}</span>
+              <span className="text-[13px] font-semibold text-white/80">contrat{enCours.length > 1 ? "s" : ""} en cours{totalTtc ? ` · ${formaterMontant(totalTtc)} TTC / an` : ""}</span></span>
+          </a>
+          {prochaine ? (
+            <Link href={`/sites/${prochaine.siteId}#maintenance`}
+              className={`flex items-center gap-4 px-5 py-4 transition ${tonProchaine === "rouge" ? "bg-signal hover:bg-signal/90" : tonProchaine === "orange" ? "bg-amber-300 text-encre hover:bg-amber-200" : "bg-encre hover:bg-white/5"}`}>
+              <CalendarClock aria-hidden="true" className="size-6 opacity-80" />
+              <span><span className="block text-lg font-bold leading-tight">{dateCourte(prochaine.periode!.echeance)}</span>
+                <span className="text-[13px] font-semibold opacity-90">Prochaine échéance · {delaiCourt(prochaine.etat!.joursAvantEcheance)}</span></span>
+            </Link>
+          ) : (
+            <div className="flex items-center gap-4 bg-encre px-5 py-4 text-white/75">
+              <CalendarClock aria-hidden="true" className="size-6" /><span className="text-sm font-semibold">Aucun contrat en cours</span>
+            </div>
+          )}
+          <div className="flex flex-col justify-center gap-2 bg-encre px-5 py-4">
+            {principal ? (
+              <>
+                <span className="truncate text-[13px] font-semibold text-white/80">{nomComplet(principal)}</span>
+                <span className="flex flex-wrap gap-2">
+                  {principal.email && (
+                    <Link href={`/emails/nouveau?client=${id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-bold text-encre hover:bg-white/90">
+                      <Mail aria-hidden="true" className="size-4" />Écrire
+                    </Link>
+                  )}
+                  {principal.telephone && (
+                    <a href={`tel:${principal.telephone.replace(/[^0-9+]/g, "")}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white/15 px-3 text-sm font-bold text-white hover:bg-white/25">
+                      <Phone aria-hidden="true" className="size-4" />{principal.telephone}
+                    </a>
+                  )}
+                </span>
+              </>
+            ) : (
+              <span className="text-sm font-semibold text-white/75">Aucun contact joignable</span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <nav aria-label="Aller à une partie de la fiche"
+        className="sticky top-2 z-20 flex flex-wrap items-center gap-1.5 rounded-2xl border border-filet bg-surface/95 p-2 shadow-[0_2px_8px_rgb(17_0_32/0.08)] backdrop-blur">
+        {SOMMAIRE.map(({ ancre, libelle, Icone }, i) => (
+          <a key={ancre} href={`#${ancre}`} className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition ${i === 0 ? "bg-encre text-white hover:bg-encre/90" : "text-encre-70 hover:bg-fond hover:text-encre"}`}>
+            <Icone aria-hidden="true" className="size-4" />{libelle}
+          </a>
+        ))}
+      </nav>
+
       {client.notes && (
         <Carte titre="Notes">
           <p className="whitespace-pre-line text-[15px] leading-relaxed text-encre-70">{client.notes}</p>
         </Carte>
       )}
-
-      <Carte
-        id="contacts"
-        titre={`Contacts (${contacts.filter((c) => !c.archiveLe).length})`}
-        actions={modifiable && <LienBouton href={`/clients/${id}/contacts/nouveau`} variante="discret">Ajouter un contact</LienBouton>}
-      >
-        {contacts.length === 0 ? (
-          <Vide>Aucun contact.</Vide>
-        ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
-            {contacts.map((c) => (
-              <li key={c.id} className={`rounded-xl border border-filet p-4 ${c.archiveLe ? "bg-fond/50" : ""}`}>
-                <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className={`font-semibold ${c.archiveLe ? "text-encre-45" : ""}`}>{nomComplet(c)}</p>
-                    {c.fonction && <p className="text-sm text-encre-45">{c.fonction}</p>}
-                  </div>
-                  {c.archiveLe && <BadgeArchive />}
-                </div>
-                <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1 text-sm">
-                  <Info libelle="E-mail">{c.email && <a href={`mailto:${c.email}`} className="underline decoration-filet underline-offset-4 hover:decoration-encre">{c.email}</a>}</Info>
-                  <Info libelle="E-mail 2">{c.email_secondaire && <a href={`mailto:${c.email_secondaire}`} className="underline decoration-filet underline-offset-4 hover:decoration-encre">{c.email_secondaire}</a>}</Info>
-                  <Info libelle="Téléphone">{c.telephone && <a href={`tel:${c.telephone.replace(/[^0-9+]/g, "")}`} className="hover:underline">{c.telephone}</a>}</Info>
-                  <Info libelle="Adresse">
-                    {[c.adresse, [c.code_postal, c.ville].filter(Boolean).join(" "), c.pays].filter(Boolean).join(", ")}
-                  </Info>
-                </dl>
-                {c.notes && <p className="mt-2 whitespace-pre-line text-sm text-encre-70">{c.notes}</p>}
-                {modifiable && (
-                  <div className="mt-3 flex flex-wrap items-start justify-end gap-2 border-t border-filet pt-3">
-                    {!c.archiveLe && (
-                      <LienBouton href={`/clients/${id}/contacts/${c.id}`} variante="discret">
-                        Modifier
-                      </LienBouton>
-                    )}
-                    <BoutonArchivage action={actionArchivageContact.bind(null, c.id, !c.archiveLe)} archive={Boolean(c.archiveLe)} />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Carte>
 
       <Carte
         id="sites"
@@ -118,13 +150,13 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
         ) : (
           <ul className="space-y-3">
             {sites.map((s) => (
-              <li key={s.id} className={`rounded-xl border border-filet border-l-4 p-4 ${COULEURS_SITE[s.type_site ?? "inconnu"].barre} ${s.archiveLe ? "opacity-60" : COULEURS_SITE[s.type_site ?? "inconnu"].fond}`}>
+              <li key={s.id} className={`rounded-2xl border border-filet border-l-[6px] bg-surface p-4 shadow-[0_1px_3px_rgb(17_0_32/0.08)] ${COULEURS_SITE[s.type_site ?? "inconnu"].barre} ${s.archiveLe ? "opacity-60" : ""}`}>
                <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex min-w-0 items-start gap-4">
-                <Link href={`/sites/${s.id}`} tabIndex={-1} aria-hidden="true"><LogoSite site={s} taille={52} /></Link>
+                <Link href={`/sites/${s.id}`} tabIndex={-1} aria-hidden="true"><LogoSite site={s} taille={60} /></Link>
                 <div className="min-w-0 space-y-1">
                   <p className="flex flex-wrap items-center gap-2">
-                    <Link href={`/sites/${s.id}`} className={`font-semibold hover:underline ${s.archiveLe ? "text-encre-45" : ""}`}>{s.nom}</Link>
+                    <Link href={`/sites/${s.id}`} className={`text-[18px] font-bold tracking-tight hover:underline ${s.archiveLe ? "text-encre-45" : ""}`}>{s.nom}</Link>
                     <BadgeTypeSite type={s.type_site} />
                     {s.heberge && <RepereHeberge />}
                     {s.archiveLe && <BadgeArchive />}
@@ -164,6 +196,68 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
       </Carte>
 
       <Carte
+        id="contacts"
+        titre={`Contacts (${contacts.filter((c) => !c.archiveLe).length})`}
+        actions={modifiable && <LienBouton href={`/clients/${id}/contacts/nouveau`} variante="discret">Ajouter un contact</LienBouton>}
+      >
+        {contacts.length === 0 ? (
+          <Vide>Aucun contact.</Vide>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {contacts.map((c) => (
+              <li key={c.id} className={`rounded-2xl border border-filet p-4 shadow-[0_1px_3px_rgb(17_0_32/0.08)] ${c.archiveLe ? "bg-fond/50 opacity-70" : "bg-surface"}`}>
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden="true" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-encre text-[15px] font-bold text-white">
+                      {(c.prenom?.charAt(0) ?? "") + (c.nom?.charAt(0) ?? "") || "?"}
+                    </span>
+                    <div className="min-w-0">
+                      <p className={`text-[16px] font-bold ${c.archiveLe ? "text-encre-45" : ""}`}>{nomComplet(c)}</p>
+                      {c.fonction && <p className="text-sm text-encre-70">{c.fonction}</p>}
+                    </div>
+                  </div>
+                  {c.archiveLe && <BadgeArchive />}
+                </div>
+                {!c.archiveLe && (c.email || c.telephone) && (
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {c.email && (
+                      <a href={`mailto:${c.email}`} className="inline-flex h-9 min-w-0 items-center gap-1.5 rounded-lg bg-encre px-3 text-sm font-semibold text-white hover:bg-encre/90">
+                        <Mail aria-hidden="true" className="size-4 shrink-0" /><span className="truncate">{c.email}</span>
+                      </a>
+                    )}
+                    {c.telephone && (
+                      <a href={`tel:${c.telephone.replace(/[^0-9+]/g, "")}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-filet bg-surface px-3 text-sm font-semibold hover:border-encre/40">
+                        <Phone aria-hidden="true" className="size-4" />{c.telephone}
+                      </a>
+                    )}
+                  </div>
+                )}
+                <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1 text-sm">
+                  <Info libelle="E-mail">{c.email && <a href={`mailto:${c.email}`} className="underline decoration-filet underline-offset-4 hover:decoration-encre">{c.email}</a>}</Info>
+                  <Info libelle="E-mail 2">{c.email_secondaire && <a href={`mailto:${c.email_secondaire}`} className="underline decoration-filet underline-offset-4 hover:decoration-encre">{c.email_secondaire}</a>}</Info>
+                  <Info libelle="Téléphone">{c.telephone && <a href={`tel:${c.telephone.replace(/[^0-9+]/g, "")}`} className="hover:underline">{c.telephone}</a>}</Info>
+                  <Info libelle="Adresse">
+                    {[c.adresse, [c.code_postal, c.ville].filter(Boolean).join(" "), c.pays].filter(Boolean).join(", ")}
+                  </Info>
+                </dl>
+                {c.notes && <p className="mt-2 whitespace-pre-line text-sm text-encre-70">{c.notes}</p>}
+                {modifiable && (
+                  <div className="mt-3 flex flex-wrap items-start justify-end gap-2 border-t border-filet pt-3">
+                    {!c.archiveLe && (
+                      <LienBouton href={`/clients/${id}/contacts/${c.id}`} variante="discret">
+                        Modifier
+                      </LienBouton>
+                    )}
+                    <BoutonArchivage action={actionArchivageContact.bind(null, c.id, !c.archiveLe)} archive={Boolean(c.archiveLe)} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Carte>
+
+      <Carte
         id="emails"
         titre={`E-mails (${emails.length})`}
         actions={<LienBouton href={`/emails/nouveau?client=${id}`} variante="discret">Écrire un e-mail</LienBouton>}
@@ -171,18 +265,22 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
         <ListeEmails emails={emails} avecClient={false} vide="Aucun e-mail envoyé à ce client depuis l'application." />
       </Carte>
 
-      <Carte titre="Historique">
+      <Carte titre="Historique" id="historique">
         {historique.length === 0 ? (
           <Vide>Aucune opération enregistrée.</Vide>
         ) : (
-          <ol className="space-y-2 text-sm">
-            {historique.map((e) => (
-              <li key={e.id} className="grid gap-x-4 sm:grid-cols-[11rem_1fr]">
-                <span className="text-encre-45">{formaterHorodatage(e.quand)}</span>
-                <span>{e.texte}</span>
-              </li>
-            ))}
-          </ol>
+          <>
+            <LignesHistorique lignes={historique.slice(0, 8)} />
+            {historique.length > 8 && (
+              <details className="group mt-3">
+                <summary className="cursor-pointer text-sm font-semibold underline decoration-signal underline-offset-4">
+                  <span className="group-open:hidden">Voir les {historique.length - 8} opérations plus anciennes</span>
+                  <span className="hidden group-open:inline">Masquer les opérations plus anciennes</span>
+                </summary>
+                <div className="mt-3"><LignesHistorique lignes={historique.slice(8)} /></div>
+              </details>
+            )}
+          </>
         )}
       </Carte>
     </div>
@@ -231,5 +329,18 @@ function PrestationsSite({ prestations, ajout }: { prestations: Awaited<ReturnTy
         </ul>
       )}
     </div>
+  );
+}
+
+function LignesHistorique({ lignes }: { lignes: Awaited<ReturnType<typeof historiqueClient>> }) {
+  return (
+    <ol className="divide-y divide-filet text-sm">
+      {lignes.map((e) => (
+        <li key={e.id} className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]">
+          <span className="font-medium text-encre-70">{formaterHorodatage(e.quand)}</span>
+          <span>{e.texte}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

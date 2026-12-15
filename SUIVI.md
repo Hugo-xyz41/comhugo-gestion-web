@@ -331,6 +331,39 @@ Demandée par Hugo le 14/12/2026 (« début du contrat » et « début de la pé
 - [x] Tests : 290/290
 - [ ] Essai par Hugo en préproduction, puis publication
 
+## E-mails de fin de contrat automatiques (15/12/2026, branche `fonction/favicon-et-ergonomie`, en préproduction pour essai)
+
+Décision de Hugo du 14/12/2026 : **nouvelle règle** — le modèle HTML de fin de maintenance part automatiquement au client, Hugo en copie, à J-90, J-60, J-45, J-30, J-15 et J-7 avant la fin du contrat ; pour le reste, relance manuelle en texte simple.
+
+- [x] Interrupteur dans Règles (« E-mails de fin de contrat automatiques »), **désactivé par défaut** : c'est Hugo qui l'active ; paliers réglables (au moins 7 jours d'écart)
+- [x] Tâche du matin (à partir de l'heure du calcul des rappels) : modèle HTML relié au type de prestation, contact principal du site, copie visible à Hugo (adresse du rapport / copie cachée / expéditeur) ; un seul e-mail par période et par palier (clé unique en base), jamais deux le même jour ; rattrapage d'un palier manqué 6 jours au plus ; arrêt au devis signé (règle d'arrêt), prestation arrêtée ou archivée ; opposition respectée ; préproduction → adresse de test sans copie ; développement → rien (palier libéré)
+- [x] Bloc du modèle HTML : « Fin du contrat dans X jours » (recalculé le jour de l'envoi) ; paragraphe d'accueil plus amical avec prénom, site et date (seuls les textes d'origine sont remplacés)
+- [x] Nouveau modèle texte « Relance : avez-vous reçu mon e-mail ? » proposé d'office sur les rappels quand l'envoi automatique est actif (et que la prestation a un modèle HTML)
+- [x] Rappel de renouvellement réécrit, ton chaleureux (seulement s'il n'a pas été retouché par Hugo)
+- [x] Rappels : badge « J-NN avant la fin du contrat », frise « Fin du contrat (J-NN) », e-mails automatiques déjà envoyés affichés
+- [x] Règles : prochains envois (30 jours) et derniers envois automatiques ; tableau « qui envoie quoi » et règles fixes mis à jour ; CLAUDE.md mis à jour
+- [x] Tests : 305/305 (migration 022)
+- [x] Page « E-mails automatiques » (/emails/automatiques, lien depuis E-mails et Règles) : recherche instantanée par site, adresse ou client (sans recharger la page) ; par site et par contrat, frise J-90 → J-7 : envoyé (date, lien vers l'e-mail), prévu, non envoyé
+- [x] Page 3, fiche client : bandeau sombre (sites suivis, contrats en cours et total TTC annuel, prochaine échéance colorée selon l'urgence, contact principal avec boutons Écrire / Appeler), sommaire collant, sites et maintenance en premier, contacts avec initiales et boutons e-mail / téléphone, historique replié au-delà de 8 lignes
+- [x] Listes de choix des formules : 🛡️ Essentielle, 🖌️ Classique, 🚀 Premium (vitrine et e-commerce)
+- [x] Page 4, calendrier : barre sombre (navigation, vues, nombre d'échéances, TTC, en alerte, moins de 60 jours), grille contrastée (aujourd'hui encadré), étiquettes colorées selon l'urgence avec picto de formule, liste avec bloc date ; clic → maintenance de la fiche du site
+- [x] 5 clients d'exemple (une maintenance différente chacun) ajoutés à `donnees-test.sh` : préproduction uniquement (refus si APP_ENV ≠ preproduction ou si le serveur est celui de gestor.wf)
+- [x] Bouton « Site entièrement mis à jour » en haut de la fiche d'un site (15/12/2026) : après confirmation, la mise à jour du jour est notée et l'e-mail HTML « Votre site web est en parfaite santé » part au contact du site, Hugo en copie ; une fois par jour au plus (migration 023, modèle `modeles/site-mis-a-jour.html`, remplaçable dans E-mails › Modèles)
+- [x] E-mail HTML « maintenance expirée » à J+30 pour un contrat de maintenance non renouvelé (même interrupteur que J-90…J-7, option oui/non dans Règles, une seule fois, rattrapage 6 jours ; modèle `modeles/maintenance-expiree.html`)
+- [ ] Essai par Hugo en préproduction (les envois y partent à l'adresse de test), puis activation en production par Hugo
+
+## Favicon automatique et ergonomie page par page (14/12/2026, branche `fonction/favicon-et-ergonomie`, en préproduction pour essai)
+
+Demandé par Hugo le 14/12/2026 : vignette du site récupérée automatiquement depuis son favicon (modifiable) ; reprise du contraste et de l'ergonomie page par page.
+
+- [x] Favicon : le serveur lit la page d'accueil (icônes déclarées, la plus grande d'abord : SVG, apple-touch-icon, 192 px…, puis /favicon.ico), télécharge l'image par le lecteur sécurisé de la surveillance (adresses internes refusées, 500 Ko au plus, type vérifié sur les octets : PNG, JPEG, GIF, WebP, ICO, SVG) ; le navigateur l'ajuste en carré de 256 px et l'enregistre comme un logo choisi à la main (même contrôle serveur)
+- [x] Automatique pour les sites sans logo (liste des sites et fiche du site), un essai par mois au plus par site (`sites.favicon_checked_at`, migration 021) ; bouton « Récupérer le favicon du site » / « Remplacer par le favicon » ; « Changer le logo » toujours possible ; clic sur la vignette en tête de fiche → carte « Vignette du site »
+- [x] Essai réel : favicons de comhugo.xyz, les3paniers.com et les3chemins.com trouvés
+- [x] Page 1, liste des sites : vignettes plus grandes, noms plus visibles, cartes plus contrastées, visuel de la formule à côté de chaque échéance, clic sur une échéance → maintenance de la fiche du site
+- [x] Tests : 296/296
+- [x] Page 2, accueil : en-tête sombre (actions urgentes, à prévoir, maintenances en cours), bloc « Prochaines maintenances à renouveler » (6 premières, visuel de la formule, couleur selon l'urgence, clic → maintenance de la fiche du site), cases chiffrées plus contrastées (rouge plein si alerte, coche verte « Rien à signaler » à zéro)
+- [ ] Essai par Hugo en préproduction ; pages suivantes à reprendre une par une
+
 ## Décisions techniques
 
 | Date | Décision | Raison |

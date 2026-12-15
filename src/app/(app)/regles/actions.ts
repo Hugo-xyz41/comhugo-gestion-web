@@ -6,7 +6,7 @@ import { contexteRequete, exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { lancerCalcul } from "@/lib/metier/rappels";
 import { CHAMPS_COORDONNEES, modifierCoordonnees } from "@/lib/metier/entreprise";
-import { modifierReglagesDevis, modifierReglagesRappels } from "@/lib/metier/reglages";
+import { modifierReglagesDevis, modifierReglagesFinContrat, modifierReglagesRappels } from "@/lib/metier/reglages";
 import type { Auteur } from "@/lib/metier/validation";
 
 /** Actions de la page « Règles ». Chacune vérifie d'abord la session. */
@@ -61,4 +61,19 @@ export async function actionCoordonnees(_: EtatFormulaire, donnees: FormData): P
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   revalidatePath("/regles");
   return { message: resultat.modifies.length ? "Coordonnées enregistrées." : "Aucun changement.", tentative: Date.now() };
+}
+
+export async function actionReglagesFinContrat(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const valeurs = lire(donnees, ["actif", "paliers", "expiree"]);
+  const resultat = await modifierReglagesFinContrat(db(), valeurs, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
+  rafraichir();
+  if (resultat.modifies.length === 0) return { message: "Aucun changement.", tentative: Date.now() };
+  return {
+    message: valeurs.actif === "oui"
+      ? "Envoi automatique activé : les e-mails de fin de contrat partiront chaque matin aux paliers réglés, avec vous en copie."
+      : "Envoi automatique désactivé : plus aucun e-mail de fin de contrat ne partira tout seul.",
+    tentative: Date.now(),
+  };
 }

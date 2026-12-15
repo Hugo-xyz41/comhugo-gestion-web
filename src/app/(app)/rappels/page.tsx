@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BellRing, CalendarCheck, CalendarClock, FilePen, History, Hourglass, Inbox, PenLine, Send, ShieldCheck } from "lucide-react";
+import { BellRing, CalendarCheck, CalendarClock, FilePen, History, Hourglass, Inbox, MailCheck, PenLine, Send, ShieldCheck, Zap } from "lucide-react";
 import { PastilleCategorie, dateCourte } from "@/components/echeances";
 import { BoutonCalcul, FormulaireTraiterRappel } from "@/components/fiches/formulaire-rappels";
 import { LogoSite } from "@/components/logo-site";
@@ -8,7 +8,7 @@ import { TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { aujourdhuiParis, joursEntre } from "@/lib/metier/dates";
-import { ETAPES_PERIODE } from "@/lib/metier/libelles";
+import { ETAPES_PERIODE, nomPalier } from "@/lib/metier/libelles";
 import { formaterMontant } from "@/lib/metier/montants";
 import { dernieresExecutions, listerRappels, STATUTS_RAPPEL, type Rappel } from "@/lib/metier/rappels";
 import { lireReglages } from "@/lib/metier/reglages";
@@ -17,7 +17,10 @@ import { formaterHorodatage } from "@/lib/metier/validation";
 import { actionLancerCalcul, actionTraiterRappel } from "./actions";
 import { actionPreparerRappel } from "../emails/actions";
 import { FormulairePreparerRappel } from "@/components/fiches/formulaire-emails";
-import { listerModeles, modelePropose } from "@/lib/metier/emails";
+import { CODE_MODELE_RELANCE_FIN, listerModeles, modelePropose } from "@/lib/metier/emails";
+import { envoisFaits } from "@/lib/metier/relances-auto";
+
+const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
 
 export const metadata: Metadata = { title: "Rappels — COM'HUGO GESTION WEB" };
 
@@ -25,14 +28,17 @@ const lienFiltre = (actif: boolean) =>
   `inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${actif ? "bg-encre text-white shadow-sm" : "text-encre-70 hover:bg-surface hover:text-encre"}`;
 
 /** Les trois temps d'un rappel, du calcul automatique à l'envoi par Hugo. */
-function CommentCaMarche({ heure, delais }: { heure: number; delais: number[] }) {
+function CommentCaMarche({ heure, delais, auto }: { heure: number; delais: number[]; auto: number[] | null }) {
   const etapes = [
+    ...(auto
+      ? [{ icone: Zap, titre: "Les e-mails de fin de contrat partent seuls", texte: `À J-${auto.join(", J-")} avant la fin du contrat, au client, vous en copie (activé dans Règles).`, auto: true }]
+      : []),
     { icone: BellRing, titre: "L'application vous prévient", texte: `Chaque matin dès ${heure} h, à J-${delais.join(", J-")} avant la date limite de signature du devis.`, auto: true },
-    { icone: FilePen, titre: "Vous préparez l'e-mail", texte: "Un clic crée un brouillon à partir du modèle : vous le relisez et le modifiez si besoin.", auto: false },
+    { icone: FilePen, titre: "Vous préparez l'e-mail", texte: auto ? "Un clic crée une relance en texte simple : « avez-vous bien reçu mon e-mail ? souhaitez-vous un devis ? »." : "Un clic crée un brouillon à partir du modèle : vous le relisez et le modifiez si besoin.", auto: false },
     { icone: Send, titre: "Vous l'envoyez vous-même", texte: "Rien ne part sans votre « Oui, envoyer maintenant ». Le rappel passe alors « traité ».", auto: false },
   ];
   return (
-    <ol className="mb-6 grid gap-3 md:grid-cols-3">
+    <ol className={`mb-6 grid gap-3 ${auto ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
       {etapes.map((e, i) => (
         <li key={e.titre} className="relative flex gap-3 rounded-2xl border border-filet bg-surface p-4 shadow-[0_1px_2px_rgb(17_0_32/0.06)]">
           <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${e.auto ? "bg-encre text-white" : "bg-signal text-white"}`} aria-hidden="true">
@@ -50,11 +56,11 @@ function CommentCaMarche({ heure, delais }: { heure: number; delais: number[] })
 }
 
 /** Frise : date du rappel → date limite de signature → échéance. */
-function Frise({ r }: { r: Rappel }) {
+function Frise({ r, finDans }: { r: Rappel; finDans: number }) {
   const points = [
     { icone: BellRing, libelle: `Rappel J-${r.delai}`, date: r.date },
     { icone: PenLine, libelle: "Signature avant le", date: r.limiteDevis, fort: true },
-    { icone: CalendarCheck, libelle: "Échéance", date: r.echeance },
+    { icone: CalendarCheck, libelle: `Fin du contrat (J-${Math.max(finDans, 0)})`, date: r.echeance },
   ];
   return (
     <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 text-[13px]">
@@ -86,6 +92,13 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
     lireReglages(db()),
     listerModeles(db()),
   ]);
+  const automatiques = await envoisFaits(db(), [...new Set(rappels.map((r) => r.periodeId))]);
+  const relanceFin = modeles.find((m) => m.code === CODE_MODELE_RELANCE_FIN);
+  // Modèle proposé : la relance en texte simple quand l'e-mail HTML de fin de contrat part déjà automatiquement.
+  const modeleDe = (r: Rappel) => {
+    const propose = modelePropose(pourRappels, r.type);
+    return (reglages.finContratAuto && propose?.format === "html" && relanceFin ? relanceFin : propose)?.id ?? "";
+  };
   const pourRappels = modeles.filter((m) => !m.code.startsWith("prospection_"));
   const choixModeles = pourRappels.map((m) => ({ valeur: m.id, libelle: `${m.nom}${m.format === "html" ? " · HTML" : ""}` }));
   const aujourdhui = aujourdhuiParis();
@@ -102,6 +115,9 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
     const jours = aTraiter(r);
     const enAttente = r.statut === "a_traiter";
     const urgent = enAttente && jours <= 7;
+    // Jours avant la fin du contrat : aujourd'hui pour un rappel à traiter, au jour du rappel dans l'historique.
+    const finDans = joursEntre(enAttente ? aujourdhui : r.date, r.echeance);
+    const envois = automatiques.filter((e) => e.periodeId === r.periodeId).reverse();
     return (
       <li key={r.id} className={`overflow-hidden rounded-2xl border bg-surface shadow-[0_1px_2px_rgb(17_0_32/0.06)] ${urgent ? "border-signal/60" : "border-filet"}`}>
         <div className="grid gap-4 p-4 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:p-5 xl:grid-cols-[6.5rem_minmax(0,1fr)_minmax(22rem,auto)]">
@@ -128,6 +144,10 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
                 <p className="flex flex-wrap items-center gap-2">
                   <Link href={`/prestations/${r.prestationId}`} className="text-[16px] font-semibold hover:underline">{r.siteNom}</Link>
                   <PastilleCategorie type={r.type} />
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${finDans <= 30 ? "bg-signal text-white" : "bg-encre text-white"}`}
+                    title={`Fin du contrat le ${dateCourte(r.echeance)}`}>
+                    J-{Math.max(finDans, 0)} avant la fin du contrat
+                  </span>
                 </p>
                 <p className="truncate text-sm text-encre-70">
                   <Link href={`/clients/${r.clientId}`} className="font-medium text-encre hover:underline">{r.clientNom}</Link>
@@ -135,7 +155,18 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
                 </p>
               </div>
             </div>
-            <Frise r={r} />
+            <Frise r={r} finDans={finDans} />
+            {envois.length > 0 && (
+              <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-encre-70">
+                <MailCheck aria-hidden="true" className="size-3.5 text-heberge" />
+                E-mails automatiques déjà envoyés :
+                {envois.map((e) => (
+                  <Link key={e.id} href={`/emails/${e.id}`} className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${e.statut === "envoye" ? "bg-heberge-fond text-heberge" : "bg-signal text-white"}`}>
+                    {e.palier !== null ? nomPalier(e.palier) : "Auto"} · {JOUR.format(e.date)}
+                  </Link>
+                ))}
+              </p>
+            )}
             {enAttente && (
               <p className={`text-[13px] font-medium ${urgent ? "text-signal" : "text-encre-70"}`}>
                 Date limite de signature {delaiTexte(jours)}.
@@ -154,7 +185,7 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
               <div>
                 <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold"><FilePen aria-hidden="true" className="size-3.5" />Écrire au client</p>
                 <FormulairePreparerRappel action={actionPreparerRappel.bind(null, r.id)} modeles={choixModeles}
-                  propose={modelePropose(pourRappels, r.type)?.id ?? ""} />
+                  propose={modeleDe(r)} />
               </div>
               <div>
                 <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold"><ShieldCheck aria-hidden="true" className="size-3.5" />Déjà fait autrement (appel, rendez-vous…) ?</p>
@@ -180,7 +211,7 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
         )}
       </TitrePage>
 
-      <CommentCaMarche heure={reglages.heureCalcul} delais={reglages.delaisRappels} />
+      <CommentCaMarche heure={reglages.heureCalcul} delais={reglages.delaisRappels} auto={reglages.finContratAuto ? reglages.paliersFinContrat : null} />
 
       <nav aria-label="Vue" className="mb-6 inline-flex gap-1 rounded-xl bg-encre/[0.07] p-1">
         <Link href="/rappels" className={lienFiltre(!historique)} aria-current={!historique ? "page" : undefined}>

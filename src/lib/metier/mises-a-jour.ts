@@ -3,6 +3,8 @@ import { z } from "zod";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, type Requetable } from "@/lib/db";
 import { aujourdhuiParis, joursEntre } from "./dates";
+import { adressesClient, CODE_MODELE_MAJ, creerBrouillon, envoyerEmail, listerModeles, remplirModele, type OptionsEnvoi } from "./emails";
+import { adresseHugo } from "./messages-hugo";
 import { analyser, dateValide, echec, estUuid, texteLibre, type Auteur, type ResultatMetier } from "./validation";
 
 /**
@@ -62,4 +64,94 @@ export async function listerMisesAJour(base: Requetable, siteId: string, limite 
 export function ancienneteMiseAJour(faiteLe: string, aujourdhui = aujourdhuiParis()): string {
   const jours = joursEntre(faiteLe, aujourdhui);
   return jours <= 0 ? "aujourd'hui" : jours === 1 ? "hier" : `il y a ${jours} jours`;
+}
+
+// ── Bouton « Site entièrement mis à jour » (haut de la fiche) : mise à jour notée + e-mail au client, Hugo en copie ──
+
+export type ApercuEmailMaj =
+  | { pret: true; destinataire: string; nom: string; copie: string | null; dejaAujourdhui: boolean }
+  | { pret: false; raison: string; dejaAujourdhui: boolean };
+
+type Destinataire = { email: string; nom: string; contactId: string; prenom: string | null };
+
+async function destinataireSite(base: Requetable, siteId: string) {
+  const [site] = await lignes<{ name: string; url: string; client_id: string; client_name: string; main_contact_id: string | null; archived_at: Date | null; client_archived: Date | null }>(
+    base,
+    "SELECT s.name, s.url, s.client_id, c.name AS client_name, s.main_contact_id, s.archived_at, c.archived_at AS client_archived FROM sites s JOIN clients c ON c.id = s.client_id WHERE s.id = ?",
+    [siteId],
+  );
+  if (!site) return null;
+  const adresses = await adressesClient(base, site.client_id);
+  const choisi = adresses.find((a) => a.contactId === site.main_contact_id) ?? adresses[0] ?? null;
+  let contact: Destinataire | null = null;
+  if (choisi) {
+    const [k] = await lignes<{ first_name: string | null }>(base, "SELECT first_name FROM contacts WHERE id = ?", [choisi.contactId]);
+    contact = { ...choisi, prenom: k?.first_name ?? null };
+  }
+  return { site, contact };
+}
+
+/** E-mail déjà parti (ou préparé) avec une mise à jour de ce site aujourd'hui : jamais deux le même jour. */
+async function emailDuJour(base: Requetable, siteId: string, aujourdhui: string) {
+  const [l] = await lignes<{ email_id: string }>(
+    base,
+    `SELECT u.email_id FROM site_updates u JOIN outbound_emails e ON e.id = u.email_id
+      WHERE u.site_id = ? AND u.done_on = ? AND e.status <> 'annule' LIMIT 1`,
+    [siteId, aujourdhui],
+  );
+  return l?.email_id ?? null;
+}
+
+/** Ce que fera le bouton : à qui part l'e-mail, avec quelle copie (affiché avant de confirmer). */
+export async function apercuEmailMiseAJour(base: Requetable, siteId: string, aujourdhui = aujourdhuiParis()): Promise<ApercuEmailMaj> {
+  if (!estUuid(siteId)) return { pret: false, raison: "Site introuvable.", dejaAujourdhui: false };
+  const [infos, deja, modeles, copie] = await Promise.all([destinataireSite(base, siteId), emailDuJour(base, siteId, aujourdhui), listerModeles(base), adresseHugo(base)]);
+  const dejaAujourdhui = deja !== null;
+  if (!infos) return { pret: false, raison: "Site introuvable.", dejaAujourdhui };
+  if (!modeles.some((m) => m.code === CODE_MODELE_MAJ && m.format === "html"))
+    return { pret: false, raison: "Le modèle « Site entièrement mis à jour (HTML) » est introuvable (E-mails › Modèles).", dejaAujourdhui };
+  if (!infos.contact) return { pret: false, raison: "Ce client n'a aucun contact avec une adresse e-mail.", dejaAujourdhui };
+  return { pret: true, destinataire: infos.contact.email, nom: infos.contact.nom, copie: copie && copie !== infos.contact.email ? copie : null, dejaAujourdhui };
+}
+
+export type BilanMiseAJour = { envoye: boolean; destinataire: string; copie: string | null; erreurEnvoi: string | null; emailId: string };
+
+/**
+ * Bouton du haut de la fiche, confirmé par Hugo : note le site « entièrement mis à jour » aujourd'hui, puis envoie le modèle HTML
+ * « Site entièrement mis à jour » au contact principal du site (à défaut, au premier contact du client), Hugo en copie.
+ * Rien n'est fait s'il manque le contact ou le modèle, ou si l'e-mail est déjà parti aujourd'hui pour ce site.
+ * Préproduction : adresse de test uniquement ; développement : rien ne part (le brouillon reste dans E-mails).
+ */
+export async function miseAJourAvecEmail(
+  base: Requetable,
+  siteId: string,
+  auteur: Auteur,
+  options: OptionsEnvoi & { aujourdhui?: string } = {},
+): Promise<ResultatMetier<BilanMiseAJour>> {
+  const aujourdhui = options.aujourdhui ?? aujourdhuiParis();
+  if (!estUuid(siteId)) return echec("Site introuvable.");
+  const infos = await destinataireSite(base, siteId);
+  if (!infos) return echec("Site introuvable.");
+  if (infos.site.archived_at || infos.site.client_archived) return echec("Ce site est archivé.");
+  if (await emailDuJour(base, siteId, aujourdhui)) return echec("L'e-mail de mise à jour est déjà parti aujourd'hui pour ce site.");
+  const modele = (await listerModeles(base)).find((m) => m.code === CODE_MODELE_MAJ && m.format === "html");
+  if (!modele) return echec("Le modèle « Site entièrement mis à jour (HTML) » est introuvable (E-mails › Modèles).");
+  const contact = infos.contact;
+  if (!contact) return echec("Ce client n'a aucun contact avec une adresse e-mail : ajoutez-en un, ou utilisez la case « Site entièrement mis à jour » plus bas (sans e-mail).");
+  const copieHugo = await adresseHugo(base);
+  const copie = copieHugo && copieHugo !== contact.email ? copieHugo : null;
+
+  const maj = await enregistrerMiseAJour(base, siteId, { confirme: "oui", date: aujourdhui, note: "" }, auteur, aujourdhui);
+  if (!maj.ok) return maj;
+  const variables = { prenom: contact.prenom, nom_contact: contact.nom, client: infos.site.client_name, site: infos.site.name, adresse_site: infos.site.url };
+  const brouillon = await creerBrouillon(
+    base,
+    { client: infos.site.client_id, destinataire: contact.email, ...remplirModele(modele, variables) },
+    auteur,
+    { type: "mise_a_jour", modeleId: modele.id, format: "html", copie },
+  );
+  if (!brouillon.ok) return echec(`Mise à jour notée, mais l'e-mail n'a pas pu être préparé : ${brouillon.champs?.destinataire ?? brouillon.erreur}`);
+  await executer(base, "UPDATE site_updates SET email_id = ? WHERE id = ?", [brouillon.id, maj.id]);
+  const envoi = await envoyerEmail(base, brouillon.id, auteur, options);
+  return { ok: true, envoye: envoi.ok, destinataire: contact.email, copie, erreurEnvoi: envoi.ok ? null : envoi.erreur, emailId: brouillon.id };
 }

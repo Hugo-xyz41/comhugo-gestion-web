@@ -31,8 +31,9 @@ import { analyser, echec, estUuid, formaterDate, motifRecherche, type Auteur, ty
 /**
  * E-mails envoyés depuis l'application.
  *
- * Règle absolue : un e-mail ne part QUE lorsque Hugo clique sur « Envoyer » et confirme (ou « Renvoyer »).
- * Aucune fonction de ce fichier n'est appelée par une tâche planifiée. Chaque message est conservé (historique),
+ * Règle : un e-mail à un client ne part que lorsque Hugo clique sur « Envoyer » et confirme (ou « Renvoyer »),
+ * SAUF les e-mails de fin de contrat (relances-auto.ts), envoyés par la tâche du matin si et seulement si Hugo a activé
+ * l'envoi automatique dans Règles (décision de Hugo du 14/12/2026). Chaque message est conservé (historique),
  * et chaque envoi, réussi ou non, est inscrit au journal.
  */
 
@@ -227,6 +228,23 @@ export function modelePropose(modeles: Modele[], type: TypePrestation): Modele |
 }
 
 export const CODE_MODELE_RAPPEL = "rappel_renouvellement";
+/** Relance en texte simple après les e-mails automatiques : « avez-vous bien reçu mon e-mail ? souhaitez-vous un devis ? ». */
+export const CODE_MODELE_RELANCE_FIN = "relance_fin_contrat";
+/** E-mail HTML envoyé avec le bouton « Site entièrement mis à jour » (fiche d'un site). */
+export const CODE_MODELE_MAJ = "site_mis_a_jour_html";
+/** E-mail HTML « maintenance expirée », 30 jours après la fin d'un contrat de maintenance non renouvelé (envoi automatique). */
+export const CODE_MODELE_EXPIREE = "maintenance_expiree_html";
+
+/**
+ * Modèle proposé pour un rappel : quand l'envoi automatique de fin de contrat est actif et que la prestation a un modèle HTML
+ * (déjà envoyé automatiquement), la relance en texte simple ; sinon le modèle proposé pour le type de prestation.
+ */
+export async function modeleRappelParDefaut(base: Requetable, type: TypePrestation): Promise<Modele | null> {
+  const [modeles, reglages] = await Promise.all([listerModeles(base), lireReglages(base)]);
+  const propose = modelePropose(modeles, type);
+  if (reglages.finContratAuto && propose?.format === "html") return modeles.find((m) => m.code === CODE_MODELE_RELANCE_FIN) ?? propose;
+  return propose;
+}
 
 export async function listerModeles(base: Requetable): Promise<Modele[]> {
   return (await lignes<LigneModele>(base, "SELECT * FROM email_templates ORDER BY code = ? DESC, name", [CODE_MODELE_RAPPEL])).map(versModele);
@@ -315,6 +333,10 @@ export type Email = {
   environnement: string | null;
   envoyeA: string | null;
   copieCachee: string | null;
+  /** Copie visible (Hugo, pour les envois automatiques de fin de contrat). */
+  copie: string | null;
+  /** Palier de l'envoi automatique (90, 60…), sinon null. */
+  palier: number | null;
   reponseSmtp: string | null;
   erreur: string | null;
   tenteLe: Date | null;
@@ -347,6 +369,8 @@ type LigneEmail = {
   environment: string | null;
   delivered_to: string | null;
   bcc_email: string | null;
+  cc_email: string | null;
+  auto_step: number | null;
   smtp_response: string | null;
   error: string | null;
   attempted_at: Date | null;
@@ -382,6 +406,8 @@ const versEmail = (l: LigneEmail): Email => ({
   environnement: l.environment,
   envoyeA: l.delivered_to,
   copieCachee: l.bcc_email,
+  copie: l.cc_email,
+  palier: l.auto_step === null ? null : Number(l.auto_step),
   reponseSmtp: l.smtp_response,
   erreur: l.error,
   tenteLe: l.attempted_at,
@@ -531,6 +557,9 @@ export async function creerBrouillon(
     prospectId?: string | null;
     rangRelance?: number | null;
     format?: FormatEmail;
+    /** Envoi automatique de fin de contrat : palier (anti-doublon en base) et copie visible à Hugo. */
+    palier?: number | null;
+    copie?: string | null;
   } = {},
 ): Promise<ResultatMetier<{ id: string }>> {
   const format = lien.format ?? "texte";
@@ -554,11 +583,11 @@ export async function creerBrouillon(
   const id = randomUUID();
   await executer(
     base,
-    `INSERT INTO outbound_emails (id, kind, client_id, prospect_id, contact_id, period_id, reminder_id, followup_rank, template_id, to_email, to_name,
-                                  subject, body_source, body_format, body_html, body_text, status, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
-    [id, type, v.client || null, lien.prospectId ?? null, client.contactId, lien.periodeId ?? null, lien.rappelId ?? null, lien.rangRelance ?? null,
-      lien.modeleId ?? null, v.destinataire, nom, v.objet, v.message, format, message.html, message.texte, auteur.userId],
+    `INSERT INTO outbound_emails (id, kind, client_id, prospect_id, contact_id, period_id, reminder_id, auto_step, followup_rank, template_id, to_email, to_name,
+                                  cc_email, subject, body_source, body_format, body_html, body_text, status, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'brouillon', ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+    [id, type, v.client || null, lien.prospectId ?? null, client.contactId, lien.periodeId ?? null, lien.rappelId ?? null, lien.palier ?? null, lien.rangRelance ?? null,
+      lien.modeleId ?? null, v.destinataire, nom, lien.copie ?? null, v.objet, v.message, format, message.html, message.texte, auteur.userId],
   );
   await journaliser(base, {
     ...auteur,
@@ -619,22 +648,29 @@ export async function annulerBrouillon(base: Requetable, id: string, auteur: Aut
 
 /** Variables d'un rappel : client, contact principal du site, prestation, dates, montants. */
 async function contexteRappel(base: Requetable, rappelId: string) {
+  if (!estUuid(rappelId)) return null;
+  const [r] = await lignes<{ period_id: string }>(base, "SELECT period_id FROM reminders WHERE id = ?", [rappelId]);
+  return r ? contextePeriode(base, r.period_id) : null;
+}
+
+/** Variables d'une période de prestation (rappel ou envoi automatique de fin de contrat). */
+export async function contextePeriode(base: Requetable, periodeId: string) {
+  if (!estUuid(periodeId)) return null;
   const [l] = await lignes<{
-    id: string; status: string; period_id: string; quote_deadline: string; ends_on: string; price_ht_cents: number; price_ttc_cents: number;
+    period_id: string; quote_deadline: string; ends_on: string; price_ht_cents: number; price_ttc_cents: number;
     kind: TypePrestation; label: string | null; plan_id: string | null; plan_name: string | null; plan_site_type: string | null; plan_size: string | null;
     site_name: string; url: string; client_id: string; client_name: string; main_contact_id: string | null;
   }>(
     base,
-    `SELECT r.id, r.status, r.period_id, r.quote_deadline, p.ends_on, p.price_ht_cents, p.price_ttc_cents, sv.kind, sv.label,
+    `SELECT p.id AS period_id, p.quote_deadline, p.ends_on, p.price_ht_cents, p.price_ttc_cents, sv.kind, sv.label,
             sv.plan_id, mp.name AS plan_name, mp.site_type AS plan_site_type, mp.size AS plan_size, s.name AS site_name, s.url, s.main_contact_id, c.id AS client_id, c.name AS client_name
-       FROM reminders r
-       JOIN service_periods p ON p.id = r.period_id
+       FROM service_periods p
        JOIN services sv ON sv.id = p.service_id
        LEFT JOIN maintenance_plans mp ON mp.id = sv.plan_id
        JOIN sites s ON s.id = sv.site_id
        JOIN clients c ON c.id = s.client_id
-      WHERE r.id = ?`,
-    [rappelId],
+      WHERE p.id = ?`,
+    [periodeId],
   );
   if (!l) return null;
   const adresses = await adressesClient(base, l.client_id);
@@ -675,7 +711,7 @@ async function contexteRappel(base: Requetable, rappelId: string) {
 }
 
 /** Objet et corps d'un modèle remplis pour un rappel (valeurs échappées dans un modèle HTML). */
-function remplirModele(modele: Modele, variables: Variables) {
+export function remplirModele(modele: Modele, variables: Variables) {
   return {
     objet: remplirVariables(modele.objet, variables),
     message: modele.format === "html" ? rendreModeleHtml(modele.corps, variables) : remplirVariables(modele.corps, variables),
@@ -695,7 +731,7 @@ export async function preparerEmailRappel(
   if (!estUuid(rappelId)) return echec("Rappel introuvable.");
   const contexte = await contexteRappel(base, rappelId);
   if (!contexte) return echec("Rappel introuvable.");
-  const modele = modeleChoisi ? await lireModele(base, modeleChoisi) : modelePropose(await listerModeles(base), contexte.ligne.kind);
+  const modele = modeleChoisi ? await lireModele(base, modeleChoisi) : await modeleRappelParDefaut(base, contexte.ligne.kind);
   if (!modele) return echec(modeleChoisi ? "Modèle introuvable." : "Le modèle « Rappel de renouvellement » est introuvable.");
   const [existant] = await lignes<{ id: string; template_id: string | null }>(
     base,
@@ -732,19 +768,22 @@ export async function actualiserBrouillon(base: Requetable, id: string): Promise
   if (!email || (email.statut !== "brouillon" && email.statut !== "erreur")) return;
   if (email.type === "renvoi" || email.type === "essai" || email.type === "rapport" || email.type === "alerte") return;
   let corps = email.source;
+  let objet = email.objet;
   if (email.format === "html") {
-    if (!email.rappelId || !email.modeleId) return;
-    const [modele, contexte] = await Promise.all([lireModele(base, email.modeleId), contexteRappel(base, email.rappelId)]);
+    if (!email.periodeId || !email.modeleId) return;
+    const [modele, contexte] = await Promise.all([lireModele(base, email.modeleId), contextePeriode(base, email.periodeId)]);
     if (!modele || modele.format !== "html" || !contexte) return;
     corps = rendreModeleHtml(modele.corps, contexte.variables);
+    // Envoi automatique : l'objet suit aussi le modèle.
+    if (email.type === "fin_contrat") objet = remplirVariables(modele.objet, contexte.variables);
   }
-  const message = await mettreEnPage(base, email.objet, corps, email.type, email.format);
-  if (corps === email.source && message.html === email.html && message.texte === email.texte) return;
+  const message = await mettreEnPage(base, objet, corps, email.type, email.format);
+  if (objet === email.objet && corps === email.source && message.html === email.html && message.texte === email.texte) return;
   await executer(
     base,
-    `UPDATE outbound_emails SET body_source = ?, body_html = ?, body_text = ?, updated_at = UTC_TIMESTAMP(3)
+    `UPDATE outbound_emails SET subject = ?, body_source = ?, body_html = ?, body_text = ?, updated_at = UTC_TIMESTAMP(3)
       WHERE id = ? AND status IN ('brouillon', 'erreur')`,
-    [corps, message.html, message.texte, id],
+    [objet.slice(0, 250), corps, message.html, message.texte, id],
   );
 }
 
@@ -789,7 +828,8 @@ export type OptionsEnvoi = {
 export type ResultatEnvoi = ResultatMetier<{ statut: StatutEmail; id: string }>;
 
 /**
- * Envoie un brouillon (ou réessaie un e-mail en erreur) — uniquement sur action de Hugo.
+ * Envoie un brouillon (ou réessaie un e-mail en erreur) — sur action de Hugo, ou par la tâche du matin pour un envoi
+ * automatique de fin de contrat (relances-auto.ts, seulement si Hugo l'a activé dans Règles).
  * Le passage à « envoi en cours » est conditionnel : deux clics simultanés ne peuvent pas envoyer deux fois.
  */
 export async function envoyerEmail(base: Requetable, id: string, auteur: Auteur, options: OptionsEnvoi = {}): Promise<ResultatEnvoi> {
@@ -838,7 +878,9 @@ export async function envoyerEmail(base: Requetable, id: string, auteur: Auteur,
     const info = await transport.sendMail({
       from: { name: smtp.from_name, address: smtp.from_email },
       to: destination.redirige ? destination.a : { name: email.nomDestinataire ?? "", address: destination.a },
-      bcc: destination.cci ?? undefined,
+      // Copie visible (Hugo) seulement en production : en préproduction, tout part à l'adresse de test et à elle seule.
+      cc: !destination.redirige && email.copie && email.copie !== destination.a ? email.copie : undefined,
+      bcc: destination.cci && destination.cci !== email.copie ? destination.cci : undefined,
       replyTo: smtp.reply_to ?? undefined,
       subject: destination.prefixeObjet + email.objet,
       html: message.html,

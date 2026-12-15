@@ -28,6 +28,9 @@ export const inclutHebergement = (type: TypePrestation) => type.startsWith("hebe
 /** Une formule de maintenance peut être choisie. */
 export const inclutMaintenance = (type: TypePrestation) => type.endsWith("maintenance");
 
+/** Palier d'un e-mail automatique : 30 → « J-30 » (avant la fin du contrat), −30 → « J+30 » (après). */
+export const nomPalier = (palier: number) => (palier < 0 ? `J+${-palier}` : `J-${palier}`);
+
 export const STATUTS_PRESTATION = { actif: "Active", suspendu: "Suspendue", resilie: "Résiliée" } as const;
 export type StatutPrestation = keyof typeof STATUTS_PRESTATION;
 
@@ -88,6 +91,8 @@ export const TYPES_EMAIL = {
   relance: "Relance de prospection",
   rapport: "Rapport quotidien (pour vous)",
   alerte: "Alerte de surveillance (pour vous)",
+  fin_contrat: "Fin de contrat (envoi automatique)",
+  mise_a_jour: "Site mis à jour (e-mail au client)",
 } as const;
 export type TypeEmail = keyof typeof TYPES_EMAIL;
 

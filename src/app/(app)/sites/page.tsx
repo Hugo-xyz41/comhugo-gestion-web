@@ -5,6 +5,10 @@ import { Echeance, LegendeEcheances } from "@/components/echeances";
 import { ICONES, Picto } from "@/components/icones";
 import { BadgeArchive, BadgeTypeSite, COULEURS_SITE, LienBouton, TitrePage, Vide } from "@/components/page";
 import { LogoSite } from "@/components/logo-site";
+import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
+import { FaviconsAutomatiques } from "@/components/fiches/choix-logo";
+import { faviconsAChercher } from "@/lib/metier/logos";
+import { actionChercherFavicon, actionLogo } from "./actions";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { TYPES_DEBUT, TYPES_SITE } from "@/lib/metier/libelles";
@@ -28,7 +32,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
   const type = estTypeSite(typeSaisi) ? typeSaisi : null;
   const parNom = premier(parametres.tri) === "nom";
   const aujourdhui = aujourdhuiParis();
-  const [trouves, prestations] = await Promise.all([listerSites(db(), { recherche, archives, type }), listerPrestations(db(), {}, aujourdhui)]);
+  const [trouves, prestations, sansVignette] = await Promise.all([listerSites(db(), { recherche, archives, type }), listerPrestations(db(), {}, aujourdhui), faviconsAChercher(db())]);
   const echeances = echeancesParSite(prestations);
   const archive = (s: (typeof trouves)[number]) => Boolean(s.archiveLe) || s.clientArchive;
   // Par défaut, l'échéance la plus proche en premier ; les sites sans prestation en cours puis les archivés à la fin.
@@ -49,7 +53,11 @@ export default async function PageSites({ searchParams }: Proprietes) {
 
   return (
     <>
-      <TitrePage titre="Sites" actions={<LienBouton href="/calendrier/fiches" variante="secondaire" icone={ICONES.fiches}>Vue en fiches</LienBouton>}>Un site s&apos;ajoute depuis la fiche de son client. Cliquez sur un site pour ouvrir sa fiche technique.</TitrePage>
+      <TitrePage titre="Sites" actions={<LienBouton href="/calendrier/fiches" variante="secondaire" icone={ICONES.fiches}>Vue en fiches</LienBouton>}>Un site s&apos;ajoute depuis la fiche de son client. Cliquez sur un site pour ouvrir sa fiche : maintenance, mises à jour, technique et SEO au même endroit.</TitrePage>
+
+      {sansVignette.length > 0 && (
+        <div className="mb-4"><FaviconsAutomatiques sites={sansVignette.map((x) => x.id)} chercher={actionChercherFavicon} enregistrer={actionLogo} /></div>
+      )}
 
       <form className="mb-4 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-[1fr_11rem_13rem_auto_auto] sm:items-center" role="search">
         <input name="q" defaultValue={recherche} placeholder="Rechercher un site, une adresse, un client…" aria-label="Rechercher"
@@ -111,12 +119,12 @@ export default async function PageSites({ searchParams }: Proprietes) {
             const couleur = COULEURS_SITE[s.type_site ?? "inconnu"];
             const lignes = estArchive ? [] : (echeances.get(s.id) ?? []);
             return (
-              <li key={s.id} className={`grid gap-3 rounded-xl border border-filet border-l-4 bg-surface px-4 py-3 shadow-[0_1px_2px_rgb(17_0_32/0.06)] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6 ${couleur.barre} ${estArchive ? "opacity-60" : ""}`}>
+              <li key={s.id} className={`grid gap-3 rounded-2xl border border-filet border-l-[6px] bg-surface px-4 py-3.5 shadow-[0_1px_3px_rgb(17_0_32/0.08)] transition hover:shadow-[0_4px_14px_rgb(17_0_32/0.12)] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6 ${couleur.barre} ${estArchive ? "opacity-60" : ""}`}>
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <Link href={`/sites/${s.id}`} tabIndex={-1} aria-hidden="true"><LogoSite site={s} taille={48} /></Link>
+                  <Link href={`/sites/${s.id}`} tabIndex={-1} aria-hidden="true"><LogoSite site={s} taille={56} /></Link>
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2">
-                      <Link href={`/sites/${s.id}`} className={`text-[16px] font-semibold hover:underline ${estArchive ? "text-encre-45" : ""}`}>{s.nom}</Link>
+                      <Link href={`/sites/${s.id}`} className={`text-[17px] font-bold tracking-tight hover:underline ${estArchive ? "text-encre-45" : ""}`}>{s.nom}</Link>
                       <BadgeTypeSite type={s.type_site} />
                       {s.archiveLe && <BadgeArchive />}
                       {!s.archiveLe && s.clientArchive && <BadgeArchive texte="Client archivé" />}
@@ -143,8 +151,9 @@ export default async function PageSites({ searchParams }: Proprietes) {
                 {lignes.length > 0 ? (
                   <ul className="flex flex-wrap gap-2 lg:justify-end" aria-label={`Échéances de ${s.nom}`}>
                     {lignes.map((l) => (
-                      <li key={l.id} className="min-w-[12.5rem]">
-                        <Link href={`/prestations/${l.id}`} className="block rounded-lg transition hover:-translate-y-0.5 hover:shadow-md"><Echeance ligne={l} /></Link>
+                      <li key={l.id} className="flex min-w-[12.5rem] items-center gap-2">
+                        {estNiveauMaintenance(l.niveau) && <EmblemeMaintenance niveau={l.niveau} taille={52} />}
+                        <Link href={`/sites/${s.id}#maintenance`} className="block flex-1 rounded-lg transition hover:-translate-y-0.5 hover:shadow-md"><Echeance ligne={l} /></Link>
                       </li>
                     ))}
                   </ul>
