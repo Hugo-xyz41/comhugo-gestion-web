@@ -45,7 +45,7 @@ const config: NextConfig = {
       { source: "/:path*", headers: enTetesSecurite },
       // Pages de l'application (les fichiers PDF et logos servis à part gardent leur propre politique « sandbox »).
       { source: "/", headers: [{ key: "Content-Security-Policy", value: csp }] },
-      { source: "/:chemin((?!fichiers/|logos/|rapports/.+/pdf|seo/.+/pdf).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
+      { source: "/:chemin((?!fichiers/|logos/|rapports/.+/pdf|seo/.+/pdf|sites/.+/rapport-maintenance).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
     ];
   },
 };

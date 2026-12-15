@@ -10,6 +10,16 @@ import { formaterMontant, formaterTaux } from "@/lib/metier/montants";
 import type { Prestation } from "@/lib/metier/prestations";
 import { delaiTexte } from "@/lib/metier/renouvellements";
 import { formaterDate } from "@/lib/metier/validation";
+import { FilContrat } from "@/components/fil-contrat";
+import type { AnneeFil } from "@/lib/metier/fil-contrat";
+import type { EffetEtape } from "@/lib/metier/etapes";
+
+type Suivi = {
+  fils: Map<string, AnneeFil[]>;
+  effets: EffetEtape[];
+  cocher: (periodeId: string, delai: number, fait: boolean) => Promise<{ erreur?: string }>;
+  aujourdhui: string;
+};
 
 /**
  * Bloc « Maintenance du site » de la fiche du site : fond violet très foncé et rouge Com'Hugo (comme les visuels
@@ -45,7 +55,7 @@ function Tuile({ icone: I, titre, accent, valeur, sous, grand = false }: { icone
 const bouton = "inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 const boutonClair = `${bouton} bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20`;
 
-function Prestation({ p, modifiable }: { p: Prestation; modifiable: boolean }) {
+function Prestation({ p, modifiable, suivi }: { p: Prestation; modifiable: boolean; suivi: Suivi }) {
   const per = p.periode;
   const etat = p.etat;
   const inactive = Boolean(p.archiveLe) || p.statut !== "actif";
@@ -96,11 +106,13 @@ function Prestation({ p, modifiable }: { p: Prestation; modifiable: boolean }) {
             <p className="text-sm text-white/75">Aucune période enregistrée.</p>
           )}
 
+          {per && <FilContrat annees={suivi.fils.get(p.id) ?? []} cocher={suivi.cocher} aujourdhui={suivi.aujourdhui} />}
+
           {modifiable && !inactive && (
             <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-4">
               {per && (
-                <div className="w-full max-w-sm rounded-xl bg-white p-3 text-encre">
-                  <FormulaireEtape action={actionChangerEtape.bind(null, p.id, per.id)} etape={per.etape} />
+                <div className="w-full rounded-2xl bg-white p-4 text-encre">
+                  <FormulaireEtape action={actionChangerEtape.bind(null, p.id, per.id)} etape={per.etape} effets={suivi.effets} />
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
@@ -126,7 +138,7 @@ function Prestation({ p, modifiable }: { p: Prestation; modifiable: boolean }) {
   );
 }
 
-export function MaintenanceSite({ prestations, archivees, ajout, modifiable }: { prestations: Prestation[]; archivees: Prestation[]; ajout: string | null; modifiable: boolean }) {
+export function MaintenanceSite({ prestations, archivees, ajout, modifiable, suivi }: { prestations: Prestation[]; archivees: Prestation[]; ajout: string | null; modifiable: boolean; suivi: Suivi }) {
   const enCours = prestations.filter((p) => p.statut === "actif").length;
   return (
     <section id="maintenance" aria-labelledby="titre-maintenance"
@@ -157,7 +169,7 @@ export function MaintenanceSite({ prestations, archivees, ajout, modifiable }: {
           </div>
         ) : (
           <ul className="space-y-4">
-            {prestations.map((p) => <Prestation key={p.id} p={p} modifiable={modifiable} />)}
+            {prestations.map((p) => <Prestation key={p.id} p={p} modifiable={modifiable} suivi={suivi} />)}
           </ul>
         )}
         {archivees.length > 0 && (

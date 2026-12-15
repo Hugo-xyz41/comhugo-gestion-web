@@ -10,6 +10,7 @@ import { lireSite } from "@/lib/metier/sites";
 import { chercherFavicon } from "@/lib/sites/favicon";
 import { adresseEssai } from "@/lib/surveillance/lecture";
 import { enregistrerMiseAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
+import { cocherRelance } from "@/lib/metier/fil-contrat";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
 import {
   apercuSante,
@@ -182,4 +183,15 @@ export async function actionMiseAJour(siteId: string, _: EtatFormulaire, donnees
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   rafraichir(siteId);
   return { message: `Site noté entièrement à jour ${/^\d{4}-\d{2}-\d{2}$/.test(valeurs.date) ? `le ${valeurs.date.split("-").reverse().join("/")}` : "aujourd'hui"}.`, tentative: Date.now() };
+}
+
+/** Coche ou décoche une relance manuelle conseillée, depuis le fil du contrat (fiche du site). N'envoie rien. */
+export async function actionCocherRelance(siteId: string, periodeId: string, delai: number, fait: boolean): Promise<{ erreur?: string }> {
+  const a = await auteur();
+  const resultat = await cocherRelance(db(), periodeId, delai, fait, a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  revalidatePath(`/sites/${siteId}`);
+  revalidatePath("/rappels");
+  revalidatePath("/");
+  return {};
 }

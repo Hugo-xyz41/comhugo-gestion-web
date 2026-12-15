@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pencil, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAlert, Wrench } from "lucide-react";
+import { CalendarDays, FileText, Pencil, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAlert, Wrench } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BoutonTechnique, FormulaireSante } from "@/components/fiches/formulaire-technique";
 import { FormulaireMiseAJour } from "@/components/fiches/mise-a-jour";
@@ -15,7 +15,7 @@ import { lireSite } from "@/lib/metier/sites";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
-import { actionChercherFavicon, actionControler, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
+import { actionCocherRelance, actionChercherFavicon, actionControler, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
 import { faviconsAChercher } from "@/lib/metier/logos";
 import { ancienneteMiseAJour, apercuEmailMiseAJour, fraicheur, listerMisesAJour, SEUIL_A_JOUR, SEUIL_RETARD, type MiseAJour } from "@/lib/metier/mises-a-jour";
 import { TEINTES_MAJ as TEINTES } from "@/components/fraicheur-maj";
@@ -23,7 +23,7 @@ import { etatSearchConsole, searchConsoleDuSite } from "@/lib/metier/search-cons
 import { DetailSearchConsole } from "@/components/search-console";
 import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
 import { actionActualiserSearchConsole } from "../../seo/actions";
-import { aujourdhuiParis } from "@/lib/metier/dates";
+import { aujourdhuiParis, joursEntre } from "@/lib/metier/dates";
 import { actionAuditer } from "../../seo/actions";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
 import { Evolution, PastilleNote } from "@/components/seo";
@@ -31,8 +31,25 @@ import { auditsDuSite } from "@/lib/metier/seo";
 import { MaintenanceSite } from "@/components/maintenance-site";
 import { listerPrestationsSite } from "@/lib/metier/prestations";
 import { delaiTexte } from "@/lib/metier/renouvellements";
+import { filsDesPrestations } from "@/lib/metier/fil-contrat";
+import { effetsEtapes } from "@/lib/metier/etapes";
+import { lireReglages } from "@/lib/metier/reglages";
+import { generationsDuSite, libelleGeneration, periodesProposees } from "@/lib/metier/rapport-maintenance";
+import { ChoixRapportMaintenance } from "@/components/fiches/rapport-maintenance";
 
 export const metadata: Metadata = { title: "Fiche site — COM'HUGO GESTION WEB" };
+
+/** « depuis 3 ans et 2 mois », « depuis 5 mois », « depuis 12 jours ». */
+function anciennete(debut: string, aujourdhui: string): string {
+  const [a1, m1, j1] = debut.split("-").map(Number);
+  const [a2, m2, j2] = aujourdhui.split("-").map(Number);
+  if (debut > aujourdhui) return "à venir";
+  const mois = (a2 - a1) * 12 + (m2 - m1) - (j2 < j1 ? 1 : 0);
+  if (mois < 1) { const j = joursEntre(debut, aujourdhui); return j === 0 ? "aujourd'hui" : `depuis ${j} jour${j > 1 ? "s" : ""}`; }
+  const ans = Math.floor(mois / 12), reste = mois % 12;
+  if (!ans) return `depuis ${reste} mois`;
+  return `depuis ${ans} an${ans > 1 ? "s" : ""}${reste ? ` et ${reste} mois` : ""}`;
+}
 
 const ouiNon = (v: boolean | null) => (v === null ? null : v ? "Oui" : "Non");
 
@@ -51,6 +68,7 @@ const SOMMAIRE = [
   { ancre: "maintenance", libelle: "Maintenance", Icone: Wrench },
   { ancre: "alertes", libelle: "Alertes", Icone: TriangleAlert },
   { ancre: "mises-a-jour", libelle: "Mises à jour", Icone: RefreshCw },
+  { ancre: "rapport", libelle: "Rapport client", Icone: FileText },
   { ancre: "technique", libelle: "Technique", Icone: Server },
   { ancre: "extensions", libelle: "Extensions", Icone: Puzzle },
   { ancre: "seo", libelle: "SEO", Icone: ScanSearch },
@@ -110,6 +128,12 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   const actif = !site.archiveLe && !site.clientArchive;
   // Prochaine échéance à suivre (prestation active, renouvellement non réglé).
   const prochaine = prestations.filter((x) => !x.archiveLe && x.statut === "actif" && x.etat && !x.etat.regle).sort((a, b) => a.etat!.joursAvantEcheance - b.etat!.joursAvantEcheance)[0] ?? null;
+  const enCours = prestations.filter((x) => !x.archiveLe);
+  const [fils, reglages, generations] = await Promise.all([
+    filsDesPrestations(db(), enCours.map((x) => ({ id: x.id, type: x.type, statut: x.statut, inactive: !actif })), aujourdhui),
+    lireReglages(db()),
+    generationsDuSite(db(), id),
+  ]);
   const p = fiche.profil;
   const ssl = fiche.controle?.sslExpireLe ?? p?.sslExpireLe ?? null;
   return (
@@ -118,8 +142,24 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         titre={<span className="flex items-center gap-4"><a href="#logo" title="Changer la vignette"><LogoSite site={site} taille={72} /></a>{site.nom}</span>}
         fil={[{ href: "/sites", libelle: "Sites" }, { href: `/clients/${site.clientId}#sites`, libelle: site.clientNom }]}
       >
-        <span className="flex flex-wrap items-center gap-2">
+        <span className="block">
           <a href={site.url} target="_blank" rel="noopener noreferrer" className="break-all underline decoration-filet underline-offset-4 hover:decoration-signal">{site.url}</a>
+        </span>
+        <span className="mt-1 flex items-center gap-1.5 text-[14px]">
+          <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-encre-45" />
+          {site.date_debut ? (
+            <span>
+              <span className="font-semibold text-encre">{site.type_debut === "reprise" ? "Site repris le" : "Site créé le"} {formaterDate(site.date_debut)}</span>
+              <span className="text-encre-45"> · {anciennete(site.date_debut, aujourdhui)}</span>
+            </span>
+          ) : (
+            <span className="text-encre-45">
+              Date de création ou de reprise non renseignée
+              {actif && <> · <Link href={`/clients/${site.clientId}/sites/${site.id}`} className="underline decoration-filet underline-offset-4 hover:text-encre">la renseigner</Link></>}
+            </span>
+          )}
+        </span>
+        <span className="mt-2 flex flex-wrap items-center gap-2">
           <BadgeTypeSite type={site.type_site} />
           {site.heberge && <RepereHeberge />}
           {site.archiveLe && <BadgeArchive />}
@@ -150,8 +190,9 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         )}
       </nav>
 
-      <MaintenanceSite prestations={prestations.filter((x) => !x.archiveLe)} archivees={prestations.filter((x) => x.archiveLe)} modifiable={actif}
-        ajout={actif ? `/prestations/nouvelle?site=${id}&depuis=site` : null} />
+      <MaintenanceSite prestations={enCours} archivees={prestations.filter((x) => x.archiveLe)} modifiable={actif}
+        ajout={actif ? `/prestations/nouvelle?site=${id}&depuis=site` : null}
+        suivi={{ fils, effets: effetsEtapes(reglages.arret), cocher: actionCocherRelance.bind(null, id), aujourdhui }} />
 
       <Carte titre="Alertes techniques" id="alertes">
         {fiche.alertes.length ? <ListeAlertes alertes={fiche.alertes} /> : <p className="text-sm text-emerald-700">Aucune alerte : tout est à jour.</p>}
@@ -173,6 +214,34 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
             </ul>
           </details>
         )}
+      </Carte>
+
+      <Carte titre="Rapport de maintenance pour le client" id="rapport">
+        <div className="grid gap-6 lg:grid-cols-[1fr_auto]">
+          <div className="space-y-3">
+            <p className="text-sm text-encre-70">
+              Un PDF aux couleurs de Com&apos;Hugo, à envoyer vous-même au client : mises à jour faites sur la période (et nombre sur les
+              3 derniers mois), disponibilité et sécurité du site, état technique, audit SEO et visibilité sur Google.
+            </p>
+            <ChoixRapportMaintenance siteId={id} periodes={periodesProposees(aujourdhui)} />
+          </div>
+          <div className="min-w-64 rounded-xl bg-fond px-4 py-3 text-sm">
+            <p className="font-semibold">Dernier rapport généré</p>
+            {generations[0] ? (
+              <>
+                <p className="mt-1 text-[15px] font-bold">le {formaterHorodatage(generations[0].le)}</p>
+                <p className="text-encre-70">Période : {libelleGeneration(generations[0])}</p>
+                {generations.length > 1 && (
+                  <ul className="mt-2 space-y-0.5 border-t border-filet pt-2 text-[13px] text-encre-70">
+                    {generations.slice(1).map((g) => <li key={g.le.toISOString()}>{formaterHorodatage(g.le)} · {libelleGeneration(g)}</li>)}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <p className="mt-1 text-encre-45">Aucun rapport généré pour ce site.</p>
+            )}
+          </div>
+        </div>
       </Carte>
 
       <Carte
