@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { etatCompte } from "@/lib/auth/compte";
 import { exigerSession } from "@/lib/auth/requete";
 import { DUREES } from "@/lib/auth/sessions";
@@ -28,6 +29,14 @@ export default async function PageSecurite() {
         <span className="mb-6 block h-1 w-12 bg-signal" aria-hidden="true" />
         <h1 className="text-3xl font-semibold tracking-tight">Sécurité</h1>
       </div>
+
+      <Link href="/securite/rapport" className="flex items-center justify-between gap-4 rounded-2xl bg-encre px-6 py-5 text-white transition hover:bg-encre/90">
+        <span>
+          <span className="block text-lg font-semibold">Rapport de sécurité</span>
+          <span className="block text-sm text-white/75">Connexions, tentatives refusées, requêtes suspectes sur le serveur, actions sensibles.</span>
+        </span>
+        <span aria-hidden="true" className="text-2xl">→</span>
+      </Link>
 
       <Section titre="Votre compte">
         <dl className="grid gap-3 text-sm sm:grid-cols-[10rem_1fr]">

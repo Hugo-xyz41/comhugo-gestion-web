@@ -12,6 +12,11 @@ valeur() { grep -E "^$1=" "$ENV" | head -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\
 [ -e "$RACINE/shared/MAINTENANCE" ] && exit 0
 [ -e "$RACINE/courante" ] || exit 0
 
+# Protections du serveur (https forcé, PHP et fichiers cachés refusés) et droits des dossiers : sans effet si déjà en place.
+"$RACINE/bin/securiser-htaccess.sh" || true
+chmod 700 "$RACINE/bin" "$RACINE/depot" "$RACINE/journaux" "$RACINE/construction" "$RACINE/shared" 2>/dev/null || true
+chmod 600 "$RACINE/shared/.env" "$RACINE"/journaux/*.log 2>/dev/null || true
+
 URL="$(valeur APP_URL)"
 ENTETE="$(mktemp)"
 trap 'rm -f "$ENTETE"' EXIT

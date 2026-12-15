@@ -9,6 +9,26 @@ const enTetesSecurite = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
+/**
+ * Politique de contenu (CSP) : seuls les scripts de l'application s'exécutent, aucun site ne peut l'afficher dans un cadre,
+ * aucun plugin, aucune balise <base> détournée. Les aperçus d'e-mails (cadres isolés) gardent leurs polices Google et leurs images https.
+ * Next.js insère de petits scripts dans la page : 'unsafe-inline' reste donc nécessaire pour les scripts (sans nonce).
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' data: blob:",
+  "frame-src 'self' blob: data:",
+  "worker-src 'self' blob:",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -21,7 +41,12 @@ const config: NextConfig = {
   // Devis signés en PDF (10 Mo au maximum, contrôlé ensuite côté serveur).
   experimental: { cpus: 1, workerThreads: false, serverActions: { bodySizeLimit: "11mb" } },
   async headers() {
-    return [{ source: "/:path*", headers: enTetesSecurite }];
+    return [
+      { source: "/:path*", headers: enTetesSecurite },
+      // Pages de l'application (les fichiers PDF et logos servis à part gardent leur propre politique « sandbox »).
+      { source: "/", headers: [{ key: "Content-Security-Policy", value: csp }] },
+      { source: "/:chemin((?!fichiers/|logos/|rapports/.+/pdf|seo/.+/pdf).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
+    ];
   },
 };
 
