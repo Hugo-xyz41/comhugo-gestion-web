@@ -93,7 +93,7 @@ describe.skipIf(!URL_TEST)("mises à jour des sites sur base réelle", () => {
     expect(envois[0].to).toMatchObject({ address: "luc@garage.example" });
     expect(envois[0].cc).toBe("copie@comhugo.xyz");
     expect(envois[0].subject).toBe("Votre site Garage est entièrement à jour");
-    expect(envois[0].html).toContain("Votre site web est en parfaite santé.");
+    expect(envois[0].html).toContain("Votre site web a été mis à jour,");
     expect((await listerMisesAJour(pool, autreSite)).map((m) => m.faiteLe)).toEqual([aujourdhuiParis()]);
     const [e] = await lignes<{ kind: string; status: string; cc_email: string }>(pool, "SELECT kind, status, cc_email FROM outbound_emails WHERE to_email = 'luc@garage.example'");
     expect(e).toEqual({ kind: "mise_a_jour", status: "envoye", cc_email: "copie@comhugo.xyz" });

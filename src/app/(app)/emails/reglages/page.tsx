@@ -44,7 +44,7 @@ export default async function PageReglagesEmails() {
       </Carte>
       <p className="text-sm text-encre-70">
         La signature ajoutée sous vos e-mails se règle dans{" "}
-        <Link href="/emails/signature" className="font-semibold underline decoration-signal underline-offset-4">E-mails › Signature</Link>.
+        <Link href="/emails/modeles#signature" className="font-semibold underline decoration-signal underline-offset-4">E-mails › Modèles et signature</Link>.
       </p>
       {smtp?.motDePasseEnregistre && (
         <Carte titre="Vérifier les réglages">

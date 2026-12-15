@@ -86,8 +86,8 @@ describe.skipIf(!URL_TEST)("modèles HTML sur base réelle", () => {
   it("le modèle de Hugo est installé, relié à la maintenance", async () => {
     const m = (await listerModeles(pool)).find((x) => x.code === "maintenance_fin_html")!;
     expect(m).toMatchObject({ format: "html", typePrestation: "maintenance", objet: "Suivi de maintenance de votre site web." });
-    expect(m.corps).toContain("Fin du contrat {{delai_echeance}}");
-    expect(m.corps).toContain("Bonjour {{prenom}} ! Petit message amical");
+    expect(m.corps).toContain("Expiration {{delai_echeance}}");
+    expect(m.corps).toContain("Le contrat de maintenance de votre site web arrive bientôt");
   });
 
   it("maintenance : modèle HTML proposé d'office, « dans N jours » calculé sur l'échéance, envoyé tel quel", async () => {
@@ -96,18 +96,18 @@ describe.skipIf(!URL_TEST)("modèles HTML sur base réelle", () => {
     const id = idDe(await preparerEmailRappel(pool, rappel.id, auteur));
     const e = (await lireEmail(pool, id))!;
     expect(e).toMatchObject({ format: "html", type: "rappel", objet: "Suivi de maintenance de votre site web.", destinataire: "anne@martin.example" });
-    expect(e.html).toContain(`Fin du contrat ${delaiEcheance(jours)}`);
+    expect(e.html).toContain(`Expiration ${delaiEcheance(jours)}`);
     expect(e.html).not.toContain("{{");
     expect(e.html).not.toContain('class="signature"'); // la signature de l'application n'est pas ajoutée : le modèle a la sienne
-    expect(e.texte).toContain("ME CONTACTER");
+    expect(e.texte).toContain("RENOUVELER MA MAINTENANCE");
     expect(e.texte).not.toContain("<");
     // Le nombre de jours suit la date du jour : un brouillon préparé plus tôt est recalculé avant l'envoi.
-    await executer(pool, "UPDATE outbound_emails SET body_source = REPLACE(body_source, ?, 'Fin du contrat dans 99 jours') WHERE id = ?", [`Fin du contrat ${delaiEcheance(jours)}`, id]);
+    await executer(pool, "UPDATE outbound_emails SET body_source = REPLACE(body_source, ?, 'Expiration dans 99 jours') WHERE id = ?", [`Expiration ${delaiEcheance(jours)}`, id]);
     const s = serveur();
     expect((await envoyerEmail(pool, id, auteur, { ...prod, transport: s.transport })).ok).toBe(true);
-    expect(s.envois[0].html).toContain(`Fin du contrat ${delaiEcheance(jours)}`);
-    expect(s.envois[0].html).toContain("POURQUOI UNE MAINTENANCE");
-    expect(s.envois[0].text).toContain("Fin du contrat");
+    expect(s.envois[0].html).toContain(`Expiration ${delaiEcheance(jours)}`);
+    expect(s.envois[0].html).toContain("Pourquoi une maintenance");
+    expect(s.envois[0].text).toContain("Expiration");
     // Renvoi : copie identique, toujours en HTML.
     const r = await renvoyerEmail(pool, id, { destinataire: "anne@martin.example" }, auteur, { ...prod, transport: serveur().transport });
     expect(r.ok).toBe(true);

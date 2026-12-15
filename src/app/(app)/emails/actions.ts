@@ -137,7 +137,7 @@ export async function actionSignature(_: EtatFormulaire, donnees: FormData): Pro
   const valeurs = lire(donnees, ["signature"], TAILLE_MAX_SIGNATURE + 1);
   const resultat = await modifierSignature(db(), valeurs, a);
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
-  revalidatePath("/emails/signature");
+  revalidatePath("/emails/modeles");
   return { message: "Signature enregistrée : elle s'applique aux prochains e-mails et aux brouillons pas encore envoyés.", tentative: Date.now() };
 }
 
@@ -145,7 +145,7 @@ export async function actionRetablirSignature(_: EtatFormulaire, donnees: FormDa
   const a = await auteur();
   if (!confirme(donnees)) return { erreur: "Confirmez le retour à la signature d'origine.", tentative: Date.now() };
   await retablirSignature(db(), a);
-  revalidatePath("/emails/signature");
+  revalidatePath("/emails/modeles");
   return { message: "Signature d'origine rétablie.", tentative: Date.now() };
 }
 

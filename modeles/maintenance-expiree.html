@@ -1,586 +1,389 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr">
 <head>
-	<meta http-equiv="content-type" content="text/html; charset=utf-8">
-  	<meta name="viewport" content="width=device-width, initial-scale=1.0;">
- 	<meta name="format-detection" content="telephone=no"/>
+	<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+	<meta name="x-apple-disable-message-reformatting" />
+	<meta name="color-scheme" content="light" />
+	<meta name="supported-color-schemes" content="light" />
 
-	<!-- Responsive Mobile-First Email Template by Konstantin Savchenko, 2015.
-	https://github.com/konsav/email-templates/  -->
+	<!-- Typo titres : Big Shoulders Display (Google Fonts) -->
+	<!--[if mso]>
+	<style type="text/css">.ff-title { font-family: Impact, Arial, sans-serif !important; }</style>
+	<![endif]-->
 
-	<style>
-/* Reset styles */
-body { margin: 0; padding: 0; min-width: 100%; width: 100% !important; height: 100% !important;}
-body, table, td, div, p, a { -webkit-font-smoothing: antialiased; text-size-adjust: 100%; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; line-height: 100%; }
-table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; border-spacing: 0; }
-img { border: 0; line-height: 100%; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
-#outlook a { padding: 0; }
-.ReadMsgBody { width: 100%; } .ExternalClass { width: 100%; }
-.ExternalClass, .ExternalClass p, .ExternalClass span, .ExternalClass font, .ExternalClass td, .ExternalClass div { line-height: 100%; }
+	<style type="text/css">
+		@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&display=swap');
+		body { margin: 0; padding: 0; min-width: 100%; width: 100% !important; height: 100% !important; background-color: #FFFFFF; }
+		body, table, td, div, p, a { -webkit-font-smoothing: antialiased; text-size-adjust: 100%; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+		table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; border-spacing: 0; }
+		img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+		#outlook a { padding: 0; }
+		a { color: #127DB3; text-decoration: none; }
 
-/* Rounded corners for advanced mail clients only */
-@media all and (min-width: 560px) {
-	.container { border-radius: 8px; -webkit-border-radius: 8px; -moz-border-radius: 8px; -khtml-border-radius: 8px;}
-}
+		/* Neutralise les liens automatiques (dates, adresses, numéros) */
+		a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
 
-/* Set color for auto links (addresses, dates, etc.) */
-a, a:hover {
-	color: #127DB3;
-}
-.footer a, .footer a:hover {
-	color: #999999;
-}
+		@media only screen and (max-width: 520px) {
+			.col { display: block !important; width: 100% !important; box-sizing: border-box; }
+			.col-gap { display: none !important; }
+			.col3 { display: block !important; width: 100% !important; box-sizing: border-box; }
+			.br-desk { display: none !important; }
+			.col-spacer { display: block !important; height: 12px !important; line-height: 12px !important; }
+			.pad-mobile { padding-left: 22px !important; padding-right: 22px !important; }
+			.pad-band { padding-left: 14px !important; padding-right: 14px !important; }
+			.title { font-size: 30px !important; line-height: 102% !important; }
+			.section-title { font-size: 30px !important; }
+			.sec { padding-top: 40px !important; padding-bottom: 40px !important; }
+			.sec-tight { padding-top: 32px !important; padding-bottom: 32px !important; }
+			.lead { font-size: 16px !important; }
+			.btn-big a { padding: 16px 24px !important; font-size: 13px !important; }
+		}
+	</style>
 
- 	</style>
-
-	<!-- MESSAGE SUBJECT -->
-	<title>Suivi de maintenance de votre site web.</title>
-
+	<title>Le contrat de maintenance de votre site web a expiré.</title>
 </head>
 
-<!-- BODY -->
-<!-- Set message background color (twice) and text color (twice) -->
-<body topmargin="0" rightmargin="0" bottommargin="0" leftmargin="0" marginwidth="0" marginheight="0" width="100%" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; width: 100%; height: 100%; -webkit-font-smoothing: antialiased; text-size-adjust: 100%; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; line-height: 100%; background-color: #F0F0F0; color: #110020;" bgcolor="#F0F0F0" text="#110020">
+<body topmargin="0" rightmargin="0" bottommargin="0" leftmargin="0" marginwidth="0" marginheight="0" width="100%" style="margin: 0; padding: 0; width: 100%; background-color: #FFFFFF; color: #0C001C;" bgcolor="#FFFFFF" text="#0C001C">
 
-<!-- SECTION / BACKGROUND -->
-<!-- Set message background color one again -->
-<table width="100%" align="center" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; width: 100%;" class="background"><tr><td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0;" bgcolor="#F0F0F0">
+<!-- PREHEADER -->
+<div style="display: none; visibility: hidden; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; height: 0; max-height: 0; max-width: 0; color: #FFFFFF;">
+	Votre maintenance a expiré : renouvelez-la pour garder votre site sécurisé, rapide et en bonne santé.&nbsp;&#847;&nbsp;&#847;&nbsp;&#847;&nbsp;&#847;&nbsp;&#847;&nbsp;&#847;
+</div>
 
-<!----------------------- WRAPPER ---------------------------->
-<!-- Set wrapper width (twice) -->
-<table border="0" cellpadding="0" cellspacing="0" align="center" width="560" style="border-collapse: collapse; border-spacing: 0; padding: 0; width: inherit; max-width: 560px;" class="wrapper">
-
+<!-- ============ EN-TÊTE ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#0C001C" style="border-collapse: collapse; width: 100%; background-color: #0C001C;">
 	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; padding-top: 20px; padding-bottom: 10px;">
-
-			<!-- PREHEADER -->
-			<!-- Set text color to background color -->
-			<div style="display: none; visibility: hidden; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; height: 0; max-height: 0; max-width: 0;
-			color: #F0F0F0;" class="preheader">
-				Suivi de maintenance de votre site web. Gardez votre site en bonne santé et optimisez ses performances / possibilités.</div>
-
-			<!-- LOGO -->
-			<!-- Image text color should be opposite to background color. Set your url, image src, alt and title. Alt text should fit the image size. Real image size should be x2. URL format: http://domain.com/?utm_source={{Campaign-Source}}&utm_medium=email&utm_content=logo&utm_campaign={{Campaign-Name}} -->
-			<a target="_blank" style="text-decoration: none;" href="https://comhugo.xyz/"><img border="0" vspace="0" hspace="0" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/logo-comhugo-gris.jpg" width="130" height="130" alt="Logo" title="Logo Com'Hugo" style=" color: #110020; margin: 0; padding: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; border: none; display: block;" /></a>
-
-		</td>
-	</tr>
-    <tr>
-        <td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; font-size: 13px; font-weight: 400; line-height: 120%; padding-top: 5px; padding-bottom: 20px; color: #999999; font-family: sans-serif;" class="footer">
-
-            Un problème d'affichage ? <a href="https://www.comhugo.xyz/DOCS/NEWSLETTER/NEWS-Maintenance-siteweb-expiree.html">Voir dans le navigateur</a>
-
-
-				<!-- ANALYTICS -->
-				<!-- http://www.google-analytics.com/collect?v=1&tid={{UA-Tracking-ID}}&cid={{Client-ID}}&t=event&ec=email&ea=open&cs={{Campaign-Source}}&cm=email&cn={{Campaign-Name}} -->
-				<img width="1" height="1" border="0" vspace="0" hspace="0" style="margin: 0; padding: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; border: none; display: block;"
-				src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/social-icons/facebook.png" />
-		</td>
-    </tr>
-
-</table>
-<!----------------------- End of WRAPPER ----------------------->
-
-
-<!----------------------- WRAPPER / CONTEINER ----------------------->
-<!-- Set conteiner background color -->
-<table border="0" cellpadding="0" cellspacing="0" align="center"
-	bgcolor="#f0f0f0"
-	width="560" style="border-collapse: collapse; border-spacing: 0; padding: 0; width: inherit;
-	max-width: 560px;" class="container">
-
-	<!-- HEADER : 2 colonnes -> image carrée (40%) + titre aligné à gauche avec badge -->
-	<!-- Remplacer l'URL de l'image ci-dessous par votre visuel carré (ex: icône outil/maintenance, 240x240px min) -->
-	<tr>
-		<td align="center" valign="top" style="background-color:#FFB103; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 26px 8.25%; width: 83.5%; border-radius : 20px 20px 0px 0px;" class="header">
-			<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; border-spacing: 0;">
+		<td align="center" valign="top" bgcolor="#0C001C" class="pad-mobile" style="background-color: #0C001C; padding: 16px 40px 0 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
 				<tr>
-					<td width="100%" valign="middle" align="left" style="padding: 0; font-family: sans-serif;">
-						<p style="margin: 0 0 10px 0; font-size: 21px; font-weight: 800; line-height: 128%; color: #000000; text-align: center; font-family: sans-serif;">Le contrat de maintenance de votre site web est arrivé à expiration.</p>
-						<div style="text-align:center; width:100%; margin-top:20px;">
-    						<span style="text-align:center; background-color: #E5293A; color: #ffffff; font-size: 22px; font-weight: 700; line-height: 100%; padding: 7px 14px; border-radius: 20px; font-family: sans-serif;">TERMINÉ</span>
-						</div>
+					<td align="right" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 11px; line-height: 140%; color: #8F84A0;">
+						<a href="https://www.comhugo.xyz/DOCS/NEWSLETTER/NEWS-Maintenance-siteweb-expiree.html" target="_blank" style="color: #8F84A0; text-decoration: underline;">Voir dans le navigateur</a>
+						<!-- ANALYTICS (pixel conservé) -->
+						<img width="1" height="1" border="0" alt="" style="display: block; margin: 0; padding: 0; border: none;" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/social-icons/facebook.png" />
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 14px 0 0 0;">
+						<a target="_blank" style="text-decoration: none;" href="https://comhugo.xyz/">
+							<img border="0" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/logo-comhugo.min.webp" width="160" alt="Com'Hugo" title="Com'Hugo" style="display: block; width: 160px; max-width: 100%; height: auto; border: none; outline: none; color: #FFFFFF; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 22px; font-weight: 900;" />
+						</a>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 28px 0 0 0; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="border-collapse: separate;">
+							<tr>
+								<td align="center" style="padding: 7px 16px 7px 12px; background-color: #2E0A14; border: 1px solid #E5293A; border-radius: 30px; font-size: 11px; font-weight: 700; letter-spacing: 2px; line-height: 120%; color: #FF6B78; text-transform: uppercase;">
+									<span style="display: inline-block; width: 16px; height: 16px; line-height: 16px; border-radius: 16px; background-color: #E5293A; color: #FFFFFF; font-size: 10px; font-weight: 900; text-align: center; letter-spacing: 0;">!</span>&nbsp; Maintenance expirée
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" class="title ff-title" style="padding: 16px 20px 44px 20px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 38px; font-weight: 900; line-height: 100%; letter-spacing: 0.5px; text-transform: uppercase; color: #FFFFFF;">
+						Le contrat de maintenance de votre site web est arrivé <span style="color: #FFB103;">à expiration</span>.
 					</td>
 				</tr>
 			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
 		</td>
 	</tr>
-    <!-- END HEADER -->
-
-	<!-- HERO IMAGE -->
-	<!-- Image text color should be opposite to background color. Set your url, image src, alt and title. Alt text should fit the image size. Real image size should be x2 (wrapper x2). Do not set height for flexible images (including "auto"). URL format: http://domain.com/?utm_source={{Campaign-Source}}&utm_medium=email&utm_content={{Ìmage-Name}}&utm_campaign={{Campaign-Name}} -->
-	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-top: 0px;" class="hero"><a target="_blank" style="text-decoration: none;" href="https://comhugo.xyz/">
-            <img border="0" vspace="0" hspace="0" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_MAJannuelleexpiree.min.jpg" alt="Please enable images to view this content" title="Hero Image" width="560" style="width: 100%; max-width: 560px; color: #110020; font-size: 13px; margin: 0; padding: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; border: none; display: block;"/></a></td>
-	</tr>
-    <!-- FIN HERO IMAGE -->
-
-	<!-- PARAGRAPH -->
-	<!-- Set text color and font family ("sans-serif" or "Georgia, serif"). Duplicate all text styles in links, including line-height -->
-	<tr>
-		<td align="center" valign="top" style="background-color:rgb(240, 240, 240);
-; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; font-size: 15px; font-weight: 400; line-height: 160%; padding-bottom:15px; padding-top: 25px; color: #110020; font-family: sans-serif;" class="paragraph">
-				Vous recevez cet email car vous avez un site web créé par mes soins qui arrive en fin de maintenance annuelle. Pensez à renouveler votre contrat de maintenance afin de garder votre site en bonne santé.
-		</td>
-	</tr>
-
-<!---------------------------- BUTTON ---------------------------->
-	<!-- Set button background color at TD, link/text color at A and TD, font family ("sans-serif" or "Georgia, serif") at TD. For verification codes add "letter-spacing: 5px;". Link format: http://domain.com/?utm_source={{Campaign-Source}}&utm_medium=email&utm_content={{Button-Name}}&utm_campaign={{Campaign-Name}} -->
-	   <tr>
-		  <td align="center" valign="top" style="background-color:rgb(240, 240, 240); border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; padding-top: 15px; padding-bottom: 30px;" class="button">
-                <a href="https://comhugo.xyz/prestations/maintenance-de-site-web/" target="_blank" style="text-decoration: none;">
-				    <table border="0" cellpadding="0" cellspacing="0" align="center" style="max-width: 240px; min-width: 120px; border-collapse: collapse; border-spacing: 0; padding: 0;">
-                        <tr>
-                        <td align="center" valign="middle" style="padding: 12px 24px; margin: 0; text-decoration: none; border-collapse: collapse; border-spacing: 0; border-radius: 0px; -webkit-border-radius: 0px; -moz-border-radius: 0px; -khtml-border-radius: 0px;" bgcolor="#E5293A">
-                            <a target="_blank" style="text-decoration: none; color: #FFFFFF; font-family: sans-serif; font-size: 14px; font-weight: 700; line-height: 120%;" href="mailto:pro.hugoleroy@gmail.com?subject=Renouvellement%20de%20mon%20contrat%20de%20maintenance%20de%20site%20web&body=Bonjour%20Hugo%2C%0D%0A%0D%0AJe%20souhaite%20renouveler%20mon%20contrat%20de%20maintenance%20pour%20mon%20site%20web.%0D%0A%0D%0A">
-						ME CONTACTER
-                            </a>
-                        </td>
-                    </tr>
-                </table>
-            </a>
-		</td>
-	</tr>
-<!--------- FIN BUTTON --------->
-
-
-
-<tr>
-		<td align="center" valign="top" style="background-color:#110020; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-bottom: 3px; padding-left: 6.25%; padding-right: 6.25%; font-size: 22px; font-weight: 450; line-height: 150%; padding-top: 5px; padding-bottom: 5px; color: #ffffff; font-family: sans-serif;" class="subheader">
-				<b>POURQUOI UNE MAINTENANCE ?</b>
-		</td>
-</tr>
-<!-- 6 Icons Row : BEGIN -->
-<!-- Remplacer les URLs des icônes ci-dessous par vos propres visuels carrés (48x48px min chacun) -->
-<tr>
-    <td height="100%" valign="top" width="100%" style="padding: 20px 0 15px 0; background-color: #ffffff;">
-        <!--[if mso]>
-        <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="560">
-        <tr>
-        <td valign="top" width="93">
-        <![endif]-->
-        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;">
-            <tr>
-                <td align="center" valign="top" style="font-size:0;">
-                    <!--[if mso]>
-                    <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="560">
-                    <tr>
-                    <td valign="top" width="93">
-                    <![endif]-->
-                    <div style="display:inline-block; margin: 0 -2px; max-width:16.66%; min-width:82px; vertical-align:top; width:100%;" class="stack-column-6">
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            <tr>
-                                <td style="padding: 6px 4px;">
-                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 12px;text-align: center;">
-                                        <tr>
-                                            <td align="center">
-                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-securite.png" width="48" height="48" border="0" alt="Sécurité" style="width: 48px; height: 48px; max-width: 48px; background: #ffffff; font-family: sans-serif; font-size: 10px; line-height: 14px; color: #555555; display: block; margin: 0 auto;">
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td align="center" style="font-family: sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: #110020; padding-top: 8px;">
-                                                Sécurité
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                    <!--[if mso]>
-                    </td>
-                    <td valign="top" width="93">
-                    <![endif]-->
-                    <div style="display:inline-block; margin: 0 -2px; max-width:16.66%; min-width:82px; vertical-align:top; width:100%;" class="stack-column-6">
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            <tr>
-                                <td style="padding: 6px 4px;">
-                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 12px;text-align: center;">
-                                        <tr>
-                                            <td align="center">
-                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-performance.png" width="48" height="48" border="0" alt="Performance" style="width: 48px; height: 48px; max-width: 48px; background: #ffffff; font-family: sans-serif; font-size: 10px; line-height: 14px; color: #555555; display: block; margin: 0 auto;">
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td align="center" style="font-family: sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: #110020; padding-top: 8px;">
-                                                Performance
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                    <!--[if mso]>
-                    </td>
-                    <td valign="top" width="93">
-                    <![endif]-->
-                    <div style="display:inline-block; margin: 0 -2px; max-width:16.66%; min-width:82px; vertical-align:top; width:100%;" class="stack-column-6">
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            <tr>
-                                <td style="padding: 6px 4px;">
-                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 12px;text-align: center;">
-                                        <tr>
-                                            <td align="center">
-                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-compatibilite.png" width="48" height="48" border="0" alt="Compatibilité" style="width: 48px; height: 48px; max-width: 48px; background: #ffffff; font-family: sans-serif; font-size: 10px; line-height: 14px; color: #555555; display: block; margin: 0 auto;">
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td align="center" style="font-family: sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: #110020; padding-top: 8px;">
-                                                Compatibilité
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                    <!--[if mso]>
-                    </td>
-                    <td valign="top" width="93">
-                    <![endif]-->
-                    <div style="display:inline-block; margin: 0 -2px; max-width:16.66%; min-width:82px; vertical-align:top; width:100%;" class="stack-column-6">
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            <tr>
-                                <td style="padding: 6px 4px;">
-                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 12px;text-align: center;">
-                                        <tr>
-                                            <td align="center">
-                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-modification.png" width="48" height="48" border="0" alt="Modification" style="width: 48px; height: 48px; max-width: 48px; background: #ffffff; font-family: sans-serif; font-size: 10px; line-height: 14px; color: #555555; display: block; margin: 0 auto;">
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td align="center" style="font-family: sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: #110020; padding-top: 8px;">
-                                                Modification
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                    <!--[if mso]>
-                    </td>
-                    <td valign="top" width="93">
-                    <![endif]-->
-                    <div style="display:inline-block; margin: 0 -2px; max-width:16.66%; min-width:82px; vertical-align:top; width:100%;" class="stack-column-6">
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            <tr>
-                                <td style="padding: 6px 4px;">
-                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 12px;text-align: center;">
-                                        <tr>
-                                            <td align="center">
-                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-sauvegarde.png" width="48" height="48" border="0" alt="Sauvegardes" style="width: 48px; height: 48px; max-width: 48px; background: #ffffff; font-family: sans-serif; font-size: 10px; line-height: 14px; color: #555555; display: block; margin: 0 auto;">
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td align="center" style="font-family: sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: #110020; padding-top: 8px;">
-                                                Sauvegardes
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                    <!--[if mso]>
-                    </td>
-                    <td valign="top" width="93">
-                    <![endif]-->
-                    <div style="display:inline-block; margin: 0 -2px; max-width:16.66%; min-width:82px; vertical-align:top; width:100%;" class="stack-column-6">
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            <tr>
-                                <td style="padding: 6px 4px;">
-                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 12px;text-align: center;">
-                                        <tr>
-                                            <td align="center">
-                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-assistance.png" width="48" height="48" border="0" alt="Assistance" style="width: 48px; height: 48px; max-width: 48px; background: #ffffff; font-family: sans-serif; font-size: 10px; line-height: 14px; color: #555555; display: block; margin: 0 auto;">
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td align="center" style="font-family: sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: #110020; padding-top: 8px;">
-                                                Assistance
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                    <!--[if mso]>
-                    </td>
-                    </tr>
-                    </table>
-                    <![endif]-->
-                </td>
-            </tr>
-        </table>
-        <!--[if mso]>
-        </td>
-        </tr>
-        </table>
-        <![endif]-->
-    </td>
-</tr>
-<!-- 6 Icons Row : END -->
-<!-- PARAGRAPH -->
-	<!-- Set text color and font family ("sans-serif" or "Georgia, serif"). Duplicate all text styles in links, including line-height -->
-	<tr>
-		<td align="center" valign="top" style="background-color:rgb(240, 240, 240);
-; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; font-size: 15px; font-weight: 400; line-height: 160%; padding-bottom:25px; padding-top: 25px; color: #110020; font-family: sans-serif;" class="paragraph">
-				Un site web, c'est comme une voiture : si on ne fait pas les révisions régulières, il risque de ne plus rouler comme il faut ! Les moteurs de recherche, navigateurs et logiciels évoluent sans arrêt, alors votre site doit suivre pour rester performant et éviter les pannes. Tout comme votre ordinateur ou mobile, les mises à jour, ça ne date pas d'hier !
-		</td>
-</tr>
-<tr>
-		<td align="center" valign="top" style="background-color:#110020; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-bottom: 3px; padding-left: 6.25%; padding-right: 6.25%; font-size: 22px; font-weight: 450; line-height: 150%; padding-top: 5px; padding-bottom: 5px; color: #ffffff; font-family: sans-serif;" class="subheader">
-				<b>LES FORMULES DE MAINTENANCE</b>
-		</td>
-</tr>
-
-    <!-- 3 Even Columns : BEGIN -->
-                <tr>
-                    <td height="100%" valign="top" width="100%" style="padding: 10px 0; background-color: #ffffff;">
-                        <!--[if mso]>
-                        <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="660">
-                        <tr>
-                        <td valign="top" width="660">
-                        <![endif]-->
-                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:660px;">
-                            <tr>
-                                <td align="center" valign="top" style="font-size:0;">
-                                    <!--[if mso]>
-                                    <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="660">
-                                    <tr>
-                                    <td valign="top" width="220">
-                                    <![endif]-->
-                                    <div style="display:inline-block; margin: 0 -2px; max-width:20%; min-width:190px; vertical-align:top; width:100%;" class="stack-column">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                            <tr>
-                                                <td style="padding: 10px 10px;">
-                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 14px;text-align: left;">
-                                                        <tr>
-                                                            <td>
-                                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_maintenance1.min.png" width="200" height="" border="0" alt="alt_text" class="center-on-narrow" style="width: 100%; max-width: 200px; height: auto; background: #ffffff; font-family: sans-serif; font-size: 15px; line-height: 20px; color: #000000;">
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td style="font-family: sans-serif; font-size: 14px; line-height: 20px; color: #555555; padding-top: 12px;" class="stack-column-center">
-                                                                <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0 0 8px 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0 0 8px 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Surveillance du site</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0 0 8px 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0 0 8px 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Gestion des mises à jour</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0 0 8px 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0 0 8px 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Sauvegardes régulières</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Correction des bugs</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Support email rapide</td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </div>
-                                    <!--[if mso]>
-                                    </td>
-                                    <td valign="top" width="220">
-                                    <![endif]-->
-                                    <div style="display:inline-block; margin: 0 -2px; max-width:20%; min-width:190px; vertical-align:top; width:100%;" class="stack-column">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                            <tr>
-                                                <td style="padding: 10px 10px;">
-                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 14px;text-align: left;">
-                                                        <tr>
-                                                            <td>
-                                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_maintenance2pop.min.png" width="200" height="" border="0" alt="alt_text" class="center-on-narrow" style="width: 100%; max-width: 200px; height: auto; background: #ffffff; font-family: sans-serif; font-size: 15px; line-height: 20px; color: #000000;">
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td style="font-family: sans-serif; font-size: 14px; line-height: 20px; color: #555555; padding-top: 12px;" class="stack-column-center">
-                                                                <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0 0 8px 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0 0 8px 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Tout ce qui est inclus dans « Préventive »</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Optimisation des performances</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Modification du contenu</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Support prioritaire</td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </div>
-                                    <!--[if mso]>
-                                    </td>
-                                    <td valign="top" width="220">
-                                    <![endif]-->
-                                    <div style="display:inline-block; margin: 0 -2px; max-width:20%; min-width:190px; vertical-align:top; width:100%;" class="stack-column">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                            <tr>
-                                                <td style="padding: 10px 10px;">
-                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 14px;text-align: left;">
-                                                        <tr>
-                                                            <td>
-                                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_maintenance3.min.png" width="200" height="" border="0" alt="alt_text" class="center-on-narrow" style="width: 100%; max-width: 200px; height: auto; background: #ffffff; font-family: sans-serif; font-size: 15px; line-height: 20px; color: #000000;">
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td style="font-family: sans-serif; font-size: 14px; line-height: 20px; color: #555555; padding-top: 12px;" class="stack-column-center">
-                                                                <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0 0 8px 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0 0 8px 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Tout ce qui est inclus dans « Corrective »</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0 0 8px 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0 0 8px 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Ajout de contenus</td>
-                                                                    </tr>
-                                                                    <tr>
-                                                                        <td width="20" valign="top" style="padding: 0;"><span style="color: #E5293A; font-weight: 800; font-size: 13px; line-height: 20px; font-family: sans-serif;">&#10003;</span></td>
-                                                                        <td valign="top" style="padding: 0; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #555555;">Ajout de fonctionnalités</td>
-                                                                    </tr>
-                                                                </table>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </div>
-                                    <!--[if mso]>
-                                    </td>
-                                    </tr>
-                                    </table>
-                                    <![endif]-->
-                                </td>
-                            </tr>
-                        </table>
-                        <!--[if mso]>
-                        </td>
-                        </tr>
-                        </table>
-                        <![endif]-->
-                    </td>
-                </tr>
-                <!-- 3 Even Columns : END -->
-
-    <!---------------------------- BUTTON ---------------------------->
-	<!-- Set button background color at TD, link/text color at A and TD, font family ("sans-serif" or "Georgia, serif") at TD. For verification codes add "letter-spacing: 5px;". Link format: http://domain.com/?utm_source={{Campaign-Source}}&utm_medium=email&utm_content={{Button-Name}}&utm_campaign={{Campaign-Name}} -->
-	   <tr>
-		  <td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; padding-top: 15px; padding-bottom: 25px;" class="button">
-                <a href="https://comhugo.xyz/prestations/maintenance-de-site-web/" target="_blank" style="text-decoration: none;">
-				    <table border="0" cellpadding="0" cellspacing="0" align="center" style="max-width: 240px; min-width: 120px; border-collapse: collapse; border-spacing: 0; padding: 0;">
-                        <tr>
-                        <td align="center" valign="middle" style="padding: 12px 24px; margin: 0; text-decoration: none; border-collapse: collapse; border-spacing: 0; border-radius: 0px; -webkit-border-radius: 0px; -moz-border-radius: 0px; -khtml-border-radius: 0px;" bgcolor="#E5293A">
-                            <a target="_blank" style="text-decoration: none; color: #FFFFFF; font-family: sans-serif; font-size: 14px; font-weight: 700; line-height: 120%;" href="https://www.comhugo.xyz/prestations/webmastering/">
-						EN SAVOIR PLUS
-                            </a>
-                        </td>
-                    </tr>
-                </table>
-            </a>
-		</td>
-	</tr>
-<!--------- FIN BUTTON --------->
-
-
-	<!-- Set line color -->
-	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%;
-			padding-top: 25px;" class="line"><hr
-			color="#E0E0E0" align="center" width="100%" size="1" noshade style="margin: 0; padding: 0;" />
-		</td>
-	</tr>
-
-	<!-- PARAGRAPH -->
-	<!-- Set text color and font family ("sans-serif" or "Georgia, serif"). Duplicate all text styles in links, including line-height -->
-	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; font-size: 17px; font-weight: 400; line-height: 160%; padding-top: 20px; padding-bottom: 25px; color: #110020; font-family: sans-serif;" class="paragraph">
-				Hugo LEROY / 06 65 49 36 88 / <a href="mailto:pro.hugoleroy@gmail.com" target="_blank" style="color: #127DB3; font-family: sans-serif; font-size: 17px; font-weight: 400; line-height: 160%;">pro.hugoleroy@gmail.com</a>
-		</td>
-	</tr>
-
-<!-- End of WRAPPER -->
 </table>
 
-<!-- WRAPPER -->
-<!-- Set wrapper width (twice) -->
-<table border="0" cellpadding="0" cellspacing="0" align="center"
-	width="560" style="border-collapse: collapse; border-spacing: 0; padding: 0; width: inherit; max-width: 560px;" class="wrapper">
-
-	<!-- SOCIAL NETWORKS -->
-	<!-- Image text color should be opposite to background color. Set your url, image src, alt and title. Alt text should fit the image size. Real image size should be x2 -->
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#FFB103" style="border-collapse: collapse; width: 100%; background-color: #FFB103;">
 	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; padding-top: 25px;" class="social-icons">
-            <table width="256" border="0" cellpadding="0" cellspacing="0" align="center" style="border-collapse: collapse; border-spacing: 0; padding: 0;">
-			<tr>
-
-				<!-- ICON 1 -->
-				<td align="center" valign="middle" style="margin: 0; padding: 0; padding-left: 10px; padding-right: 10px; border-collapse: collapse; border-spacing: 0;"><a target="_blank" href="https://www.facebook.com/comhugodesign"
-				style="text-decoration: none;"><img border="0" vspace="0" hspace="0" style="padding: 0; margin: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; border: none; display: inline-block; color: #110020;" alt="F" title="Facebook" width="280" height="70" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/retrouvez-moi-sur-Facebook.min.jpg"></a></td>
-			</tr>
+		<td align="center" valign="top" bgcolor="#FFB103" class="sec-tight pad-mobile" style="background-color: #FFB103; padding: 44px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+						<div class="ff-title" style="font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 30px; font-weight: 900; line-height: 104%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Votre site n'est plus suivi.</div>
+						<div style="padding-top: 12px; font-size: 16px; line-height: 162%; color: #0C001C;">Vous recevez cet email car votre site web, créé par mes soins, n'est plus couvert par la maintenance annuelle. <strong>Pensez à renouveler votre contrat</strong> afin de garder votre site sécurisé et en bonne santé.</div>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 26px 0 0 0;">
+						<table border="0" cellpadding="0" cellspacing="0" align="center" class="btn-big" style="border-collapse: separate;">
+							<tr>
+								<td align="center" valign="middle" bgcolor="#0C001C" style="background-color: #0C001C; border-radius: 40px; ">
+									<a target="_blank" style="display: inline-block; padding: 18px 34px; text-decoration: none; color: #FFFFFF; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 1px; line-height: 120%;" href="mailto:pro.hugoleroy@gmail.com?subject=Renouvellement%20de%20mon%20contrat%20de%20maintenance%20de%20site%20web&amp;body=Bonjour%20Hugo%2C%0D%0A%0D%0AJe%20souhaite%20renouveler%20mon%20contrat%20de%20maintenance%20pour%20mon%20site%20web.%0D%0A%0D%0A">RENOUVELER MA MAINTENANCE &rarr;</a>
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
 			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
 		</td>
 	</tr>
-
-<!-- End of WRAPPER -->
 </table>
 
-    <!-- Full Bleed Background Section : BEGIN -->
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top:25px; background-color: #110020;">
-            <tr>
-                <td valign="top">
-                    <div style="max-width: 600px; margin: auto;" class="email-container">
-                        <!--[if mso]>
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600">
-                        <tr>
-                        <td>
-                        <![endif]-->
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            <tr>
-                                <td style="padding: 20px; text-align: center; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #ffffff;">
-                                    <p style="margin: 0;">Vous recevez cet email car vous êtes client auprès de Hugo Leroy (Com'Hugo). Si vous ne souhaitez plus recevoir ce genre d'email, merci de me prévenir à l'adresse pro.hugoleroy@gmail.com.</p>
-                                </td>
-                            </tr>
-                        </table>
-                        <!--[if mso]>
-                        </td>
-                        </tr>
-                        </table>
-                        <![endif]-->
-                    </div>
-                </td>
-            </tr>
-        </table>
-        <!-- Full Bleed Background Section : END -->
+<!-- ============ IMAGE ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="border-collapse: collapse; width: 100%; background-color: #FFFFFF;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#FFFFFF" class="pad-mobile" style="background-color: #FFFFFF; padding: 0 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top" style="padding: 0;">
+						<a target="_blank" style="text-decoration: none;" href="https://comhugo.xyz/">
+							<img border="0" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_MAJterminee_2026.min.webp" alt="Maintenance de votre site web expirée" title="Maintenance expirée" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border: none; outline: none; border-radius: 0 0 14px 14px; color: #0C001C; font-size: 13px;" />
+						</a>
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
 
-<!-- End of SECTION / BACKGROUND -->
-</td></tr></table>
+<!-- ============ CITATION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="border-collapse: collapse; width: 100%; background-color: #FFFFFF;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#FFFFFF" class="sec-tight pad-mobile" style="background-color: #FFFFFF; padding: 44px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="left" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse;">
+							<tr>
+								<td width="4" bgcolor="#FFB103" style="width: 4px; background-color: #FFB103; font-size: 0; line-height: 0;">&nbsp;</td>
+								<td class="lead" valign="top" style="padding: 2px 0 2px 20px; font-size: 17px; line-height: 165%; color: #3D3349;">
+									Sans maintenance, plus personne ne surveille votre site : mises à jour, sauvegardes et sécurité ne sont plus assurées. Je reste à votre disposition pour <strong style="color: #0C001C;">reprendre le suivi de votre site</strong> et vous permettre de vous concentrer sur votre activité principale. N'hésitez pas à me contacter si vous avez des questions.
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
+
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#F5F3F8" style="border-collapse: collapse; width: 100%; background-color: #F5F3F8;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#F5F3F8" class="sec pad-mobile" style="background-color: #F5F3F8; padding: 56px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; padding: 0 0 30px 0;">
+						<div style="font-size: 11px; font-weight: 800; letter-spacing: 3px; line-height: 120%; color: #E5293A; text-transform: uppercase;">Pourquoi une maintenance</div>
+						<div class="section-title ff-title" style="padding-top: 8px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 36px; font-weight: 900; line-height: 102%; letter-spacing: 0.5px; text-transform: uppercase; color: #0C001C;">Un site web, ça s'entretient</div>
+						<div style="padding-top: 14px; font-size: 15px; line-height: 160%; color: #6B6178;">Un site web, c'est comme une voiture : sans révisions régulières, il finit par ne plus rouler comme il faut&nbsp;! Moteurs de recherche, navigateurs et logiciels évoluent sans arrêt : votre site doit suivre pour rester performant et éviter les pannes.</div>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+						<tr>
+							<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-securite.png" width="44" height="44" border="0" alt="Sécurité" style="display: block; width: 44px; height: 44px; border: none; font-size: 11px; color: #6B6178;" />
+								<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Sécurité</div>
+								<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">WordPress, thème, extensions et PHP à jour : les failles sont corrigées avant d'être exploitées.</div>
+							</td>
+							<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+							<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+							<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-performance.png" width="44" height="44" border="0" alt="Performance" style="display: block; width: 44px; height: 44px; border: none; font-size: 11px; color: #6B6178;" />
+								<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Performance</div>
+								<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Un site rapide, un cache optimisé et une base de données propre : vos visiteurs et Google apprécient.</div>
+							</td>
+						</tr>
+						<tr><td colspan="4" height="12" style="height: 12px; font-size: 0; line-height: 0;">&nbsp;</td></tr>
+						<tr>
+							<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-compatibilite.png" width="44" height="44" border="0" alt="Compatibilité" style="display: block; width: 44px; height: 44px; border: none; font-size: 11px; color: #6B6178;" />
+								<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Compatibilité</div>
+								<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Votre site reste compatible avec les nouveaux navigateurs, mobiles et versions de logiciels.</div>
+							</td>
+							<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+							<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+							<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-modification.png" width="44" height="44" border="0" alt="Modification" style="display: block; width: 44px; height: 44px; border: none; font-size: 11px; color: #6B6178;" />
+								<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Modification</div>
+								<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Textes, photos, actualités : selon votre formule, votre contenu est mis à jour pour vous.</div>
+							</td>
+						</tr>
+						<tr><td colspan="4" height="12" style="height: 12px; font-size: 0; line-height: 0;">&nbsp;</td></tr>
+						<tr>
+							<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-sauvegarde.png" width="44" height="44" border="0" alt="Sauvegardes" style="display: block; width: 44px; height: 44px; border: none; font-size: 11px; color: #6B6178;" />
+								<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Sauvegardes</div>
+								<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Des copies régulières de votre site : en cas de problème, on restaure rapidement.</div>
+							</td>
+							<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+							<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+							<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_icon-assistance.png" width="44" height="44" border="0" alt="Assistance" style="display: block; width: 44px; height: 44px; border: none; font-size: 11px; color: #6B6178;" />
+								<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Assistance</div>
+								<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Un bug, une question ? Un interlocuteur direct qui connaît déjà votre site.</div>
+							</td>
+						</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
+
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="border-collapse: collapse; width: 100%; background-color: #FFFFFF;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#FFFFFF" class="sec pad-mobile" style="background-color: #FFFFFF; padding: 56px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; padding: 0 0 30px 0;">
+						<div style="font-size: 11px; font-weight: 800; letter-spacing: 3px; line-height: 120%; color: #00A08D; text-transform: uppercase;">Les formules</div>
+						<div class="section-title ff-title" style="padding-top: 8px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 36px; font-weight: 900; line-height: 102%; letter-spacing: 0.5px; text-transform: uppercase; color: #0C001C;">Choisissez votre niveau de suivi</div>
+						<div style="padding-top: 14px; font-size: 15px; line-height: 160%; color: #6B6178;">Trois formules de maintenance, de la surveillance essentielle à l'accompagnement complet.</div>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse;">
+							<tr>
+							<td class="col3" width="32%" valign="top" bgcolor="#F5F3F8" style="background-color: #F5F3F8; border-radius: 12px; padding: 14px 14px 16px 14px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/maintenance-essentielle.min.webp" width="170" border="0" alt="Formule Essentielle" style="display: block; width: 100%; max-width: 200px; height: auto; margin: 0 auto; border: none; border-radius: 8px; font-size: 12px; color: #6B6178;" />
+								<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; margin-top: 14px; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Surveillance du site</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Gestion des mises à jour</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Sauvegardes régulières</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Correction des bugs</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Support email rapide</td>
+										</tr>
+								</table>
+							</td>
+							<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+							<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+							<td class="col3" width="32%" valign="top" bgcolor="#F5F3F8" style="background-color: #F5F3F8; border-radius: 12px; padding: 14px 14px 16px 14px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/maintenance-classique-pop.min.webp" width="170" border="0" alt="Formule Classique" style="display: block; width: 100%; max-width: 200px; height: auto; margin: 0 auto; border: none; border-radius: 8px; font-size: 12px; color: #6B6178;" />
+								<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; margin-top: 14px; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Tout ce qui est inclus dans « Essentielle »</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Optimisation des performances</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Modification du contenu</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Support prioritaire</td>
+										</tr>
+								</table>
+							</td>
+							<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+							<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+							<td class="col3" width="32%" valign="top" bgcolor="#F5F3F8" style="background-color: #F5F3F8; border-radius: 12px; padding: 14px 14px 16px 14px;">
+								<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/maintenance-premium.min.webp" width="170" border="0" alt="Formule Premium" style="display: block; width: 100%; max-width: 200px; height: auto; margin: 0 auto; border: none; border-radius: 8px; font-size: 12px; color: #6B6178;" />
+								<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; margin-top: 14px; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Tout ce qui est inclus dans « Classique »</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Ajout de contenus</td>
+										</tr>
+										<tr>
+											<td width="20" valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; font-weight: 800; color: #E5293A;">&#10003;</td>
+											<td valign="top" style="padding: 0 0 8px 0; font-size: 13px; line-height: 20px; color: #3D3349;">Ajout de fonctionnalités</td>
+										</tr>
+								</table>
+							</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 40px 0 0 0;">
+						<table border="0" cellpadding="0" cellspacing="0" align="center" class="btn-big" style="border-collapse: separate;">
+							<tr>
+								<td align="center" valign="middle" bgcolor="#E5293A" style="background-color: #E5293A; border-radius: 40px; box-shadow: 0 8px 22px rgba(229, 41, 58, 0.30);">
+									<a target="_blank" style="display: inline-block; padding: 18px 34px; text-decoration: none; color: #FFFFFF; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 1px; line-height: 120%;" href="https://www.comhugo.xyz/prestations/webmastering/">DÉCOUVRIR LES FORMULES &rarr;</a>
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 40px 0 0 0;">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; border-top: 1px solid #ECE8F1;">
+							<tr>
+								<td align="center" valign="top" style="padding: 28px 0 0 0; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 175%; color: #0C001C;">
+									<strong style="font-size: 17px; letter-spacing: 0.5px;">Hugo LEROY</strong><br />
+									<a href="tel:0665493688" style="color: #0C001C; font-weight: 700; text-decoration: none;">06 65 49 36 88</a><br />
+									<a href="mailto:pro.hugoleroy@gmail.com" target="_blank" style="color: #127DB3; font-weight: 600; text-decoration: none;">pro.hugoleroy@gmail.com</a>
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
+
+<!-- BANDE BICOLORE -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; width: 100%;">
+	<tr>
+		<td width="50%" height="4" bgcolor="#00A08D" style="height: 4px; font-size: 0; line-height: 0; background-color: #00A08D;">&nbsp;</td>
+		<td width="50%" height="4" bgcolor="#E5293A" style="height: 4px; font-size: 0; line-height: 0; background-color: #E5293A;">&nbsp;</td>
+	</tr>
+</table>
+
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#0C001C" style="border-collapse: collapse; width: 100%; background-color: #0C001C;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#0C001C" class="sec-tight pad-mobile" style="background-color: #0C001C; padding: 40px 40px 44px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top">
+						<a target="_blank" href="https://www.facebook.com/comhugodesign" style="text-decoration: none;">
+							<img border="0" style="display: inline-block; border: none; outline: none; max-width: 100%; height: auto; border-radius: 8px; color: #FFFFFF; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 13px;" alt="Retrouvez-moi sur Facebook" title="Facebook" width="240" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/retrouvez-moi-sur-Facebook.min.jpg" />
+						</a>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 22px 0 0 0; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 12px; line-height: 165%; color: #8F84A0;">
+						Vous recevez cet email car vous êtes client auprès de Hugo Leroy (Com'Hugo). Si vous ne souhaitez plus recevoir ce genre d'email, merci de me prévenir à l'adresse <a href="mailto:pro.hugoleroy@gmail.com" style="color: #3FD8C4; text-decoration: none;">pro.hugoleroy@gmail.com</a>.
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
 
 </body>
 </html>

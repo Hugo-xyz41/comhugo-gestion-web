@@ -26,13 +26,15 @@ describe("délai avant l'échéance", () => {
 });
 
 describe("modèle de Hugo", () => {
-  it("« Fin du contrat dans 30 jours » est variable ; aucune variable inconnue", () => {
-    expect(MODELE_HUGO).toContain("Fin du contrat {{delai_echeance}}");
-    expect(MODELE_HUGO).not.toContain("dans 30 jours");
+  it("« Expiration dans 30 jours » est variable (bandeau et aperçu) ; aucune variable inconnue", () => {
+    expect(MODELE_HUGO).toContain("Expiration {{delai_echeance}}");
+    expect(MODELE_HUGO).toContain("arrive à échéance {{delai_echeance}}");
+    expect(MODELE_HUGO).not.toMatch(/30(&zwnj;)? jours/);
     expect(variablesInconnues(MODELE_HUGO)).toEqual([]);
-    // Prénom absent : « Bonjour ! » sans espace en trop.
-    expect(remplirVariablesHtml(MODELE_HUGO, { site: "Boulangerie", echeance: "30 juin 2030" })).toContain("Bonjour ! Petit message amical : le contrat de maintenance de votre site Boulangerie se termine le 30 juin 2030.");
-    expect(remplirVariablesHtml(MODELE_HUGO, { delai_echeance: delaiEcheance(15) })).toContain("Fin du contrat dans 15 jours");
+    const rempli = remplirVariablesHtml(MODELE_HUGO, { delai_echeance: delaiEcheance(15) });
+    expect(rempli).toContain("Expiration dans 15 jours");
+    expect(rempli).toContain("arrive à échéance dans 15 jours");
+    expect(remplirVariablesHtml(MODELE_HUGO, { delai_echeance: delaiEcheance(1) })).toContain("Expiration demain");
   });
   it("rempli pour l'envoi : notes de travail retirées, commentaires Outlook conservés", () => {
     const html = rendreModeleHtml(MODELE_HUGO, { delai_echeance: "dans 30 jours" });
@@ -45,9 +47,9 @@ describe("modèle de Hugo", () => {
   });
   it("version texte lisible : textes, boutons et liens, sans balises ni styles", () => {
     const texte = htmlVersTexte(remplirVariablesHtml(MODELE_HUGO, { delai_echeance: "dans 30 jours" }));
-    expect(texte).toContain("Le contrat de maintenance de votre site web arrive bientôt à expiration.");
-    expect(texte).toContain("Fin du contrat dans 30 jours");
-    expect(texte).toContain("EN SAVOIR PLUS (https://www.comhugo.xyz/prestations/webmastering/)");
+    expect(texte).toContain("Le contrat de maintenance de votre site web arrive bientôt");
+    expect(texte).toContain("Expiration dans 30 jours");
+    expect(texte).toContain("DÉCOUVRIR LES FORMULES → (https://www.comhugo.xyz/prestations/webmastering/)");
     expect(texte).toContain("Sécurité");
     expect(texte).toContain("✓");
     expect(texte).not.toMatch(/[<>{}]|mso|border-collapse/);

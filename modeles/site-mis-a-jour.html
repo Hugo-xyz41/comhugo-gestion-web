@@ -1,280 +1,355 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr">
 <head>
-	<meta http-equiv="content-type" content="text/html; charset=utf-8">
-  	<meta name="viewport" content="width=device-width, initial-scale=1.0;">
- 	<meta name="format-detection" content="telephone=no"/>
+	<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+	<meta name="x-apple-disable-message-reformatting" />
+	<meta name="color-scheme" content="light" />
+	<meta name="supported-color-schemes" content="light" />
 
-	<!-- Responsive Mobile-First Email Template by Konstantin Savchenko, 2015.
-	https://github.com/konsav/email-templates/  -->
+	<!-- Typo titres : Big Shoulders Display (Google Fonts) -->
+	<!--[if mso]>
+	<style type="text/css">.ff-title { font-family: Impact, Arial, sans-serif !important; }</style>
+	<![endif]-->
 
-	<style>
-/* Reset styles */
-body { margin: 0; padding: 0; min-width: 100%; width: 100% !important; height: 100% !important;}
-body, table, td, div, p, a { -webkit-font-smoothing: antialiased; text-size-adjust: 100%; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; line-height: 100%; }
-table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; border-spacing: 0; }
-img { border: 0; line-height: 100%; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
-#outlook a { padding: 0; }
-.ReadMsgBody { width: 100%; } .ExternalClass { width: 100%; }
-.ExternalClass, .ExternalClass p, .ExternalClass span, .ExternalClass font, .ExternalClass td, .ExternalClass div { line-height: 100%; }
+	<style type="text/css">
+		@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&display=swap');
+		body { margin: 0; padding: 0; min-width: 100%; width: 100% !important; height: 100% !important; background-color: #FFFFFF; }
+		body, table, td, div, p, a { -webkit-font-smoothing: antialiased; text-size-adjust: 100%; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+		table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; border-spacing: 0; }
+		img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+		#outlook a { padding: 0; }
+		a { color: #127DB3; text-decoration: none; }
 
-/* Rounded corners for advanced mail clients only */
-@media all and (min-width: 560px) {
-	.container { border-radius: 8px; -webkit-border-radius: 8px; -moz-border-radius: 8px; -khtml-border-radius: 8px;}
-}
+		/* Neutralise les liens automatiques (dates, adresses, numéros) */
+		a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
 
-/* Set color for auto links (addresses, dates, etc.) */
-a, a:hover {
-	color: #127DB3;
-}
-.footer a, .footer a:hover {
-	color: #999999;
-}
+		@media only screen and (max-width: 520px) {
+			.col { display: block !important; width: 100% !important; box-sizing: border-box; }
+			.col-gap { display: none !important; }
+			.br-desk { display: none !important; }
+			.col-spacer { display: block !important; height: 12px !important; line-height: 12px !important; }
+			.pad-mobile { padding-left: 22px !important; padding-right: 22px !important; }
+			.pad-band { padding-left: 14px !important; padding-right: 14px !important; }
+			.title { font-size: 30px !important; line-height: 102% !important; }
+			.section-title { font-size: 30px !important; }
+			.sec { padding-top: 40px !important; padding-bottom: 40px !important; }
+			.sec-tight { padding-top: 32px !important; padding-bottom: 32px !important; }
+			.lead { font-size: 16px !important; }
+			.btn-big a { padding: 16px 24px !important; font-size: 13px !important; }
+		}
+	</style>
 
- 	</style>
-
-	<!-- MESSAGE SUBJECT -->
-	<title>Suivi de maintenance de votre site web.</title>
-
+	<title>Votre site web a été mis à jour.</title>
 </head>
 
-<!-- BODY -->
-<!-- Set message background color (twice) and text color (twice) -->
-<body topmargin="0" rightmargin="0" bottommargin="0" leftmargin="0" marginwidth="0" marginheight="0" width="100%" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; width: 100%; height: 100%; -webkit-font-smoothing: antialiased; text-size-adjust: 100%; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; line-height: 100%; background-color: #F0F0F0; color: #110020;" bgcolor="#F0F0F0" text="#110020">
+<body topmargin="0" rightmargin="0" bottommargin="0" leftmargin="0" marginwidth="0" marginheight="0" width="100%" style="margin: 0; padding: 0; width: 100%; background-color: #FFFFFF; color: #0C001C;" bgcolor="#FFFFFF" text="#0C001C">
 
-<!-- SECTION / BACKGROUND -->
-<!-- Set message background color one again -->
-<table width="100%" align="center" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; width: 100%;" class="background"><tr><td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0;" bgcolor="#F0F0F0">
+<!-- PREHEADER -->
+<div style="display: none; visibility: hidden; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; height: 0; max-height: 0; max-width: 0; color: #FFFFFF;">
+	Mise à jour effectuée : votre site est sécurisé, sauvegardé et en parfaite santé.&nbsp;&#847;&nbsp;&#847;&nbsp;&#847;&nbsp;&#847;&nbsp;&#847;&nbsp;&#847;
+</div>
 
-<!----------------------- WRAPPER ---------------------------->
-<!-- Set wrapper width (twice) -->
-<table border="0" cellpadding="0" cellspacing="0" align="center" width="560" style="border-collapse: collapse; border-spacing: 0; padding: 0; width: inherit; max-width: 560px;" class="wrapper">
-
+<!-- ============ EN-TÊTE ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#0C001C" style="border-collapse: collapse; width: 100%; background-color: #0C001C;">
 	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; padding-top: 20px; padding-bottom: 10px;">
-
-			<!-- PREHEADER -->
-			<!-- Set text color to background color -->
-			<div style="display: none; visibility: hidden; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; height: 0; max-height: 0; max-width: 0;
-			color: #F0F0F0;" class="preheader">
-				Suivi de maintenance de votre site web. Gardez votre site en bonne santé et optimisez ses performances / possibilités.</div>
-
-			<!-- LOGO -->
-			<!-- Image text color should be opposite to background color. Set your url, image src, alt and title. Alt text should fit the image size. Real image size should be x2. URL format: http://domain.com/?utm_source={{Campaign-Source}}&utm_medium=email&utm_content=logo&utm_campaign={{Campaign-Name}} -->
-			<a target="_blank" style="text-decoration: none;" href="https://comhugo.xyz/"><img border="0" vspace="0" hspace="0" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/logo-comhugo-gris.jpg" width="130" height="130" alt="Logo" title="Logo Com'Hugo" style=" color: #110020; margin: 0; padding: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; border: none; display: block;" /></a>
-
-		</td>
-	</tr>
-    <tr>
-        <td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; font-size: 13px; font-weight: 400; line-height: 120%; padding-top: 5px; padding-bottom: 20px; color: #999999; font-family: sans-serif;" class="footer">
-
-            Un problème d'affichage ? <a href="https://www.comhugo.xyz/DOCS/NEWSLETTER/NEWS-maj-siteweb.html">Voir dans le navigateur</a>
-
-
-				<!-- ANALYTICS -->
-				<!-- http://www.google-analytics.com/collect?v=1&tid={{UA-Tracking-ID}}&cid={{Client-ID}}&t=event&ec=email&ea=open&cs={{Campaign-Source}}&cm=email&cn={{Campaign-Name}} -->
-				<img width="1" height="1" border="0" vspace="0" hspace="0" style="margin: 0; padding: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; border: none; display: block;"
-				src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/social-icons/facebook.png" />
-		</td>
-    </tr>
-
-</table>
-<!----------------------- End of WRAPPER ----------------------->
-
-
-<!----------------------- WRAPPER / CONTEINER ----------------------->
-<!-- Set conteiner background color -->
-<table border="0" cellpadding="0" cellspacing="0" align="center"
-	bgcolor="#FFFFFF"
-	width="560" style="border-collapse: collapse; border-spacing: 0; padding: 0; width: inherit;
-	max-width: 560px;" class="container">
-
-	<!-- HEADER -->
-	<!-- Set text color and font family ("sans-serif" or "Georgia, serif") -->
-	<tr>
-		<td align="center" valign="top" style="background-color:#F0F0F0; border-collapse: collapse; border-spacing: 0; margin: 0; padding-left: 8.25%; padding-right: 8.25%; padding-top: 15px; padding-bottom: 15px; width: 87.5%; font-size: 25px; font-weight: 900; line-height: 130%; color: #00A08D; font-family: sans-serif;" class="header">
-				Votre site web est en parfaite santé.
-		</td>
-	</tr>
-
-
-	<!-- HERO IMAGE -->
-	<!-- Image text color should be opposite to background color. Set your url, image src, alt and title. Alt text should fit the image size. Real image size should be x2 (wrapper x2). Do not set height for flexible images (including "auto"). URL format: http://domain.com/?utm_source={{Campaign-Source}}&utm_medium=email&utm_content={{Ìmage-Name}}&utm_campaign={{Campaign-Name}} -->
-	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-top: 0px;" class="hero"><a target="_blank" style="text-decoration: none;" href="https://comhugo.xyz/">
-            <img border="0" vspace="0" hspace="0" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_MAJeffectueeok.jpg" alt="Please enable images to view this content" title="Hero Image" width="560" style="width: 100%; max-width: 560px; color: #110020; font-size: 13px; margin: 0; padding: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; border: none; display: block;"/></a></td>
-	</tr>
-    <!-- FIN HERO IMAGE -->
-
-	<!-- PARAGRAPH -->
-	<!-- Set text color and font family ("sans-serif" or "Georgia, serif"). Duplicate all text styles in links, including line-height -->
-	<tr>
-		<td align="center" valign="top" style="background-color:rgb(240, 240, 240);
-; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; font-size: 15px; font-weight: 400; line-height: 160%; padding-bottom:25px; padding-top: 25px; color: #110020; font-family: sans-serif;" class="paragraph">
-				Je reste à votre disposition pour garantir le bon fonctionnement de vos outils web, vous permettant de vous concentrer sur votre activité principale. N'hésitez pas à me contacter si vous avez des questions.
-		</td>
-	</tr>
-
-
-<tr>
-		<td align="center" valign="top" style="background-color:#110020; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-bottom: 3px; padding-left: 6.25%; padding-right: 6.25%; font-size: 22px; font-weight: 450; line-height: 150%; padding-top: 5px; padding-bottom: 5px; color: #ffffff; font-family: sans-serif;" class="subheader">
-				<b>UN AVIS À ME DONNER ?</b>
-		</td>
-</tr>
-
-    <!-- 3 Even Columns : BEGIN -->
-                <tr>
-                    <td height="100%" valign="top" width="100%" style="padding: 10px 0; background-color: #ffffff;">
-                        <!--[if mso]>
-                        <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="660">
-                        <tr>
-                        <td valign="top" width="660">
-                        <![endif]-->
-                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:660px;">
-                            <tr>
-                                <td align="center" valign="top" style="font-size:0;">
-                                    <!--[if mso]>
-                                    <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="660">
-                                    <tr>
-                                    <td valign="top" width="220">
-                                    <![endif]-->
-                                    <div style="display:inline-block; margin: 0 -2px; max-width:20%; min-width:250px; vertical-align:top; width:100%;" class="stack-column">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                            <tr>
-                                                <td style="padding: 10px 10px;">
-                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 14px;text-align: left;">
-                                                        <tr>
-                                                            <td>
-                                                                <a target="_blank" style="text-decoration: none;" href="https://g.page/r/CWW4HUKk7dEhEAg/review">
-                                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/Deposer-un-avis-google.jpg" width="200" height="" border="0" alt="alt_text" class="center-on-narrow" style="width: 100%; max-width: 200px; height: auto; background: #dddddd; font-family: sans-serif; font-size: 15px; line-height: 20px; color: #555555;"></a>
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td style="font-family: sans-serif; font-size: 15px; line-height: 20px; color: #555555; padding-top: 10px;" class="stack-column-center">
-                                                                <p style="margin: auto;"><a target="_blank" style="text-decoration: none;" href="https://g.page/r/CWW4HUKk7dEhEAg/review">Donner son avis sur Google</a></p>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </div>
-                                    <!--[if mso]>
-                                    </td>
-                                    <td valign="top" width="220">
-                                    <![endif]-->
-                                    <div style="display:inline-block; margin: 0 -2px; max-width:20%; min-width:250px; vertical-align:top; width:100%;" class="stack-column">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                            <tr>
-                                                <td style="padding: 10px 10px;">
-                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 14px;text-align: left;">
-                                                        <tr>
-                                                            <td>
-                                                               <a target="_blank" style="text-decoration: none;" href="https://www.facebook.com/comhugodesign/reviews/">
-                                                                <img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/Deposer-un-avis-facebook.jpg" width="200" height="" border="0" alt="alt_text" class="center-on-narrow" style="width: 100%; max-width: 200px; height: auto; background: #dddddd; font-family: sans-serif; font-size: 15px; line-height: 20px; color: #555555;"></a>
-                                                            </td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td style="font-family: sans-serif; font-size: 15px; line-height: 20px; color: #555555; padding-top: 10px;" class="stack-column-center">
-                                                                <p style="margin: auto;"><a target="_blank" style="text-decoration: none;" href="https://www.facebook.com/comhugodesign/reviews/">Donner son avis sur Facebook</a></p>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </div>
-                                    <!--[if mso]>
-                                    </td>
-
-                                    </tr>
-                                    </table>
-                                    <![endif]-->
-                                </td>
-                            </tr>
-                        </table>
-                        <!--[if mso]>
-                        </td>
-                        </tr>
-                        </table>
-                        <![endif]-->
-                    </td>
-                </tr>
-                <!-- 3 Even Columns : END -->
-
-
-	<!-- Set line color -->
-	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%;
-			padding-top: 25px;" class="line"><hr
-			color="#E0E0E0" align="center" width="100%" size="1" noshade style="margin: 0; padding: 0;" />
-		</td>
-	</tr>
-
-	<!-- PARAGRAPH -->
-	<!-- Set text color and font family ("sans-serif" or "Georgia, serif"). Duplicate all text styles in links, including line-height -->
-	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; font-size: 17px; font-weight: 400; line-height: 160%; padding-top: 20px; padding-bottom: 25px; color: #110020; font-family: sans-serif;" class="paragraph">
-				Hugo LEROY / 06 65 49 36 88 / <a href="mailto:pro.hugoleroy@gmail.com" target="_blank" style="color: #127DB3; font-family: sans-serif; font-size: 17px; font-weight: 400; line-height: 160%;">pro.hugoleroy@gmail.com</a>
-		</td>
-	</tr>
-
-<!-- End of WRAPPER -->
-</table>
-
-<!-- WRAPPER -->
-<!-- Set wrapper width (twice) -->
-<table border="0" cellpadding="0" cellspacing="0" align="center"
-	width="560" style="border-collapse: collapse; border-spacing: 0; padding: 0; width: inherit; max-width: 560px;" class="wrapper">
-
-	<!-- SOCIAL NETWORKS -->
-	<!-- Image text color should be opposite to background color. Set your url, image src, alt and title. Alt text should fit the image size. Real image size should be x2 -->
-	<tr>
-		<td align="center" valign="top" style="border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; padding-left: 6.25%; padding-right: 6.25%; width: 87.5%; padding-top: 25px;" class="social-icons">
-            <table width="256" border="0" cellpadding="0" cellspacing="0" align="center" style="border-collapse: collapse; border-spacing: 0; padding: 0;">
-			<tr>
-
-				<!-- ICON 1 -->
-				<td align="center" valign="middle" style="margin: 0; padding: 0; padding-left: 10px; padding-right: 10px; border-collapse: collapse; border-spacing: 0;"><a target="_blank" href="https://www.facebook.com/comhugodesign"
-				style="text-decoration: none;"><img border="0" vspace="0" hspace="0" style="padding: 0; margin: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; border: none; display: inline-block; color: #110020;" alt="F" title="Facebook" width="280" height="70" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/retrouvez-moi-sur-Facebook.min.jpg"></a></td>
-			</tr>
+		<td align="center" valign="top" bgcolor="#0C001C" class="pad-mobile" style="background-color: #0C001C; padding: 16px 40px 0 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="right" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 11px; line-height: 140%; color: #8F84A0;">
+						<a href="https://www.comhugo.xyz/DOCS/NEWSLETTER/NEWS-maj-siteweb.html" target="_blank" style="color: #8F84A0; text-decoration: underline;">Voir dans le navigateur</a>
+						<!-- ANALYTICS (pixel conservé) -->
+						<img width="1" height="1" border="0" alt="" style="display: block; margin: 0; padding: 0; border: none;" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/social-icons/facebook.png" />
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 14px 0 0 0;">
+						<a target="_blank" style="text-decoration: none;" href="https://comhugo.xyz/">
+							<img border="0" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/logo-comhugo.min.webp" width="160" alt="Com'Hugo" title="Com'Hugo" style="display: block; width: 160px; max-width: 100%; height: auto; border: none; outline: none; color: #FFFFFF; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 22px; font-weight: 900;" />
+						</a>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 28px 0 0 0; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="border-collapse: separate;">
+							<tr>
+								<td align="center" style="padding: 7px 16px 7px 12px; background-color: #0F2A2E; border: 1px solid #00A08D; border-radius: 30px; font-size: 11px; font-weight: 700; letter-spacing: 2px; line-height: 120%; color: #3FD8C4; text-transform: uppercase;">
+									<span style="display: inline-block; width: 16px; height: 16px; line-height: 16px; border-radius: 16px; background-color: #00A08D; color: #0C001C; font-size: 10px; text-align: center; letter-spacing: 0;">&#10003;</span>&nbsp; Mise à jour effectuée
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" class="title ff-title" style="padding: 16px 20px 32px 20px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 38px; font-weight: 900; line-height: 100%; letter-spacing: 0.5px; text-transform: uppercase; color: #FFFFFF;">
+						Votre site web a été mis à jour,<br class="br-desk" /> et il est en <span style="color: #3FD8C4;">parfaite santé</span>.
+					</td>
+				</tr>
+				<!-- BANNIÈRE -->
+				<tr>
+					<td align="center" valign="top" style="padding: 0;">
+						<a target="_blank" style="text-decoration: none;" href="https://comhugo.xyz/">
+							<img border="0" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/newsletter_MAJeffectuee_2026.min.webp" alt="Votre site web a été mis à jour" title="Site web mis à jour" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border: none; outline: none; border-radius: 14px 14px 0 0; color: #FFFFFF; font-size: 13px;" />
+						</a>
+					</td>
+				</tr>
 			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
 		</td>
 	</tr>
-
-<!-- End of WRAPPER -->
 </table>
 
-    <!-- Full Bleed Background Section : BEGIN -->
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top:25px; background-color: #110020;">
-            <tr>
-                <td valign="top">
-                    <div style="max-width: 600px; margin: auto;" class="email-container">
-                        <!--[if mso]>
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600">
-                        <tr>
-                        <td>
-                        <![endif]-->
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            <tr>
-                                <td style="padding: 20px; text-align: center; font-family: sans-serif; font-size: 13px; line-height: 20px; color: #ffffff;">
-                                    <p style="margin: 0;">Vous recevez cet email car vous êtes client auprès de Hugo Leroy (Com'Hugo). Si vous ne souhaitez plus recevoir ce genre d'email, merci de me prévenir à l'adresse pro.hugoleroy@gmail.com.</p>
-                                </td>
-                            </tr>
-                        </table>
-                        <!--[if mso]>
-                        </td>
-                        </tr>
-                        </table>
-                        <![endif]-->
-                    </div>
-                </td>
-            </tr>
-        </table>
-        <!-- Full Bleed Background Section : END -->
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="border-collapse: collapse; width: 100%; background-color: #FFFFFF;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#FFFFFF" class="sec-tight pad-mobile" style="background-color: #FFFFFF; padding: 44px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="left" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse;">
+							<tr>
+								<td width="4" bgcolor="#00A08D" style="width: 4px; background-color: #00A08D; font-size: 0; line-height: 0;">&nbsp;</td>
+								<td class="lead" valign="top" style="padding: 2px 0 2px 20px; font-size: 17px; line-height: 165%; color: #3D3349;">
+									Je reste à votre disposition pour garantir le bon fonctionnement de vos outils web, vous permettant de vous concentrer sur <strong style="color: #0C001C;">votre activité principale</strong>. N'hésitez pas à me contacter si vous avez des questions.
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
 
-<!-- End of SECTION / BACKGROUND -->
-</td></tr></table>
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#F5F3F8" style="border-collapse: collapse; width: 100%; background-color: #F5F3F8;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#F5F3F8" class="sec pad-mobile" style="background-color: #F5F3F8; padding: 56px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; padding: 0 0 30px 0;">
+						<div style="font-size: 11px; font-weight: 800; letter-spacing: 3px; line-height: 120%; color: #E5293A; text-transform: uppercase;">Vous avez fait le bon choix</div>
+						<div class="section-title ff-title" style="padding-top: 8px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 36px; font-weight: 900; line-height: 102%; letter-spacing: 0.5px; text-transform: uppercase; color: #0C001C;">À quoi vous sert votre maintenance&nbsp;?</div>
+						<div style="padding-top: 14px; font-size: 15px; line-height: 160%; color: #6B6178;">Pendant que vous travaillez, votre site est surveillé, protégé et entretenu. Voici concrètement ce que votre maintenance vous apporte&nbsp;:</div>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+										<!-- Ligne 1 -->
+										<tr>
+											<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+												<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#E3F5F2" style="width: 44px; height: 44px; background-color: #E3F5F2; border-radius: 12px; font-size: 21px; line-height: 44px;">🔒</td></tr></table>
+												<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Sécurité</div>
+												<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">WordPress, thème, extensions et PHP sont tenus à jour : les failles sont corrigées avant d'être exploitées par les pirates.</div>
+											</td>
+											<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+											<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+											<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+												<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#FDE9EB" style="width: 44px; height: 44px; background-color: #FDE9EB; border-radius: 12px; font-size: 21px; line-height: 44px;">🚀</td></tr></table>
+												<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Performances &amp; référencement</div>
+												<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Vitesse, cache, base de données nettoyée, indexation suivie : Google préfère les sites rapides et en bonne santé.</div>
+											</td>
+										</tr>
+										<tr><td colspan="4" height="12" style="height: 12px; font-size: 0; line-height: 0;">&nbsp;</td></tr>
+
+										<!-- Ligne 2 -->
+										<tr>
+											<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+												<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#FDE9EB" style="width: 44px; height: 44px; background-color: #FDE9EB; border-radius: 12px; font-size: 21px; line-height: 44px;">💾</td></tr></table>
+												<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Sauvegardes &amp; archives</div>
+												<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Des copies régulières de votre site et de sa base de données : en cas de piratage ou de fausse manipulation, on restaure rapidement.</div>
+											</td>
+											<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+											<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+											<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+												<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#E3F5F2" style="width: 44px; height: 44px; background-color: #E3F5F2; border-radius: 12px; font-size: 21px; line-height: 44px;">🛠️</td></tr></table>
+												<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">SAV réactif</div>
+												<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Un bug, une panne, une erreur ? Vous avez un interlocuteur direct qui connaît déjà votre site, sans repartir de zéro.</div>
+											</td>
+										</tr>
+										<tr><td colspan="4" height="12" style="height: 12px; font-size: 0; line-height: 0;">&nbsp;</td></tr>
+
+										<!-- Ligne 3 -->
+										<tr>
+											<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+												<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#E3F5F2" style="width: 44px; height: 44px; background-color: #E3F5F2; border-radius: 12px; font-size: 21px; line-height: 44px;">📧</td></tr></table>
+												<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Emails &amp; formulaires fiables</div>
+												<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">L'envoi des emails (contact, commandes) est vérifié pour qu'ils arrivent bien en boîte de réception, et non dans les spams.</div>
+											</td>
+											<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+											<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+											<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+												<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#FDE9EB" style="width: 44px; height: 44px; background-color: #FDE9EB; border-radius: 12px; font-size: 21px; line-height: 44px;">✏️</td></tr></table>
+												<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Modifications de contenu</div>
+												<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Textes, photos, produits, actualités, horaires : selon votre formule, je m'occupe de vos mises à jour de contenu.</div>
+											</td>
+										</tr>
+										<tr><td colspan="4" height="12" style="height: 12px; font-size: 0; line-height: 0;">&nbsp;</td></tr>
+
+										<!-- Ligne 4 -->
+										<tr>
+											<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+												<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#FDE9EB" style="width: 44px; height: 44px; background-color: #FDE9EB; border-radius: 12px; font-size: 21px; line-height: 44px;">🤖</td></tr></table>
+												<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Un site prêt pour les IA</div>
+												<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">ChatGPT, Gemini, résumés IA de Google : des contenus clairs et structurés pour que votre site soit bien compris et recommandé.</div>
+											</td>
+											<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+											<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+											<td class="col" width="49%" valign="top" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 12px; padding: 22px 20px;">
+												<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse;"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#E3F5F2" style="width: 44px; height: 44px; background-color: #E3F5F2; border-radius: 12px; font-size: 21px; line-height: 44px;">💡</td></tr></table>
+												<div class="ff-title" style="padding-top: 14px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 22px; font-weight: 800; line-height: 108%; letter-spacing: 0.4px; text-transform: uppercase; color: #0C001C;">Conseils &amp; évolutivité</div>
+												<div style="padding-top: 6px; font-size: 14px; line-height: 158%; color: #6B6178;">Nouvelles fonctionnalités, navigateurs, cookies et RGPD, e-commerce : votre site évolue avec votre activité.</div>
+											</td>
+										</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
+
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#0C001C" style="border-collapse: collapse; width: 100%; background-color: #0C001C;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#0C001C" class="sec-tight pad-mobile" style="background-color: #0C001C; padding: 48px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+						<div style="font-size: 11px; font-weight: 800; letter-spacing: 3px; line-height: 120%; color: #3FD8C4; text-transform: uppercase;">Le saviez-vous&nbsp;?</div>
+						<div class="ff-title" style="padding-top: 8px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 30px; font-weight: 900; line-height: 104%; letter-spacing: 0.4px; text-transform: uppercase; color: #FFFFFF;">Un site entretenu, c'est un site qui rapporte.</div>
+						<div style="padding-top: 12px; font-size: 15px; line-height: 165%; color: #C9C0D4;">Un nettoyage après piratage coûte bien plus cher qu'une maintenance : site hors ligne, ventes perdues, référencement dégradé.</div>
+						<div style="padding-top: 16px; font-size: 15px; font-weight: 800; line-height: 140%; color: #3FD8C4;">&#10003;&nbsp; Avec votre maintenance, ce risque est maîtrisé.</div>
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
+
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="border-collapse: collapse; width: 100%; background-color: #FFFFFF;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#FFFFFF" class="sec pad-mobile" style="background-color: #FFFFFF; padding: 56px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top" style="font-family: 'Segoe UI', Arial, Helvetica, sans-serif; padding: 0 0 30px 0;">
+						<div style="font-size: 11px; font-weight: 800; letter-spacing: 3px; line-height: 120%; color: #00A08D; text-transform: uppercase;">Votre avis compte</div>
+						<div class="section-title ff-title" style="padding-top: 8px; font-family: 'Big Shoulders Display', 'Bebas Kai', Impact, 'Arial Narrow', Arial, sans-serif; font-size: 36px; font-weight: 900; line-height: 102%; letter-spacing: 0.5px; text-transform: uppercase; color: #0C001C;">Un avis à me donner&nbsp;?</div>
+						<div style="padding-top: 14px; font-size: 15px; line-height: 160%; color: #6B6178;">Satisfait de mon travail ? Un avis ne prend qu'une minute et m'aide énormément à me faire connaître.</div>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;">
+							<tr>
+								<!-- Google -->
+								<td class="col" width="49%" valign="top" align="center" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 14px; padding: 20px 16px 22px 16px;">
+									<a target="_blank" style="text-decoration: none;" href="https://g.page/r/CWW4HUKk7dEhEAg/review">
+										<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/Deposer-un-avis-google.jpg" width="200" border="0" alt="Déposer un avis Google" style="display: block; width: 100%; max-width: 200px; height: auto; margin: 0 auto; border: none; border-radius: 8px; font-size: 14px; color: #6B6178;" />
+									</a>
+									<table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="border-collapse: collapse; margin-top: 16px;">
+										<tr>
+											<td align="center" bgcolor="#0C001C" style="background-color: #0C001C; border-radius: 30px;">
+												<a target="_blank" href="https://g.page/r/CWW4HUKk7dEhEAg/review" style="display: inline-block; padding: 11px 22px; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 700; line-height: 120%; color: #FFFFFF; text-decoration: none;">&#9733; Avis Google</a>
+											</td>
+										</tr>
+									</table>
+								</td>
+								<td class="col-gap" width="2%" style="font-size: 0; line-height: 0;">&nbsp;</td>
+								<td class="col-spacer" style="display: none; font-size: 0; line-height: 0; height: 0;">&nbsp;</td>
+								<!-- Facebook -->
+								<td class="col" width="49%" valign="top" align="center" bgcolor="#FFFFFF" style="background-color: #FFFFFF; border: 1px solid #E7E2EE; border-radius: 14px; padding: 20px 16px 22px 16px;">
+									<a target="_blank" style="text-decoration: none;" href="https://www.facebook.com/comhugodesign/reviews/">
+										<img src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/Deposer-un-avis-facebook.jpg" width="200" border="0" alt="Déposer un avis Facebook" style="display: block; width: 100%; max-width: 200px; height: auto; margin: 0 auto; border: none; border-radius: 8px; font-size: 14px; color: #6B6178;" />
+									</a>
+									<table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="border-collapse: collapse; margin-top: 16px;">
+										<tr>
+											<td align="center" bgcolor="#0C001C" style="background-color: #0C001C; border-radius: 30px;">
+												<a target="_blank" href="https://www.facebook.com/comhugodesign/reviews/" style="display: inline-block; padding: 11px 22px; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 700; line-height: 120%; color: #FFFFFF; text-decoration: none;">&#9733; Avis Facebook</a>
+											</td>
+										</tr>
+									</table>
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+				<!-- CTA -->
+				<tr>
+					<td align="center" valign="top" style="padding: 44px 0 0 0;">
+						<table border="0" cellpadding="0" cellspacing="0" align="center" class="btn-big" style="border-collapse: separate;">
+							<tr>
+								<td align="center" valign="middle" bgcolor="#E5293A" style="background-color: #E5293A; border-radius: 40px; box-shadow: 0 8px 22px rgba(229, 41, 58, 0.30);">
+									<a target="_blank" style="display: inline-block; padding: 18px 34px; text-decoration: none; color: #FFFFFF; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 1px; line-height: 120%;" href="mailto:pro.hugoleroy@gmail.com?subject=Question%20sur%20mon%20site%20web&amp;body=Bonjour%20Hugo%2C%0A%0A">
+										UNE QUESTION ? ME CONTACTER &rarr;
+									</a>
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+				<!-- SIGNATURE -->
+				<tr>
+					<td align="center" valign="top" style="padding: 36px 0 0 0;">
+						<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; border-top: 1px solid #ECE8F1;">
+							<tr>
+								<td align="center" valign="top" style="padding: 28px 0 0 0; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 175%; color: #0C001C;">
+									<strong style="font-size: 17px; letter-spacing: 0.5px;">Hugo LEROY</strong><br />
+									<a href="tel:0665493688" style="color: #0C001C; font-weight: 700; text-decoration: none;">06 65 49 36 88</a><br />
+									<a href="mailto:pro.hugoleroy@gmail.com" target="_blank" style="color: #127DB3; font-weight: 600; text-decoration: none;">pro.hugoleroy@gmail.com</a>
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
+
+<!-- BANDE BICOLORE -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; width: 100%;">
+	<tr>
+		<td width="50%" height="4" bgcolor="#00A08D" style="height: 4px; font-size: 0; line-height: 0; background-color: #00A08D;">&nbsp;</td>
+		<td width="50%" height="4" bgcolor="#E5293A" style="height: 4px; font-size: 0; line-height: 0; background-color: #E5293A;">&nbsp;</td>
+	</tr>
+</table>
+
+<!-- ============ SECTION ============ -->
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#0C001C" style="border-collapse: collapse; width: 100%; background-color: #0C001C;">
+	<tr>
+		<td align="center" valign="top" bgcolor="#0C001C" class="sec-tight pad-mobile" style="background-color: #0C001C; padding: 40px 40px 44px 40px;">
+			<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+			<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+				<tr>
+					<td align="center" valign="top">
+						<a target="_blank" href="https://www.facebook.com/comhugodesign" style="text-decoration: none;">
+							<img border="0" style="display: inline-block; border: none; outline: none; max-width: 100%; height: auto; border-radius: 8px; color: #FFFFFF; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 13px;" alt="Retrouvez-moi sur Facebook" title="Facebook" width="240" src="https://www.comhugo.xyz/DOCS/NEWSLETTER/images/retrouvez-moi-sur-Facebook.min.jpg" />
+						</a>
+					</td>
+				</tr>
+				<tr>
+					<td align="center" valign="top" style="padding: 22px 0 0 0; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; font-size: 12px; line-height: 165%; color: #8F84A0;">
+						Vous recevez cet email car vous êtes client auprès de Hugo Leroy (Com'Hugo). Si vous ne souhaitez plus recevoir ce genre d'email, merci de me prévenir à l'adresse <a href="mailto:pro.hugoleroy@gmail.com" style="color: #3FD8C4; text-decoration: none;">pro.hugoleroy@gmail.com</a>.
+					</td>
+				</tr>
+			</table>
+			<!--[if mso]></td></tr></table><![endif]-->
+		</td>
+	</tr>
+</table>
 
 </body>
 </html>
