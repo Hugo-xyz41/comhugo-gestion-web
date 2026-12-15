@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileWarning, Wrench } from "lucide-react";
-import { Bandeau, TitrePage, Vide } from "@/components/page";
+import { FileWarning, ShieldAlert, Wrench } from "lucide-react";
+import { FormulaireClePagespeed } from "@/components/fiches/formulaire-seo";
+import { Bandeau, Carte, TitrePage, Vide } from "@/components/page";
 import { ListeAlertes, PastilleNiveau } from "@/components/technique";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
-import { dernierControle, listerInterventions } from "@/lib/metier/technique";
+import { dernierControle, etatFailles, listerInterventions } from "@/lib/metier/technique";
+import { actionCleWordfence, actionRetirerCleWordfence } from "./actions";
 import { formaterHorodatage } from "@/lib/metier/validation";
 
 export const metadata: Metadata = { title: "Interventions techniques — COM'HUGO GESTION WEB" };
 
 export default async function PageTechnique() {
   await exigerSession();
-  const [liste, controle] = await Promise.all([listerInterventions(db(), { avecFichesVides: true }), dernierControle(db())]);
+  const [liste, controle, failles] = await Promise.all([listerInterventions(db(), { avecFichesVides: true }), dernierControle(db()), etatFailles(db())]);
   const interventions = liste.filter((i) => i.alertes.some((a) => a.code !== "fiche_vide"));
   const vides = liste.filter((i) => i.alertes.every((a) => a.code === "fiche_vide"));
   const compte = (n: "urgent" | "attention") => interventions.filter((i) => i.alertes[0].niveau === n).length;
@@ -82,6 +84,35 @@ export default async function PageTechnique() {
           </ul>
         </Bandeau>
       )}
+      <Carte id="failles" titre="Failles connues des extensions (Wordfence)">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-3 text-sm text-encre-70">
+            <p className="flex items-start gap-2">
+              <ShieldAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-signal" />
+              Chaque nuit, l&apos;application compare les extensions de vos sites à la base publique des failles de sécurité de Wordfence. Une
+              extension dont la version installée a une faille connue apparaît ici, sur la fiche du site, dans la tournée de maintenance et dans le
+              rapport du matin (en urgent si la faille est grave).
+            </p>
+            <p className="font-semibold text-encre">
+              {!failles.configuree
+                ? "Pas encore actif : il faut une clé Wordfence (gratuite)."
+                : failles.erreur
+                  ? `Dernier essai en échec (${formaterHorodatage(failles.erreurLe!)}) : ${failles.erreur}.`
+                  : failles.releveLe
+                    ? `Dernier relevé : ${formaterHorodatage(failles.releveLe)} — ${failles.nombre ?? 0} faille(s) connue(s) concernant vos extensions (toutes versions).`
+                    : "Clé enregistrée : premier relevé au prochain contrôle de nuit."}
+            </p>
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>Créez un compte gratuit sur wordfence.com (avec votre adresse e-mail habituelle).</li>
+              <li>Dans votre compte : <strong>Integrations</strong> › <strong>Wordfence Intelligence</strong> › créer une clé d&apos;API.</li>
+              <li>Copiez la clé (elle n&apos;est affichée qu&apos;une fois) et collez-la ici.</li>
+            </ol>
+            <p className="text-[12.5px] text-encre-45">Données : Wordfence Intelligence (Defiant Inc.), utilisées dans le cadre de leurs conditions d&apos;utilisation gratuites.</p>
+          </div>
+          <FormulaireClePagespeed action={actionCleWordfence} retirer={actionRetirerCleWordfence} configuree={failles.configuree}
+            libelle="Clé d'API Wordfence" aide="Elle est chiffrée et ne sera plus jamais affichée." />
+        </div>
+      </Carte>
     </div>
   );
 }

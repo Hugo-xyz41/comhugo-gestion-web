@@ -20,6 +20,7 @@ import {
   marquerVerifiee,
   modifierProfil,
   supprimerExtension,
+  viderSante,
 } from "@/lib/metier/technique";
 import type { Outils } from "@/lib/technique/sources";
 import { preparerBase, URL_TEST } from "./base";
@@ -130,7 +131,7 @@ describe.skipIf(!URL_TEST)("fiche technique sur base réelle", () => {
     const maintenant = new Date("2026-12-13T07:30:00Z");
     const appels: string[] = [];
     const r = await lancerControles(pool, { declenchement: "planifie", outils: outils(appels), maintenant });
-    expect(r).toEqual({ lance: true, bilan: { references: true, certificats: 2, erreursCertificat: 1, extensions: 5, nonJointes: 0 } });
+    expect(r).toEqual({ lance: true, bilan: { references: true, certificats: 2, erreursCertificat: 1, extensions: 5, nonJointes: 0, failles: null } });
     expect(await lancerControles(pool, { declenchement: "planifie", outils: outils(), maintenant })).toMatchObject({ lance: false });
 
     const fiche = await lireFicheTechnique(pool, site);
@@ -177,5 +178,43 @@ describe.skipIf(!URL_TEST)("fiche technique sur base réelle", () => {
     expect((await lireFicheTechnique(pool, site)).alertes.map((a) => a.code)).toContain("fiche_a_verifier");
     expect(await marquerVerifiee(pool, site, auteur)).toEqual({ ok: true });
     expect((await lireFicheTechnique(pool, site)).alertes.map((a) => a.code)).not.toContain("fiche_a_verifier");
+  });
+
+  it("erreur de collage : texte d'un autre site refusé sans confirmation, puis « Vider les extensions »", async () => {
+    const [{ client_id: client }] = await lignes<{ client_id: string }>(pool, "SELECT client_id FROM sites WHERE id = ?", [site]);
+    const ancien = idDe(await creerSite(pool, client, { nom: "Fiche vide", url: "vieux.boulangerie-martin.example", type_site: "vitrine", contact_principal: "", date_debut: "", type_debut: "", notes: "" }, auteur));
+    // Texte copié sur un autre site (home_url différente de l'adresse de la fiche « Fiche vide »).
+    const ailleurs = SANTE.replace("### wp-core ###\n", "### wp-core ###\n\nhome_url: https://www.autre-client.example\n");
+    const apercu = await apercuSante(pool, ancien, ailleurs);
+    if (!apercu.ok) throw new Error(apercu.erreur);
+    expect(apercu.apercu.autreSite).toEqual({ lue: "https://www.autre-client.example", fiche: expect.stringContaining("vieux.boulangerie-martin.example") });
+    const refus = await appliquerSante(pool, ancien, ailleurs, auteur);
+    expect(refus).toMatchObject({ ok: false });
+    expect(refus.ok ? "" : refus.erreur).toContain("rien n'a été enregistré");
+    expect(await listerExtensions(pool, ancien)).toEqual([]);
+    // Même domaine avec www et https : accepté sans confirmation.
+    const meme = SANTE.replace("### wp-core ###\n", "### wp-core ###\n\nhome_url: https://www.vieux.boulangerie-martin.example/\n");
+    expect((await apercuSante(pool, ancien, meme)).ok && (await apercuSante(pool, ancien, meme) as { apercu: { autreSite: unknown } }).apercu.autreSite).toBeNull();
+    // Hugo confirme quand même (l'erreur du 15/12/2026), puis vide la fiche.
+    await modifierProfil(pool, ancien, { hebergeur: "o2switch", reference_acces: "Bitwarden › Ancien" }, auteur);
+    expect(await appliquerSante(pool, ancien, ailleurs, auteur, { autreSiteConfirme: true })).toMatchObject({ ok: true });
+    expect(await listerExtensions(pool, ancien)).toHaveLength(5);
+    expect(await viderSante(pool, randomUUID(), { infos: true }, auteur)).toMatchObject({ ok: false });
+    // Sans « infos » : seules les extensions partent.
+    expect(await viderSante(pool, ancien, { infos: false }, auteur)).toEqual({ ok: true, extensions: 5 });
+    expect(await listerExtensions(pool, ancien)).toEqual([]);
+    expect((await lireFicheTechnique(pool, ancien)).profil).toMatchObject({ wpVersion: "6.8.1", theme: expect.any(String) });
+    // Avec « infos » : WordPress, thème, PHP, serveur et date de vérification effacés ; hébergeur et accès gardés.
+    await appliquerSante(pool, ancien, ailleurs, auteur, { autreSiteConfirme: true });
+    expect(await viderSante(pool, ancien, { infos: true }, auteur)).toEqual({ ok: true, extensions: 5 });
+    expect((await lireFicheTechnique(pool, ancien)).profil).toMatchObject({
+      cms: "WordPress", wpVersion: null, theme: null, themeVersion: null, constructeur: null, phpVersion: null, baseVersion: null, serveur: null,
+      verifieLe: null, hebergeur: "o2switch", referenceAcces: "Bitwarden › Ancien",
+    });
+    // Les extensions du site voisin ne sont pas touchées ; l'opération est dans l'historique.
+    expect((await listerExtensions(pool, site)).length).toBeGreaterThan(0);
+    const [j] = await lignes<{ details: unknown }>(pool, "SELECT details FROM activity_log WHERE action = 'extensions_videes' AND entity_id = ? ORDER BY created_at DESC LIMIT 1", [ancien]);
+    const details = typeof j.details === "string" ? JSON.parse(j.details) : j.details;
+    expect(details).toMatchObject({ infos: true, extensions: expect.arrayContaining(["Yoast SEO"]) });
   });
 });

@@ -27,7 +27,9 @@ export function BoutonSeo({ action, children, enCours, variante = "principal" }:
 }
 
 /** Clé Google PageSpeed : saisie (jamais réaffichée), remplacement, retrait en deux temps. */
-export function FormulaireClePagespeed({ action, retirer, configuree }: { action: Action; retirer: Action; configuree: boolean }) {
+export function FormulaireClePagespeed({ action, retirer, configuree, libelle = "Clé d'API Google", aide = "Collez la clé créée dans Google Cloud. Elle est chiffrée et ne sera plus jamais affichée." }: {
+  action: Action; retirer: Action; configuree: boolean; libelle?: string; aide?: string;
+}) {
   const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
   const [etatRetrait, envoyerRetrait] = useActionState(retirer, ETAT_INITIAL);
   const [confirmer, setConfirmer] = useState(false);
@@ -35,8 +37,8 @@ export function FormulaireClePagespeed({ action, retirer, configuree }: { action
     <div className="space-y-4">
       <form action={envoyer} key={etat.tentative ?? 0} className="space-y-4" noValidate>
         <Retour etat={etat} />
-        <Champ libelle={configuree ? "Remplacer la clé" : "Clé d'API Google"} name="cle" type="password" autoComplete="off" spellCheck={false}
-          erreur={etat.champs?.cle} aide="Collez la clé créée dans Google Cloud. Elle est chiffrée et ne sera plus jamais affichée." />
+        <Champ libelle={configuree ? "Remplacer la clé" : libelle} name="cle" type="password" autoComplete="off" spellCheck={false}
+          erreur={etat.champs?.cle} aide={aide} />
         <BoutonEnvoi enCours="Enregistrement…">Enregistrer la clé</BoutonEnvoi>
       </form>
       {configuree && (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarPlus, CalendarX2, Euro, FilePlus2, Handshake, Pencil, Plus, RefreshCcw, Settings2, ShieldCheck } from "lucide-react";
+import { CalendarPlus, CalendarX2, Euro, FilePlus2, Handshake, Mail, Pencil, Plus, RefreshCcw, Settings2, ShieldCheck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { actionChangerEtape } from "@/app/(app)/prestations/actions";
 import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
@@ -89,6 +89,9 @@ function Prestation({ p, modifiable, suivi }: { p: Prestation; modifiable: boole
                   <RefreshCcw aria-hidden="true" className="size-4" />Renouveler
                 </Link>
               )}
+              <Link href={`/emails/nouveau?client=${p.clientId}${per ? `&periode=${per.id}` : ""}`} className={`${bouton} bg-white text-encre hover:bg-white/90`}>
+                <Mail aria-hidden="true" className="size-4" />Envoyer un e-mail
+              </Link>
               <Link href={`/prestations/${p.id}`} className={boutonClair}>
                 <Settings2 aria-hidden="true" className="size-4" />Tout voir
               </Link>

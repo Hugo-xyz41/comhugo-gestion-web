@@ -21,6 +21,7 @@ import {
   marquerVerifiee,
   modifierProfil,
   supprimerExtension,
+  viderSante,
   type Apercu,
 } from "@/lib/metier/technique";
 import { TAILLE_MAX_SANTE } from "@/lib/technique/sante-site";
@@ -67,7 +68,7 @@ export async function actionSante(siteId: string, _: EtatSante, donnees: FormDat
   const a = await auteur();
   const texte = String(donnees.get("sante") ?? "").slice(0, TAILLE_MAX_SANTE);
   if (donnees.get("etape") === "appliquer") {
-    const resultat = await appliquerSante(db(), siteId, texte, a);
+    const resultat = await appliquerSante(db(), siteId, texte, a, { autreSiteConfirme: donnees.get("autre_site") === "oui" });
     if (!resultat.ok) return { erreur: resultat.erreur, tentative: Date.now() };
     rafraichir(siteId);
     const { ajoutees, modifiees, retirees, champs } = resultat.apercu;
@@ -79,6 +80,20 @@ export async function actionSante(siteId: string, _: EtatSante, donnees: FormDat
   const resultat = await apercuSante(db(), siteId, texte);
   if (!resultat.ok) return { erreur: resultat.erreur, texte, tentative: Date.now() };
   return { apercu: resultat.apercu, texte, tentative: Date.now() };
+}
+
+/** Vide les extensions (et, si coché, les infos relevées par la « Santé du site »). Confirmation obligatoire. */
+export async function actionViderExtensions(siteId: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  if (donnees.get("confirmation") !== "oui") return { erreur: "Confirmez pour vider.", tentative: Date.now() };
+  const infos = donnees.get("infos") === "oui";
+  const resultat = await viderSante(db(), siteId, { infos }, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, tentative: Date.now() };
+  rafraichir(siteId);
+  return {
+    message: `${resultat.extensions} extension(s) retirée(s)${infos ? ", et les infos WordPress, thème, PHP et serveur effacées" : ""}. Vous pouvez maintenant coller la bonne « Santé du site ».`,
+    tentative: Date.now(),
+  };
 }
 
 export async function actionExtension(siteId: string, id: string | null, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
@@ -169,10 +184,21 @@ export async function actionMiseAJourAvecEmail(siteId: string): Promise<{ erreur
   }
   rafraichir(siteId);
   revalidatePath("/emails");
+  revalidatePath("/tournee");
   const copie = resultat.copie ? `, vous en copie (${resultat.copie})` : "";
   return resultat.envoye
     ? { message: `Site noté entièrement à jour aujourd'hui. E-mail envoyé à ${resultat.destinataire}${copie}.`, emailId: resultat.emailId }
     : { erreur: `Site noté entièrement à jour aujourd'hui, mais l'e-mail n'est pas parti : ${resultat.erreurEnvoi}. Il vous attend dans E-mails.`, emailId: resultat.emailId };
+}
+
+/** Tournée : noter la mise à jour d'aujourd'hui sans e-mail (client sans adresse e-mail). */
+export async function actionMiseAJourSansEmail(siteId: string): Promise<{ erreur?: string; message?: string }> {
+  const a = await auteur();
+  const resultat = await enregistrerMiseAJour(db(), siteId, { confirme: "oui", date: "", note: "" }, a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  rafraichir(siteId);
+  revalidatePath("/tournee");
+  return { message: "Mise à jour notée aujourd'hui (aucun e-mail envoyé)." };
 }
 
 /** « Site entièrement mis à jour » : date (aujourd'hui par défaut) et note facultative. Aucun e-mail. */

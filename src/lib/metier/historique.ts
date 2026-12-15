@@ -27,6 +27,7 @@ const LIBELLES: Record<string, string> = {
   rappel_traite: "Rappel traité",
   rappel_ignore: "Rappel ignoré",
   rappel_rouvert: "Relance décochée",
+  extensions_videes: "Extensions vidées",
   reglages_modifies: "Règles modifiées",
   email_brouillon: "Brouillon d'e-mail créé",
   email_modifie: "Brouillon d'e-mail modifié",

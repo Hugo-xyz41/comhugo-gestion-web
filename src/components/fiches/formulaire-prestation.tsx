@@ -37,7 +37,7 @@ export function ChampsPeriode({
         <CaseCouleur icone={Euro} titre="Prix de l'année" teinte="prix">
           <CalculTtc ht={valeur("ht")} tva={valeur("tva") || defauts.tva}>
             <Champ libelle="Tarif annuel HT (€)" name="ht" inputMode="decimal" defaultValue={valeur("ht")} erreur={erreur("ht")}
-              placeholder="480,00" autoComplete="off" className="text-lg font-semibold"
+              placeholder="360,00" autoComplete="off" className="text-lg font-semibold"
               aide={aideTarif ?? "Prix de ce client (remise possible)."} />
             <Champ libelle="TVA (%)" name="tva" inputMode="decimal" defaultValue={valeur("tva") || defauts.tva} erreur={erreur("tva")} required
               aide={`${defauts.tva} % par défaut ; 0 si non applicable.`} />

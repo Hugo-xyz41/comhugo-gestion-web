@@ -84,6 +84,8 @@ describe.skipIf(!URL_TEST)("suivi des contrats sur base réelle", () => {
       await executer(pool, "INSERT INTO site_updates (id, site_id, done_on, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP(3))", [randomUUID(), site, d]);
     }
     const maintenant = new Date();
+    // Site créé 3 jours plus tôt : la panne d'il y a 90 minutes est mesurée en entier, même juste après minuit.
+    await executer(pool, "UPDATE sites SET created_at = created_at - INTERVAL 3 DAY WHERE id = ?", [site]);
     await executer(pool, `INSERT INTO monitoring_incidents (id, site_id, kind, summary, started_at, ended_at, created_at, updated_at)
       VALUES (?, ?, 'panne', 'Hors ligne', ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
       [randomUUID(), site, new Date(maintenant.getTime() - 90 * 60_000), new Date(maintenant.getTime() - 30 * 60_000)]);

@@ -54,8 +54,9 @@ function CarteAutomatique({ a }: { a: Automatique }) {
               {a.types && a.types.length > 0 && <p className="text-encre-70">Pour : {a.types.join(", ")}</p>}
               <p className="text-[12.5px] text-encre-45">Modifié le {formaterHorodatage(a.modele.modifieLe)}</p>
             </div>
-            <div className="mt-auto">
-              <LienBouton href={`/emails/modeles/${a.modele.id}`}>Modifier le HTML</LienBouton>
+            <div className="mt-auto flex flex-wrap gap-2">
+              <LienBouton href={`/emails/nouveau?modele=${a.modele.id}`}>Envoyer</LienBouton>
+              <LienBouton href={`/emails/modeles/${a.modele.id}`} variante="discret">Modifier le HTML</LienBouton>
             </div>
           </div>
         </>
@@ -146,20 +147,21 @@ export default async function PageModeles() {
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {autres.map((m) => (
-              <li key={m.id}>
-                <Link href={`/emails/modeles/${m.id}`}
-                  className="flex h-full flex-col gap-2 rounded-3xl border border-filet bg-surface p-5 shadow-[0_2px_8px_rgb(17_0_32/0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgb(17_0_32/0.12)]">
-                  <span className="flex flex-wrap gap-1.5">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${m.format === "html" ? "bg-encre text-white" : "bg-fond text-encre-70 ring-1 ring-filet"}`}>
-                      {m.format === "html" ? "HTML" : "Texte + signature"}
-                    </span>
-                    {m.code === CODE_MODELE_RAPPEL && <span className="rounded-full bg-fond px-2 py-0.5 text-xs font-semibold text-encre-70">rappels (par défaut)</span>}
-                    {m.typePrestation && <span className="rounded-full bg-fond px-2 py-0.5 text-xs font-semibold text-encre-70">{TYPES_PRESTATION[m.typePrestation]}</span>}
+              <li key={m.id} className="flex h-full flex-col gap-2 rounded-3xl border border-filet bg-surface p-5 shadow-[0_2px_8px_rgb(17_0_32/0.06)] transition hover:shadow-[0_10px_24px_rgb(17_0_32/0.12)]">
+                <span className="flex flex-wrap gap-1.5">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${m.format === "html" ? "bg-encre text-white" : "bg-fond text-encre-70 ring-1 ring-filet"}`}>
+                    {m.format === "html" ? "HTML" : "Texte + signature"}
                   </span>
-                  <span className="font-bold">{m.nom}</span>
-                  <span className="line-clamp-2 text-sm text-encre-70">Objet : {m.objet}</span>
-                  <span className="mt-auto pt-2 text-[12.5px] text-encre-45">Modifié le {formaterHorodatage(m.modifieLe)}</span>
-                </Link>
+                  {m.code === CODE_MODELE_RAPPEL && <span className="rounded-full bg-fond px-2 py-0.5 text-xs font-semibold text-encre-70">rappels (par défaut)</span>}
+                  {m.typePrestation && <span className="rounded-full bg-fond px-2 py-0.5 text-xs font-semibold text-encre-70">{TYPES_PRESTATION[m.typePrestation]}</span>}
+                </span>
+                <Link href={`/emails/modeles/${m.id}`} className="font-bold hover:underline">{m.nom}</Link>
+                <span className="line-clamp-2 text-sm text-encre-70">Objet : {m.objet}</span>
+                <span className="mt-auto pt-2 text-[12.5px] text-encre-45">Modifié le {formaterHorodatage(m.modifieLe)}</span>
+                <span className="flex flex-wrap gap-2 border-t border-filet pt-3">
+                  <LienBouton href={`/emails/nouveau?modele=${m.id}`}>Envoyer</LienBouton>
+                  <LienBouton href={`/emails/modeles/${m.id}`} variante="discret">Modifier</LienBouton>
+                </span>
               </li>
             ))}
           </ul>
