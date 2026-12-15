@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 /**
  * Gros bouton du haut de la fiche d'un site : « Site entièrement mis à jour ».
  * Un clic ouvre une confirmation (destinataire, copie) ; « Oui, valider et envoyer » note la mise à jour d'aujourd'hui
- * et envoie l'e-mail HTML « Votre site web est en parfaite santé » au client, avec Hugo en copie.
+ * et envoie l'e-mail HTML « Votre site web a été mis à jour » au client, avec Hugo en copie.
  */
 
 type Apercu =
@@ -41,9 +41,9 @@ export function BoutonMiseAJourEmail({ apercu, action }: { apercu: Apercu; actio
           <p className={`text-xl font-bold ${fait ? "text-emerald-800" : ""}`}>{fait ? "Site entièrement mis à jour aujourd'hui ✓" : "Site entièrement mis à jour ?"}</p>
           <p className={`text-sm ${fait ? "text-emerald-900/80" : "text-white/90"}`}>
             {fait
-              ? "La mise à jour est notée et l'e-mail « Votre site web est en parfaite santé » est parti au client."
+              ? "La mise à jour est notée et l'e-mail « Votre site web a été mis à jour » est parti au client."
               : apercu.pret
-                ? <>Un clic note la mise à jour d&apos;aujourd&apos;hui et envoie l&apos;e-mail « Votre site web est en parfaite santé » à <strong>{apercu.nom || apercu.destinataire}</strong>{apercu.copie ? ", vous en copie" : ""}.</>
+                ? <>Un clic note la mise à jour d&apos;aujourd&apos;hui et envoie l&apos;e-mail « Votre site web a été mis à jour » à <strong>{apercu.nom || apercu.destinataire}</strong>{apercu.copie ? ", vous en copie" : ""}.</>
                 : <>Bouton indisponible : {apercu.raison}</>}
           </p>
         </div>

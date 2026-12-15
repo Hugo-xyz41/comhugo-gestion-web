@@ -272,7 +272,7 @@ export default async function PageRegles() {
         <div className={`mb-5 rounded-lg px-4 py-3 text-sm leading-relaxed ${r.finContratAuto ? "bg-heberge-fond text-encre" : "bg-fond text-encre-70"}`}>
           Aujourd&apos;hui : envoi automatique {fort(r.finContratAuto ? "ACTIVÉ" : "désactivé")} · paliers {fort(r.paliersFinContrat.map((p) => `J-${p}`).join(", "))} avant
           la fin du contrat. Chaque matin (à partir de {r.heureCalcul} h), le {fort("modèle HTML relié au type de prestation")} (fin de maintenance) part au
-          contact principal du client, {fort("avec vous en copie")}, et le bloc « Fin du contrat dans X jours » se met à la bonne date. Arrêt dès que le devis est
+          contact principal du client, {fort("avec vous en copie")}, et le nombre de jours (« Expiration dans X jours ») se met à la bonne date. Arrêt dès que le devis est
           signé ({ARRETS[r.arret].toLowerCase()}), si la prestation est arrêtée ou archivée. Un même palier ne part jamais deux fois.
           {r.expireeAuto && <>Et {fort("30 jours après la fin")} d&apos;un contrat de maintenance non renouvelé, l&apos;e-mail HTML {fort("« maintenance expirée »")} part une fois (J+30). </>}
           Les rappels vous proposent ensuite une {fort("relance en texte simple")} (« avez-vous bien reçu mon e-mail ? souhaitez-vous un devis ? »), envoyée par vous.

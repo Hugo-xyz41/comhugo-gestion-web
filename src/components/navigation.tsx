@@ -24,7 +24,7 @@ const GESTION = [
 /** Menu secondaire (barre du haut) : réglages de l'application et du compte. */
 const COMPTE = [
   { href: "/regles", libelle: "Règles", icone: ICONES.regles },
-  { href: "/emails/signature", libelle: "Signature e-mail", icone: ICONES.signature },
+  { href: "/emails/modeles", libelle: "Modèles et signature", icone: ICONES.signature },
   { href: "/securite", libelle: "Sécurité", icone: ICONES.securite },
 ];
 

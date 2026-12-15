@@ -125,6 +125,15 @@ export function ajouterBandeauPreproduction(message: Message, destinatairePrevu:
 // ── Modèles HTML (mis en page par Hugo) ─────────────────────────────────────
 
 /** « dans 30 jours », « demain », « aujourd'hui », « dépassée depuis 3 jours » (jours restants avant l'échéance). */
+/** Valeurs d'exemple pour les aperçus de modèles (« dans 30 jours »). */
+export function variablesExemple(): Variables {
+  return {
+    prenom: "Marie", nom_contact: "Marie Martin", client: "Boulangerie Martin", site: "Site vitrine", adresse_site: "https://exemple.fr",
+    prestation: "maintenance", formule: "Corrective", echeance: "15 janvier 2027", delai_echeance: delaiEcheance(30), date_limite: "16 décembre 2026",
+    jours_restants: "30", montant_ht: "180,00 €", montant_ttc: "216,00 €",
+  };
+}
+
 export function delaiEcheance(jours: number): string {
   if (jours > 1) return `dans ${jours} jours`;
   if (jours === 1) return "demain";
@@ -161,7 +170,7 @@ export function nettoyerHtml(html: string): string {
 const ENTITES: Record<string, string> = {
   nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", eacute: "é", Eacute: "É", egrave: "è", Egrave: "È", ecirc: "ê", agrave: "à",
   Agrave: "À", acirc: "â", ccedil: "ç", Ccedil: "Ç", ocirc: "ô", ucirc: "û", ugrave: "ù", icirc: "î", rsquo: "’", lsquo: "‘", laquo: "«",
-  raquo: "»", hellip: "…", middot: "·", mdash: "—", ndash: "–", euro: "€", copy: "©",
+  raquo: "»", hellip: "…", middot: "·", mdash: "—", ndash: "–", euro: "€", copy: "©", rarr: "→", larr: "←", zwnj: "",
 };
 const decoder = (t: string) =>
   t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
