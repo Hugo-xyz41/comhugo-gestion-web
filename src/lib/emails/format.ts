@@ -17,6 +17,7 @@ export const VARIABLES_MODELE: Record<string, string> = {
   site: "Nom du site",
   adresse_site: "Adresse du site",
   prestation: "Intitulé de la prestation",
+  contrat: "Type de contrat, prêt à écrire après « contrat » : « de maintenance », « d'hébergement »…",
   formule: "Formule de maintenance",
   echeance: "Date d'échéance",
   delai_echeance: "Délai avant l'échéance : « dans 30 jours », « demain », « aujourd'hui »",
@@ -129,7 +130,7 @@ export function ajouterBandeauPreproduction(message: Message, destinatairePrevu:
 export function variablesExemple(): Variables {
   return {
     prenom: "Marie", nom_contact: "Marie Martin", client: "Boulangerie Martin", site: "Site vitrine", adresse_site: "https://exemple.fr",
-    prestation: "maintenance", formule: "Corrective", echeance: "15 janvier 2027", delai_echeance: delaiEcheance(30), date_limite: "16 décembre 2026",
+    prestation: "maintenance", contrat: "de maintenance", formule: "Corrective", echeance: "15 janvier 2027", delai_echeance: delaiEcheance(30), date_limite: "16 décembre 2026",
     jours_restants: "30", montant_ht: "180,00 €", montant_ttc: "216,00 €",
   };
 }

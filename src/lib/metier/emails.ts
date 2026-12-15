@@ -653,6 +653,17 @@ async function contexteRappel(base: Requetable, rappelId: string) {
   return r ? contextePeriode(base, r.period_id) : null;
 }
 
+/** « Votre contrat {{contrat}} » : la bonne préposition selon le type de prestation. */
+export function libelleContrat(type: TypePrestation, intitule: string | null): string {
+  switch (type) {
+    case "maintenance": return "de maintenance";
+    case "hebergement": return "d'hébergement";
+    case "hebergement_domaine": return "d'hébergement et de nom de domaine";
+    case "hebergement_domaine_maintenance": return "d'hébergement, de nom de domaine et de maintenance";
+    default: return intitule ? `« ${intitule} »` : "";
+  }
+}
+
 /** Variables d'une période de prestation (rappel ou envoi automatique de fin de contrat). */
 export async function contextePeriode(base: Requetable, periodeId: string) {
   if (!estUuid(periodeId)) return null;
@@ -693,6 +704,7 @@ export async function contextePeriode(base: Requetable, periodeId: string) {
     site: l.site_name,
     adresse_site: l.url,
     prestation: l.kind === "autre" && l.label ? l.label : TYPES_PRESTATION[l.kind].toLowerCase(),
+    contrat: libelleContrat(l.kind, l.label),
     formule: l.plan_name,
     echeance: formaterDate(l.ends_on),
     delai_echeance: delaiEcheance(joursEntre(aujourdhuiParis(), l.ends_on)),
@@ -793,6 +805,7 @@ export async function appliquerModele(
   modeleId: string,
   clientId: string | null,
   prospectId: string | null = null,
+  periodeId: string | null = null,
 ): Promise<{ objet: string; message: string } | null> {
   const modele = await lireModele(base, modeleId);
   // Les modèles HTML servent aux rappels ; un e-mail libre part d'un modèle texte.
@@ -802,7 +815,11 @@ export async function appliquerModele(
     const p = await lireProspect(base, prospectId);
     if (p) Object.assign(variables, variablesProspect(p));
   }
-  if (clientId && estUuid(clientId)) {
+  // Contrat précis (bouton « Envoyer un e-mail » de la fiche du site) : site, échéance, prestation…
+  const contexte = periodeId ? await contextePeriode(base, periodeId) : null;
+  if (contexte && (!clientId || contexte.ligne.client_id === clientId)) {
+    Object.assign(variables, contexte.variables);
+  } else if (clientId && estUuid(clientId)) {
     const [c] = await lignes<{ name: string }>(base, "SELECT name FROM clients WHERE id = ?", [clientId]);
     variables.client = c?.name;
     const [contact] = await lignes<{ first_name: string | null; last_name: string }>(
@@ -812,8 +829,33 @@ export async function appliquerModele(
     );
     variables.prenom = contact?.first_name;
     variables.nom_contact = contact ? [contact.first_name, contact.last_name].filter(Boolean).join(" ") : null;
+    // Sites du client : leurs noms (« Site A et Site B ») ; l'adresse seulement s'il n'y en a qu'un.
+    const sites = await lignes<{ name: string; url: string }>(base, "SELECT name, url FROM sites WHERE client_id = ? AND archived_at IS NULL ORDER BY name", [clientId]);
+    if (sites.length) {
+      const noms = sites.map((x) => x.name);
+      variables.site = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
+      if (sites.length === 1) variables.adresse_site = sites[0].url;
+    }
   }
   return { objet: remplirVariables(modele.objet, variables), message: remplirVariables(modele.corps, variables) };
+}
+
+/**
+ * Prépare le brouillon d'un modèle (texte ou HTML) pour un contrat précis, depuis la page des modèles (« Envoyer »).
+ * Destinataire : le contact principal du site, sinon le premier contact du client. Rien n'est envoyé.
+ */
+export async function preparerEmailModele(base: Requetable, periodeId: string, modeleId: string, auteur: Auteur): Promise<ResultatMetier<{ id: string }>> {
+  const [modele, contexte] = await Promise.all([lireModele(base, modeleId), contextePeriode(base, periodeId)]);
+  if (!modele) return echec("Modèle introuvable.");
+  if (!contexte) return echec("Contrat introuvable.");
+  if (!contexte.contact)
+    return echec("Ce client n'a aucun contact avec une adresse e-mail : ajoutez-en un sur sa fiche.");
+  return creerBrouillon(
+    base,
+    { client: contexte.ligne.client_id, destinataire: contexte.contact.email, ...remplirModele(modele, contexte.variables) },
+    auteur,
+    { type: "libre", periodeId: contexte.ligne.period_id, modeleId: modele.id, format: modele.format },
+  );
 }
 
 // ── Envoi ───────────────────────────────────────────────────────────────────

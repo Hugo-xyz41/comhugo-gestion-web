@@ -26,6 +26,7 @@ import {
   preparerEmailRappel,
   renvoyerEmail,
   retablirSignature,
+  contextePeriode,
 } from "@/lib/metier/emails";
 import { SIGNATURE_DEFAUT } from "@/lib/emails/signature";
 import { historiqueClient } from "@/lib/metier/historique";
@@ -303,15 +304,17 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       expect(idDe(await preparerEmailRappel(pool, rappel.id, auteur))).toBe(id);
       const e = (await lireEmail(pool, id))!;
       expect(e).toMatchObject({ type: "rappel", destinataire: "anne@boulangerie.example", rappelId: rappel.id, statut: "brouillon" });
-      expect(e.objet).toBe("Votre hébergement pour Boulangerie : on renouvelle ?");
+      // Texte de Hugo (15/12/2026) : « contrat d'hébergement », date de fin, aucun prix (il figure uniquement sur le devis).
+      expect(e.objet).toBe("Votre contrat d'hébergement arrive à échéance");
       expect(e.source).toContain("Bonjour Anne,");
-      expect(e.source).toContain("**30 juin 2030**");
-      // Hébergement seul : l'offre est l'hébergement à son prix ; le client répond, le devis est fait ensuite (hors application).
-      expect(e.source).toContain("🌐 **Hébergement de votre site**");
-      expect(e.source).not.toMatch(/€|HT/); // aucun prix : il figure uniquement sur le devis
-      expect(e.source).toContain("je vous prépare le devis dans la foulée");
-      expect(e.source).not.toContain("Voici les formules");
+      expect(e.source).toContain("votre contrat d'hébergement pour le site Boulangerie arrive à échéance le 30 juin 2030.");
+      expect(e.source).not.toMatch(/€|HT/);
+      expect(e.source).toContain("Je vous préparerai le devis correspondant.");
       expect(e.source).not.toContain("{{");
+      // L'offre reste disponible pour un modèle qui l'utilise : hébergement seul, l'offre est l'hébergement.
+      const offre = (await contextePeriode(pool, periode))!.variables.offre_renouvellement!;
+      expect(offre).toContain("🌐 **Hébergement de votre site**");
+      expect(offre).not.toMatch(/€|HT/);
       // Préparer ne traite pas le rappel ; l'envoi, si.
       expect((await listerRappelsPrestation(pool, prestation))[0].statut).toBe("a_traiter");
       await envoyerEmail(pool, id, auteur, { ...prod, transport: serveurSimule().transport });
@@ -332,15 +335,15 @@ describe.skipIf(!URL_TEST)("e-mails sur base réelle", () => {
       const id = idDe(await preparerEmailRappel(pool, rappel.id, auteur, await idModele(pool, "rappel_renouvellement")));
       const e = (await lireEmail(pool, id))!;
       expect(e.format).toBe("texte");
-      expect(e.source).toContain("pour que votre site reste sécurisé, rapide et bien visible sur Google");
-      expect(e.source).toContain("**n°1 — Maintenance Essentielle**\n🔒 Surveillance du site");
-      expect(e.source).toContain("**n°2 — Maintenance Classique** (votre formule actuelle)\nTout ce que comprend la n°1");
-      expect(e.source).toContain("**n°3 — Maintenance Premium**\nTout ce que comprend la n°2");
-      expect(e.source).not.toMatch(/€|HT\b/);
-      expect(e.source).toContain("OPTION : 🌐 Gestion du nom de domaine et de l'hébergement");
-      expect(e.source).not.toContain("Vitrine importante");
-      expect(e.html).toContain("<b>n°2 — Maintenance Classique</b>");
-      expect(e.texte).toContain("n°3 — Maintenance Premium\nTout ce que comprend la n°2");
+      expect(e.source).toContain("votre contrat de maintenance pour le site Boulangerie");
+      // Variable {{offre_renouvellement}} (plus utilisée par le rappel de Hugo, disponible pour ses modèles) :
+      const offre = (await contextePeriode(pool, periode))!.variables.offre_renouvellement!;
+      expect(offre).toContain("**n°1 — Maintenance Essentielle**\n🔒 Surveillance du site");
+      expect(offre).toContain("**n°2 — Maintenance Classique** (votre formule actuelle)\nTout ce que comprend la n°1");
+      expect(offre).toContain("**n°3 — Maintenance Premium**\nTout ce que comprend la n°2");
+      expect(offre).not.toMatch(/€|HT\b/);
+      expect(offre).toContain("OPTION : 🌐 Gestion du nom de domaine et de l'hébergement");
+      expect(offre).not.toContain("Vitrine importante");
       await annulerBrouillon(pool, id, auteur);
     });
 

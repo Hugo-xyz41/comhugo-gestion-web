@@ -17,11 +17,14 @@ export function FormulaireEmail({
   clients,
   clientFixe,
   prospect,
+  periode,
   adresses,
   html = false,
   bouton = "Enregistrer et voir l'aperçu",
 }: {
   prospect?: string;
+  /** Contrat d'où vient l'e-mail (fiche du site) : l'e-mail lui est rattaché (fil du renouvellement). */
+  periode?: string;
   /** Brouillon fait avec un modèle HTML : le corps n'est pas modifiable ici. */
   html?: boolean;
   action: ActionFormulaire;
@@ -43,6 +46,7 @@ export function FormulaireEmail({
           )}
           {clientFixe !== undefined && <input type="hidden" name="client" value={clientFixe} />}
           {prospect && <input type="hidden" name="prospect" value={prospect} />}
+          {periode && <input type="hidden" name="periode" value={periode} />}
           <div className="space-y-2">
             <Champ libelle="Destinataire" name="destinataire" type="email" required list="adresses-client" autoComplete="off"
               defaultValue={valeur("destinataire")} erreur={erreur("destinataire")} placeholder="adresse@client.fr" />
