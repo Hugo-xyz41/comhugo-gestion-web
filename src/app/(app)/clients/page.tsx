@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { FileDown, FileSpreadsheet } from "lucide-react";
+import { FileDown, FileSpreadsheet, Globe, Users } from "lucide-react";
 import Link from "next/link";
 import { ICONES, Picto } from "@/components/icones";
-import { BadgeArchive, BadgeStatut, LienBouton, TitrePage, Vide } from "@/components/page";
+import { BadgeArchive, BadgeStatut, Bandeau, LienBouton, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { estStatutClient, LIMITE_LISTE, listerClients, STATUTS_CLIENT } from "@/lib/metier/clients";
@@ -55,59 +55,73 @@ export default async function PageClients({ searchParams }: Proprietes) {
         }
       />
 
-      <form className="mb-6 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-[1fr_12rem_auto_auto] sm:items-center" role="search">
-        <input
-          name="q"
-          defaultValue={recherche}
-          placeholder="Rechercher un client, un contact, un e-mail, un site…"
-          aria-label="Rechercher"
-          className="h-11 rounded-lg border border-filet bg-surface px-3.5 text-[15px] outline-none focus:border-encre"
-        />
-        <select name="statut" defaultValue={statut ?? ""} aria-label="Statut"
-          className="h-11 rounded-lg border border-filet bg-surface px-3 text-[15px] outline-none focus:border-encre">
-          <option value="">Tous les statuts</option>
-          {Object.entries(STATUTS_CLIENT).map(([valeur, libelle]) => (
-            <option key={valeur} value={valeur}>{libelle}</option>
-          ))}
-        </select>
-        <label className="flex items-center gap-2 px-1 text-sm text-encre-70">
-          <input type="checkbox" name="archives" value="1" defaultChecked={archives} className="size-4 accent-[#110020]" />
-          Archivés
-        </label>
-        <button type="submit" className="h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white hover:bg-encre/90">
-          <Picto icone={ICONES.recherche} />
-          Filtrer
-        </button>
-      </form>
-
-      <p className="mb-3 text-sm text-encre-45">
-        {clients.length} client{clients.length > 1 ? "s" : ""}
-        {filtre && " correspondant aux critères"}
-        {filtre && (
-          <>
-            {" · "}
-            <Link href="/clients" className="underline underline-offset-4 hover:text-encre">Tout afficher</Link>
-          </>
-        )}
-        {clients.length >= LIMITE_LISTE && ` (limité aux ${LIMITE_LISTE} premiers : affinez la recherche ; l'export, lui, contient tous les clients correspondants)`}
-      </p>
+      <Bandeau ton="teinte" className="-mt-8 mb-8 py-5 sm:-mt-10 sm:py-6">
+        <form className="grid gap-3 sm:grid-cols-[1fr_14rem_auto_auto] sm:items-center" role="search">
+          <input
+            name="q"
+            defaultValue={recherche}
+            placeholder="Rechercher un client, un contact, un e-mail, un site…"
+            aria-label="Rechercher"
+            className="h-12 rounded-xl border border-filet bg-surface px-4 text-[15px] shadow-sm outline-none focus:border-encre"
+          />
+          <select name="statut" defaultValue={statut ?? ""} aria-label="Statut"
+            className="h-12 rounded-xl border border-filet bg-surface px-3 text-[15px] shadow-sm outline-none focus:border-encre">
+            <option value="">Tous les statuts</option>
+            {Object.entries(STATUTS_CLIENT).map(([valeur, libelle]) => (
+              <option key={valeur} value={valeur}>{libelle}</option>
+            ))}
+          </select>
+          <label className="flex items-center gap-2 px-1 text-sm font-medium text-encre-70">
+            <input type="checkbox" name="archives" value="1" defaultChecked={archives} className="size-4 accent-[#110020]" />
+            Archivés
+          </label>
+          <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-encre px-6 text-[15px] font-semibold text-white hover:bg-encre/90">
+            <Picto icone={ICONES.recherche} />
+            Filtrer
+          </button>
+        </form>
+        <p className="mt-3 text-sm font-medium text-encre-70">
+          <strong className="text-encre">{clients.length}</strong> client{clients.length > 1 ? "s" : ""}
+          {filtre && " correspondant aux critères"}
+          {filtre && (
+            <>
+              {" · "}
+              <Link href="/clients" className="font-semibold underline decoration-signal underline-offset-4 hover:text-encre">Tout afficher</Link>
+            </>
+          )}
+          {clients.length >= LIMITE_LISTE && ` (limité aux ${LIMITE_LISTE} premiers : affinez la recherche ; l'export, lui, contient tous les clients correspondants)`}
+        </p>
+      </Bandeau>
 
       {clients.length === 0 ? (
         <Vide>{filtre ? "Aucun client ne correspond à ces critères." : "Aucun client pour le moment. Créez la première fiche."}</Vide>
       ) : (
-        <ul className="divide-y divide-filet overflow-hidden rounded-2xl border border-filet bg-surface">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {clients.map((c) => (
             <li key={c.id}>
-              <Link href={`/clients/${c.id}`} className="grid gap-1 px-5 py-4 transition hover:bg-fond/60 sm:grid-cols-[1fr_auto_10rem] sm:items-center sm:gap-6">
-                <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className={`truncate font-semibold ${c.archiveLe ? "text-encre-45" : ""}`}>{c.nom}</span>
-                  <BadgeStatut statut={c.statut} />
-                  {c.archiveLe && <BadgeArchive />}
+              <Link href={`/clients/${c.id}`}
+                className={`group flex h-full flex-col gap-4 rounded-3xl border border-filet bg-surface p-5 shadow-[0_2px_8px_rgb(17_0_32/0.06)] transition hover:-translate-y-0.5 hover:border-encre/30 hover:shadow-[0_10px_24px_rgb(17_0_32/0.12)] ${c.archiveLe ? "opacity-70" : ""}`}>
+                <span className="flex items-start gap-3">
+                  <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-2xl text-[17px] font-bold text-white ${c.archiveLe ? "bg-encre/40" : "bg-linear-to-br from-encre to-[#4a1030]"}`}>
+                    {initiales(c.nom)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] font-bold leading-snug group-hover:underline group-hover:decoration-signal group-hover:underline-offset-4">{c.nom}</span>
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <BadgeStatut statut={c.statut} />
+                      {c.archiveLe && <BadgeArchive />}
+                    </span>
+                  </span>
                 </span>
-                <span className="text-sm text-encre-70">
-                  {c.nbContacts} contact{c.nbContacts > 1 ? "s" : ""} · {c.nbSites} site{c.nbSites > 1 ? "s" : ""}
+                <span className="mt-auto flex flex-wrap items-center gap-2 text-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-vitrine-fond px-3 py-1 font-semibold text-vitrine">
+                    <Globe aria-hidden="true" className="size-3.5" />{c.nbSites} site{c.nbSites > 1 ? "s" : ""}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-fond px-3 py-1 font-semibold text-encre-70">
+                    <Users aria-hidden="true" className="size-3.5" />{c.nbContacts} contact{c.nbContacts > 1 ? "s" : ""}
+                  </span>
                 </span>
-                <span className="text-[13px] text-encre-45 sm:text-right">Modifié le {formaterHorodatage(c.modifieLe)}</span>
+                <span className="border-t border-filet pt-3 text-[13px] text-encre-45">Modifié le {formaterHorodatage(c.modifieLe)}</span>
               </Link>
             </li>
           ))}
@@ -115,4 +129,10 @@ export default async function PageClients({ searchParams }: Proprietes) {
       )}
     </>
   );
+}
+
+/** « Boulangerie Martin » → « BM » ; « TEST · Garage » → « TG ». */
+function initiales(nom: string) {
+  const mots = nom.replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(Boolean);
+  return ((mots[0]?.[0] ?? "") + (mots[1]?.[0] ?? "")).toUpperCase() || "?";
 }

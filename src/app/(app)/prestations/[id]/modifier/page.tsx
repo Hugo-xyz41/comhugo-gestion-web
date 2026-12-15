@@ -16,7 +16,7 @@ export default async function PageModifierPrestation({ params, searchParams }: {
   if (!modifiable) redirect(`/prestations/${p.id}`);
   const formules = optionsFormules(await listerFormules(db()), p.siteType, p.formuleId);
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre="Modifier la prestation" fil={fil} />
       <Carte>
         <FormulairePrestation

@@ -56,3 +56,33 @@ html {
 [id] {
   scroll-margin-top: 5.5rem;
 }
+
+/*
+ * Mise en page pleine largeur (demande de Hugo du 15/12/2026) : le contenu occupe tout l'écran, avec des marges latérales
+ * (« gouttières ») qui grandissent avec l'écran. Les bandeaux « pleine-largeur » vont d'un bord à l'autre de la fenêtre,
+ * même dans une page plus étroite (formulaires centrés), et leur contenu reste aligné sur celui de la page.
+ */
+.zone-application {
+  --gouttiere: 1rem;
+  --haut: 1.75rem;
+}
+@media (min-width: 40rem) {
+  .zone-application { --gouttiere: 1.75rem; --haut: 2.25rem; }
+}
+@media (min-width: 64rem) {
+  .zone-application { --gouttiere: 2.75rem; --haut: 2.5rem; }
+}
+@media (min-width: 96rem) {
+  .zone-application { --gouttiere: 4rem; }
+}
+@media (min-width: 120rem) {
+  .zone-application { --gouttiere: 6rem; }
+}
+.pleine-largeur {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+}
+/* Premier bandeau d'une page : collé sous l'en-tête. */
+.colle-en-haut {
+  margin-top: calc(var(--haut) * -1);
+}

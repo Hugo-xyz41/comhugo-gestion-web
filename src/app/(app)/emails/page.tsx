@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ICONES, Picto } from "@/components/icones";
 import { ListeEmails } from "@/components/liste-emails";
 import { Alerte } from "@/components/formulaire";
-import { LienBouton, TitrePage } from "@/components/page";
+import { Bandeau, LienBouton, TitrePage } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { compterEmails, LIMITE_EMAILS, lireReglagesSmtp, listerEmails, VUES_EMAILS, type VueEmails } from "@/lib/metier/emails";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "E-mails — COM'HUGO GESTION WEB" };
 type Proprietes = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const premier = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 const lienFiltre = (actif: boolean) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium transition ${actif ? "bg-encre text-white" : "text-encre-70 hover:bg-fond hover:text-encre"}`;
+  `rounded-xl px-4 py-2 text-sm font-semibold transition ${actif ? "bg-encre text-white shadow-sm" : "text-encre-70 hover:bg-fond hover:text-encre"}`;
 
 export default async function PageEmails({ searchParams }: Proprietes) {
   await exigerSession();
@@ -42,6 +42,29 @@ export default async function PageEmails({ searchParams }: Proprietes) {
         « Envoyer » et confirmez. Pour renvoyer un message à un client qui ne l&apos;a pas reçu, ouvrez-le puis cliquez sur « Renvoyer ».
       </TitrePage>
 
+      <Bandeau ton="teinte" className="-mt-8 mb-8 py-5 sm:-mt-10 sm:py-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Vue" className="flex flex-wrap gap-1 rounded-2xl bg-surface p-1.5 shadow-sm ring-1 ring-filet">
+            {(Object.keys(VUES_EMAILS) as VueEmails[]).map((v) => {
+              const nombre = v === "brouillons" ? comptes.brouillons : v === "problemes" ? comptes.problemes : 0;
+              return (
+                <Link key={v} href={lien(v)} className={lienFiltre(vue === v)} aria-current={vue === v ? "page" : undefined}>
+                  {VUES_EMAILS[v]}
+                  {nombre > 0 && <span className={`ml-1.5 rounded-full px-1.5 text-xs font-bold ${v === "problemes" ? "bg-signal text-white" : "bg-amber-300 text-encre"}`}>{nombre}</span>}
+                </Link>
+              );
+            })}
+          </nav>
+          <form role="search" className="flex w-full gap-2 sm:w-auto">
+            {vue !== "tous" && <input type="hidden" name="vue" value={vue} />}
+            <input name="q" defaultValue={recherche} placeholder="Destinataire, objet, client…" aria-label="Rechercher un e-mail"
+              className="h-12 w-full rounded-xl border border-filet bg-surface px-4 text-[15px] shadow-sm outline-none focus:border-encre sm:w-96" />
+            <button className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-encre px-5 text-sm font-semibold text-white hover:bg-encre/90">
+              <Picto icone={ICONES.recherche} />Rechercher</button>
+          </form>
+        </div>
+      </Bandeau>
+
       {!smtp?.motDePasseEnregistre && (
         <div className="mb-5">
           <Alerte type="info">
@@ -50,27 +73,6 @@ export default async function PageEmails({ searchParams }: Proprietes) {
           </Alerte>
         </div>
       )}
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Vue" className="flex flex-wrap gap-1">
-          {(Object.keys(VUES_EMAILS) as VueEmails[]).map((v) => {
-            const nombre = v === "brouillons" ? comptes.brouillons : v === "problemes" ? comptes.problemes : 0;
-            return (
-              <Link key={v} href={lien(v)} className={lienFiltre(vue === v)} aria-current={vue === v ? "page" : undefined}>
-                {VUES_EMAILS[v]}
-                {nombre > 0 && <span className={`ml-1.5 rounded-full px-1.5 text-xs ${v === "problemes" ? "bg-signal text-white" : "bg-fond text-encre"}`}>{nombre}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-        <form role="search" className="flex w-full gap-2 sm:w-auto">
-          {vue !== "tous" && <input type="hidden" name="vue" value={vue} />}
-          <input name="q" defaultValue={recherche} placeholder="Destinataire, objet, client…" aria-label="Rechercher un e-mail"
-            className="h-10 w-full rounded-lg border border-filet bg-surface px-3.5 text-[15px] outline-none focus:border-encre sm:w-72" />
-          <button className="h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-encre px-4 text-sm font-semibold text-white">
-          <Picto icone={ICONES.recherche} />Rechercher</button>
-        </form>
-      </div>
 
       <ListeEmails emails={emails} vide={recherche ? "Aucun e-mail ne correspond à cette recherche." : "Aucun e-mail pour l'instant."} />
       {emails.length >= LIMITE_EMAILS && (

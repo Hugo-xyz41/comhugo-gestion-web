@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
 export default async function MiseEnPageApplication({ children }: { children: React.ReactNode }) {
   const session = await exigerSession();
   return (
-    <div className="min-h-dvh">
+    <div className="zone-application min-h-dvh">
       <div className="bg-encre text-[13px]">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-1.5 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-(--gouttiere) py-1.5">
           <span className="truncate text-white/50" title="Compte connecté">{session.email}</span>
           <nav aria-label="Réglages et compte" className="flex flex-wrap items-center gap-1">
             <NavigationCompte />
@@ -29,7 +29,7 @@ export default async function MiseEnPageApplication({ children }: { children: Re
         </div>
       </div>
       <header className="border-b-2 border-encre/15 bg-surface shadow-[0_1px_3px_rgb(17_0_32/0.06)]">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-(--gouttiere) py-4">
           <div className="flex items-center gap-4">
             <Link href="/" className="flex items-center gap-3 text-sm font-semibold tracking-[0.18em] text-encre">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -43,7 +43,7 @@ export default async function MiseEnPageApplication({ children }: { children: Re
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">{children}</main>
+      <main className="px-(--gouttiere) pt-(--haut) pb-16 sm:pb-20">{children}</main>
     </div>
   );
 }

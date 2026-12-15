@@ -19,7 +19,7 @@ export default async function PageNouveauSite({ params }: { params: Promise<{ id
   if (client.archiveLe) redirect(`/clients/${id}`);
   const contacts = optionsContacts(await listerContactsClient(db(), id));
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre="Nouveau site" fil={[{ href: "/clients", libelle: "Clients" }, { href: `/clients/${id}`, libelle: client.nom }]} />
       <Carte>
         <FormulaireSite

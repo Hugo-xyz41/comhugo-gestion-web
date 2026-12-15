@@ -16,7 +16,7 @@ export default async function PageNouveauContact({ params }: { params: Promise<{
   if (!client) notFound();
   if (client.archiveLe) redirect(`/clients/${id}`);
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre="Nouveau contact" fil={[{ href: "/clients", libelle: "Clients" }, { href: `/clients/${id}`, libelle: client.nom }]} />
       <Carte>
         <FormulaireContact action={actionCreerContact.bind(null, id)} initial={{}} annuler={`/clients/${id}#contacts`} bouton="Ajouter le contact" />

@@ -18,7 +18,7 @@ export default async function PageFormule({ params }: { params: Promise<{ id: st
   const f = await lireFormule(db(), id);
   if (!f) notFound();
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre={<span className="flex items-center gap-4">{estNiveauMaintenance(f.niveau) && <EmblemeMaintenance niveau={f.niveau} taille={64} />}{f.nom}</span>} fil={[{ href: "/formules", libelle: "Formules" }]}>
         {f.aCompleter ? "Formule encore vide : saisissez son contenu." : `Dernière modification le ${formaterHorodatage(f.modifieLe)}.`}
       </TitrePage>

@@ -23,7 +23,7 @@ export default async function PageSecurite() {
   const creeLe = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" }).format(compte.creeLe);
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div className="mb-8">
         <span className="mb-6 block h-1 w-12 bg-signal" aria-hidden="true" />
         <h1 className="text-3xl font-semibold tracking-tight">Sécurité</h1>

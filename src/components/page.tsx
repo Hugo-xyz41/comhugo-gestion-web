@@ -17,26 +17,64 @@ export function TitrePage({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8">
+    <div className="pleine-largeur colle-en-haut relative isolate mb-8 overflow-hidden border-b border-filet bg-surface py-8 sm:mb-10 sm:py-10">
+      {/* Formes décoratives (fond) */}
+      <span aria-hidden="true" className="absolute -right-24 -top-32 -z-10 size-96 rounded-full bg-signal/[0.07]" />
+      <span aria-hidden="true" className="absolute -bottom-40 right-48 -z-10 size-80 rounded-full bg-ecommerce/[0.08]" />
+      <span aria-hidden="true" className="absolute -left-10 top-0 -z-10 h-full w-2 bg-linear-to-b from-signal via-ecommerce to-vitrine" />
       {fil && fil.length > 0 && (
-        <nav aria-label="Fil d'Ariane" className="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-encre-45">
+        <nav aria-label="Fil d'Ariane" className="mb-4 flex flex-wrap items-center gap-1.5 text-sm font-medium text-encre-70">
           {fil.map((e, i) => (
             <span key={e.href} className="flex items-center gap-1.5">
-              {i > 0 && <span aria-hidden="true">/</span>}
-              <Link href={e.href} className="hover:text-encre">
+              {i > 0 && <span aria-hidden="true" className="text-encre-45">›</span>}
+              <Link href={e.href} className="rounded-md px-1.5 py-0.5 transition hover:bg-fond hover:text-encre">
                 {e.libelle}
               </Link>
             </span>
           ))}
         </nav>
       )}
-      <span className="mb-5 block h-1.5 w-14 rounded-full bg-signal" aria-hidden="true" />
+      <span className="mb-4 block h-1.5 w-16 rounded-full bg-signal" aria-hidden="true" />
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">{titre}</h1>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{titre}</h1>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {children && <div className="mt-3 text-[15px] leading-relaxed text-encre-70">{children}</div>}
+      {children && <div className="mt-3 max-w-5xl text-[15px] leading-relaxed text-encre-70 sm:text-base">{children}</div>}
     </div>
+  );
+}
+
+/**
+ * Bandeau d'une bord à l'autre de l'écran, pour rythmer une page (chiffres clés, appel à l'action, regroupement).
+ * sombre : fond violet foncé, texte blanc ; teinte : fond gris violet ; clair : fond blanc ; libre : fond donné par className.
+ */
+export function Bandeau({
+  ton = "clair",
+  id,
+  className = "",
+  children,
+}: {
+  ton?: "sombre" | "teinte" | "clair" | "libre";
+  id?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const fond = {
+    sombre: "bg-encre text-white bg-linear-to-br from-encre via-encre to-[#3a1450]",
+    teinte: "bg-[#f4f2f8] border-y border-filet",
+    clair: "bg-surface border-y border-filet",
+    libre: "",
+  }[ton];
+  return (
+    <section id={id} className={`pleine-largeur relative isolate overflow-hidden py-8 sm:py-10 ${fond} ${className}`}>
+      {ton === "sombre" && (
+        <>
+          <span aria-hidden="true" className="absolute -right-20 -top-24 -z-10 size-80 rounded-full bg-signal/25 blur-3xl" />
+          <span aria-hidden="true" className="absolute -bottom-24 left-1/3 -z-10 size-72 rounded-full bg-ecommerce/30 blur-3xl" />
+        </>
+      )}
+      {children}
+    </section>
   );
 }
 
@@ -55,12 +93,12 @@ export function Carte({
   icone?: Icone;
 }) {
   return (
-    <section id={id} className="scroll-mt-6 overflow-hidden rounded-2xl border border-filet bg-surface shadow-[0_1px_2px_rgb(17_0_32/0.06)]">
+    <section id={id} className="overflow-hidden rounded-3xl border border-filet bg-surface shadow-[0_2px_10px_rgb(17_0_32/0.06)]">
       {(titre || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-filet bg-encre/[0.035] px-5 py-3.5 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-filet bg-linear-to-r from-encre/[0.06] to-transparent px-5 py-4 sm:px-8">
           {titre && (
-            <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-encre text-white" aria-hidden="true">
+            <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight sm:text-xl">
+              <span className="inline-flex size-9 items-center justify-center rounded-xl bg-encre text-white shadow-sm" aria-hidden="true">
                 <Picto icone={icone ?? iconeTitre(titre)} />
               </span>
               {titre}
@@ -69,7 +107,7 @@ export function Carte({
           {actions}
         </div>
       )}
-      <div className="p-5 sm:p-7">{children}</div>
+      <div className="p-5 sm:p-8">{children}</div>
     </section>
   );
 }

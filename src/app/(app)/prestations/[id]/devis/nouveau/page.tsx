@@ -25,7 +25,7 @@ export default async function PageNouveauDevis({
   if (!periode || periode.prestationId !== p.id) notFound();
   if (!modifiable) redirect(`/prestations/${p.id}`);
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre="Nouveau devis" fil={fil}>
         Renouvellement de l&apos;échéance du {formaterDate(periode.echeance)} — à faire signer avant le {formaterDate(periode.limiteDevis)}.
       </TitrePage>

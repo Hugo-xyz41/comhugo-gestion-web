@@ -20,7 +20,7 @@ export default async function PageModifierPeriode({ params, searchParams }: { pa
   if (!modifiable) redirect(`/prestations/${p.id}`);
   const reglages = await lireReglages(db());
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre="Modifier le prix et les dates" fil={fil}>
         Si la date limite de signature change, les rappels en attente sont recalculés tout de suite à partir de la nouvelle date.
       </TitrePage>

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Nouveau client — COM'HUGO GESTION 
 export default async function PageNouveauClient() {
   await exigerSession();
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre="Nouveau client" fil={[{ href: "/clients", libelle: "Clients" }]}>
         Les contacts et les sites s&apos;ajoutent ensuite depuis la fiche du client.
       </TitrePage>

@@ -20,7 +20,7 @@ export default async function PageDevis({ params, searchParams }: { params: Prom
   if (!devis || periode?.prestationId !== p.id) notFound();
   if (!modifiable) redirect(`/prestations/${p.id}#devis`);
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre={`Devis ${devis.numero}`} fil={fil}>
         Enregistrez ici la signature du client (date et, si vous l&apos;avez, le PDF signé).
       </TitrePage>
