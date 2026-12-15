@@ -8,7 +8,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { creerContact } from "@/lib/metier/contacts";
 import { aujourdhuiParis } from "@/lib/metier/dates";
 import { modifierReglagesSmtp } from "@/lib/metier/emails";
-import { ancienneteMiseAJour, apercuEmailMiseAJour, enregistrerMiseAJour, listerMisesAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
+import { ancienneteMiseAJour, apercuEmailMiseAJour, dernieresMisesAJour, enregistrerMiseAJour, estFiltreFraicheur, fraicheur, listerMisesAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
 import { creerSite } from "@/lib/metier/sites";
 import { preparerBase, URL_TEST } from "./base";
 
@@ -56,6 +56,32 @@ describe.skipIf(!URL_TEST)("mises à jour des sites sur base réelle", () => {
     expect(await enregistrerMiseAJour(pool, site, { confirme: "oui", date: "", note: "x".repeat(2001) }, auteur, JOUR)).toMatchObject({ ok: false, champs: { note: expect.any(String) } });
     await executer(pool, "UPDATE sites SET archived_at = UTC_TIMESTAMP(3) WHERE id = ?", [site]);
     expect(await enregistrerMiseAJour(pool, site, { confirme: "oui", date: "", note: "" }, auteur, JOUR)).toMatchObject({ ok: false, erreur: "Ce site est archivé." });
+  });
+
+  it("liste des sites : dernière mise à jour de chaque site (la plus récente, pas la dernière saisie)", async () => {
+    const derniere = await dernieresMisesAJour(pool);
+    expect(derniere.get(site)).toBe(JOUR);
+    expect(derniere.has(randomUUID())).toBe(false);
+    // Une mise à jour plus ancienne saisie après coup ne remplace pas la plus récente.
+    await executer(pool, "INSERT INTO site_updates (id, site_id, done_on, note, created_by, created_at) VALUES (?, ?, '2029-01-01', NULL, ?, UTC_TIMESTAMP(3))", [randomUUID(), site, auteur.userId]);
+    expect((await dernieresMisesAJour(pool)).get(site)).toBe(JOUR);
+  });
+
+  it("fraîcheur : vert jusqu'à 30 jours, orange jusqu'à 90, rouge au-delà ou jamais", () => {
+    const J = "2030-05-20";
+    expect(fraicheur(null, J)).toMatchObject({ jours: null, niveau: "retard", filtre: "jamais" });
+    expect(fraicheur(J, J)).toMatchObject({ jours: 0, niveau: "ok", filtre: "ok" });
+    expect(fraicheur("2030-04-20", J)).toMatchObject({ jours: 30, filtre: "ok" });
+    expect(fraicheur("2030-04-19", J)).toMatchObject({ jours: 31, filtre: "bientot" });
+    expect(fraicheur("2030-02-19", J)).toMatchObject({ jours: 90, filtre: "bientot" });
+    expect(fraicheur("2030-02-18", J)).toMatchObject({ jours: 91, niveau: "retard", filtre: "retard" });
+    // Passage à l'heure d'été (31/03/2030) : toujours des jours entiers.
+    expect(fraicheur("2030-03-25", "2030-04-05").jours).toBe(11);
+    // Date future (saisie impossible, mais par prudence) : comptée comme aujourd'hui.
+    expect(fraicheur("2030-05-25", J)).toMatchObject({ jours: 0, filtre: "ok" });
+    expect(["ok", "bientot", "retard", "jamais"].every(estFiltreFraicheur)).toBe(true);
+    expect(estFiltreFraicheur("toString")).toBe(false);
+    expect(estFiltreFraicheur("")).toBe(false);
   });
 
   it("ancienneté lisible", () => {
