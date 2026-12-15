@@ -3,6 +3,8 @@
  * du dernier contrôle automatique et des références publiques (dernière version de WordPress, fin de support de PHP).
  */
 
+import { versionTouchee, type FailleConnue } from "./failles";
+
 /** Compare deux numéros de version (« 6.7.1 » < « 6.10 »). null si l'un n'est pas lisible. */
 export function comparerVersions(a: string | null | undefined, b: string | null | undefined): number | null {
   const lire = (v: string | null | undefined) => v?.trim().match(/^v?(\d+(?:\.\d+)*)/i)?.[1].split(".").map(Number) ?? null;
@@ -18,7 +20,7 @@ export function comparerVersions(a: string | null | undefined, b: string | null 
 
 /** Branche de PHP (« 8.2 ») et sa fin de support (source : endoflife.date). */
 export type CyclePhp = { cycle: string; finSupport: string | null };
-export type References = { wordpress: string | null; php: CyclePhp[] };
+export type References = { wordpress: string | null; php: CyclePhp[]; failles?: FailleConnue[] };
 
 export type NiveauAlerte = "urgent" | "attention" | "info";
 export type Alerte = { code: string; niveau: NiveauAlerte; message: string };
@@ -37,7 +39,7 @@ export type DonneesAlertes = {
     derniereSauvegardeVerifiee: string | null;
     verifieLe: string | null;
   } | null;
-  extensions: { nom: string; version: string | null; derniereVersion: string | null; annuaire: "present" | "absent" | "ferme" | null }[];
+  extensions: { nom: string; version: string | null; derniereVersion: string | null; annuaire: "present" | "absent" | "ferme" | null; identifiant?: string | null; active?: boolean }[];
   controle: { sslExpireLe: string | null; sslErreur: string | null } | null;
   references: References;
 };
@@ -53,6 +55,15 @@ const dateFr = (iso: string) => {
   return `${j}/${m}/${a}`;
 };
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+/** Failles connues touchant la version installée d'une extension, la plus grave d'abord. */
+export function faillesExtension(e: { version: string | null; identifiant?: string | null }, failles: FailleConnue[]): FailleConnue[] {
+  if (!e.identifiant || !e.version) return [];
+  const slug = e.identifiant.toLowerCase();
+  return failles
+    .filter((f) => f.slug === slug && versionTouchee(e.version, f.plages))
+    .sort((a, b) => (b.gravite ?? 10) - (a.gravite ?? 10));
+}
 
 export function alertesSite(d: DonneesAlertes): Alerte[] {
   const alertes: Alerte[] = [];
@@ -95,6 +106,18 @@ export function alertesSite(d: DonneesAlertes): Alerte[] {
       niveau: "urgent",
       message: `Extension retirée de l'annuaire WordPress (souvent pour une faille) : ${fermees.map((e) => e.nom).join(", ")}.`,
     });
+  // Failles connues (Wordfence) touchant la version installée : urgent si la gravité est élevée ou critique (7 et plus).
+  for (const e of d.extensions) {
+    const touchees = faillesExtension(e, d.references.failles ?? []);
+    if (!touchees.length) continue;
+    const pire = touchees[0];
+    const correctif = pire.corrigeeEn.length ? `corrigée en ${pire.corrigeeEn.join(" / ")} : mettez à jour` : "pas encore de correctif publié : désactivez ou remplacez l'extension";
+    alertes.push({
+      code: "extension_faille",
+      niveau: pire.gravite === null || pire.gravite >= 7 ? "urgent" : "attention",
+      message: `Faille connue dans ${e.nom} ${e.version}${touchees.length > 1 ? ` (${touchees.length} failles)` : ""} : ${pire.titre}${pire.gravite !== null ? ` — gravité ${String(pire.gravite).replace(".", ",")}/10` : ""} ; ${correctif}.`,
+    });
+  }
   const enRetard = d.extensions.filter((e) => e.annuaire === "present" && comparerVersions(e.version, e.derniereVersion) === -1);
   if (enRetard.length)
     alertes.push({ code: "extensions_retard", niveau: "attention", message: `${pluriel(enRetard.length, "extension")} à mettre à jour : ${enRetard.map((e) => e.nom).join(", ")}.` });

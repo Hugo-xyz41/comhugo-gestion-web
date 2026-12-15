@@ -1,11 +1,13 @@
 import { connect } from "node:tls";
 import type { CyclePhp } from "./alertes";
+import { decoupeurFlux, lireFiche, URL_FLUX_WORDFENCE, type FailleConnue } from "./failles";
 
 /**
  * Sources publiques consultées par les contrôles automatiques (aucun compte, aucune clé) :
  * - api.wordpress.org : dernière version de WordPress, dernière version et statut des extensions de l'annuaire ;
  * - endoflife.date : fin de support de chaque version de PHP ;
- * - le site lui-même : date d'expiration de son certificat SSL.
+ * - le site lui-même : date d'expiration de son certificat SSL ;
+ * - Wordfence Intelligence (avec la clé gratuite de Hugo) : failles connues des extensions installées.
  * Chaque appel a un délai maximal ; une source injoignable ne bloque rien (la valeur précédente est conservée).
  */
 
@@ -14,7 +16,45 @@ export type Outils = {
   json: (url: string) => Promise<unknown>;
   /** Lit le certificat SSL présenté par un site. */
   certificat: (hote: string) => Promise<{ expireLe: string; emetteur: string | null } | { erreur: string }>;
+  /** Failles connues des extensions dont l'identifiant est donné (flux Wordfence lu au fil de l'eau). */
+  failles?: (cle: string, slugs: Set<string>) => Promise<FailleConnue[] | { erreur: string }>;
 };
+
+const DELAI_FLUX_MS = 180_000;
+
+async function faillesReelles(cle: string, slugs: Set<string>): Promise<FailleConnue[] | { erreur: string }> {
+  try {
+    const reponse = await fetch(URL_FLUX_WORDFENCE, {
+      signal: AbortSignal.timeout(DELAI_FLUX_MS),
+      headers: { Authorization: `Bearer ${cle}`, "User-Agent": "gestion-sites/1.0", Accept: "application/json" },
+    });
+    if (reponse.status === 401 || reponse.status === 403) return { erreur: "clé Wordfence refusée (à vérifier ou à régénérer)" };
+    if (reponse.status === 429) return { erreur: "trop de demandes : Wordfence demande d'attendre (nouvel essai la nuit prochaine)" };
+    if (!reponse.ok || !reponse.body) return { erreur: `réponse inattendue de Wordfence (code ${reponse.status})` };
+    const trouvees: FailleConnue[] = [];
+    let fiches = 0;
+    const decoupeur = decoupeurFlux((id, texteFiche) => {
+      fiches++;
+      // Filtre rapide avant lecture : la fiche doit citer un des identifiants recherchés.
+      if (![...slugs].some((s) => texteFiche.includes(`"${s}"`))) return;
+      try {
+        trouvees.push(...lireFiche(id, JSON.parse(texteFiche), slugs));
+      } catch {
+        /* fiche illisible : ignorée */
+      }
+    });
+    const lecteur = reponse.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (;;) {
+      const { value, done } = await lecteur.read();
+      if (done) break;
+      decoupeur.pousser(value);
+    }
+    if (fiches < 1000) return { erreur: `flux Wordfence incomplet ou d'un format inconnu (${fiches} fiches lues)` };
+    return trouvees;
+  } catch (e) {
+    return { erreur: (e as Error).name === "TimeoutError" ? "Wordfence n'a pas répondu à temps" : "Wordfence injoignable" };
+  }
+}
 
 const DELAI_MS = 10_000;
 
@@ -74,7 +114,7 @@ function traduireErreurTls(e: NodeJS.ErrnoException): string {
   }
 }
 
-export const OUTILS_REELS: Outils = { json: jsonReel, certificat: certificatReel };
+export const OUTILS_REELS: Outils = { json: jsonReel, certificat: certificatReel, failles: faillesReelles };
 
 const objet = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const texte = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);

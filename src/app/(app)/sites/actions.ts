@@ -184,10 +184,21 @@ export async function actionMiseAJourAvecEmail(siteId: string): Promise<{ erreur
   }
   rafraichir(siteId);
   revalidatePath("/emails");
+  revalidatePath("/tournee");
   const copie = resultat.copie ? `, vous en copie (${resultat.copie})` : "";
   return resultat.envoye
     ? { message: `Site noté entièrement à jour aujourd'hui. E-mail envoyé à ${resultat.destinataire}${copie}.`, emailId: resultat.emailId }
     : { erreur: `Site noté entièrement à jour aujourd'hui, mais l'e-mail n'est pas parti : ${resultat.erreurEnvoi}. Il vous attend dans E-mails.`, emailId: resultat.emailId };
+}
+
+/** Tournée : noter la mise à jour d'aujourd'hui sans e-mail (client sans adresse e-mail). */
+export async function actionMiseAJourSansEmail(siteId: string): Promise<{ erreur?: string; message?: string }> {
+  const a = await auteur();
+  const resultat = await enregistrerMiseAJour(db(), siteId, { confirme: "oui", date: "", note: "" }, a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  rafraichir(siteId);
+  revalidatePath("/tournee");
+  return { message: "Mise à jour notée aujourd'hui (aucun e-mail envoyé)." };
 }
 
 /** « Site entièrement mis à jour » : date (aujourd'hui par défaut) et note facultative. Aucun e-mail. */

@@ -4,6 +4,8 @@ import { z } from "zod";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, transaction, type Requetable } from "@/lib/db";
 import { alertesSite, type Alerte, type CyclePhp, type References } from "@/lib/technique/alertes";
+import type { FailleConnue } from "@/lib/technique/failles";
+import { chiffrer, dechiffrer } from "@/lib/securite/chiffrement";
 import { lireSanteSite, TAILLE_MAX_SANTE, type SanteSite } from "@/lib/technique/sante-site";
 import { chercherExtension, cyclesPhp, derniereVersionWordpress, infoExtension, OUTILS_REELS, type Outils } from "@/lib/technique/sources";
 import type { AlerteSitemap } from "@/lib/google/search-console";
@@ -429,8 +431,13 @@ export async function appliquerSante(
 
 // ── Références, contrôles et alertes ────────────────────────────────────────
 
+export type EtatFailles = { configuree: boolean; releveLe: Date | null; nombre: number | null; erreur: string | null; erreurLe: Date | null };
+
 export async function lireReferences(base: Requetable): Promise<References & { releveesLe: Date | null }> {
-  const r = await lignes<{ ref_key: string; value: unknown; fetched_at: Date }>(base, "SELECT ref_key, value, fetched_at FROM tech_references");
+  const [r, failles] = await Promise.all([
+    lignes<{ ref_key: string; value: unknown; fetched_at: Date }>(base, "SELECT ref_key, value, fetched_at FROM tech_references WHERE ref_key IN ('wordpress', 'php')"),
+    lireFailles(base),
+  ]);
   const valeur = (cle: string) => {
     const v = r.find((l) => l.ref_key === cle)?.value;
     return typeof v === "string" ? JSON.parse(v) : v;
@@ -440,8 +447,79 @@ export async function lireReferences(base: Requetable): Promise<References & { r
   return {
     wordpress: typeof wp?.version === "string" ? wp.version : null,
     php: Array.isArray(php) ? (php as CyclePhp[]) : [],
+    failles,
     releveesLe: r.length ? r.map((l) => l.fetched_at).sort((a, b) => b.getTime() - a.getTime())[0] : null,
   };
+}
+
+type LigneFaille = {
+  vuln_id: string; slug: string; title: string; cvss_score: string | number | null; cvss_rating: string | null; cve: string | null;
+  affected: unknown; patched_versions: unknown; link: string | null; published_on: string | Date | null;
+};
+const json = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v);
+
+export async function lireFailles(base: Requetable): Promise<FailleConnue[]> {
+  const r = await lignes<LigneFaille>(base, "SELECT * FROM plugin_vulnerabilities");
+  return r.map((l) => ({
+    id: l.vuln_id, slug: l.slug, titre: l.title, gravite: l.cvss_score === null ? null : Number(l.cvss_score), niveau: l.cvss_rating, cve: l.cve,
+    plages: json(l.affected) ?? [], corrigeeEn: json(l.patched_versions) ?? [], lien: l.link,
+    publieeLe: l.published_on === null ? null : typeof l.published_on === "string" ? l.published_on.slice(0, 10) : l.published_on.toISOString().slice(0, 10),
+  }));
+}
+
+// ── Clé Wordfence (chiffrée, jamais réaffichée) ─────────────────────────────
+
+const CLE_WORDFENCE = "technique.wordfence_cle";
+
+async function lireCleWordfence(base: Requetable): Promise<string | null> {
+  const [l] = await lignes<{ value: string }>(base, "SELECT value FROM app_settings WHERE setting_key = ?", [CLE_WORDFENCE]);
+  if (!l) return null;
+  try {
+    return dechiffrer(l.value);
+  } catch {
+    return null;
+  }
+}
+
+export async function etatFailles(base: Requetable): Promise<EtatFailles> {
+  const [[cle], [releve], [erreur]] = await Promise.all([
+    lignes<{ updated_at: Date }>(base, "SELECT updated_at FROM app_settings WHERE setting_key = ?", [CLE_WORDFENCE]),
+    lignes<{ value: unknown; fetched_at: Date }>(base, "SELECT value, fetched_at FROM tech_references WHERE ref_key = 'failles'"),
+    lignes<{ value: unknown; fetched_at: Date }>(base, "SELECT value, fetched_at FROM tech_references WHERE ref_key = 'failles_erreur'"),
+  ]);
+  const v = releve ? (json(releve.value) as { nombre?: number }) : null;
+  const e = erreur ? (json(erreur.value) as { erreur?: string }) : null;
+  const erreurRecente = erreur && (!releve || erreur.fetched_at > releve.fetched_at);
+  return {
+    configuree: Boolean(cle),
+    releveLe: releve?.fetched_at ?? null,
+    nombre: typeof v?.nombre === "number" ? v.nombre : null,
+    erreur: erreurRecente ? (e?.erreur ?? "erreur inconnue") : null,
+    erreurLe: erreurRecente ? erreur.fetched_at : null,
+  };
+}
+
+/** Clé d'API Wordfence : lettres, chiffres et quelques signes, sans espace. */
+export const formatCleWordfence = (cle: string) => /^[A-Za-z0-9_.:-]{20,200}$/.test(cle);
+
+export async function enregistrerCleWordfence(base: Requetable, saisie: unknown, auteur: Auteur): Promise<ResultatMetier> {
+  const cle = String(saisie ?? "").trim();
+  if (!formatCleWordfence(cle))
+    return echec("Certains champs sont à corriger.", { cle: "Collez la clé telle que Wordfence l'affiche (une longue suite de lettres et de chiffres, sans espace)." });
+  await executer(
+    base,
+    `INSERT INTO app_settings (setting_key, value, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(3))
+     ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)`,
+    [CLE_WORDFENCE, chiffrer(cle), auteur.userId],
+  );
+  await journaliser(base, { ...auteur, action: "cle_wordfence_modifiee", entite: { type: "reglages", id: "technique" } });
+  return { ok: true };
+}
+
+export async function retirerCleWordfence(base: Requetable, auteur: Auteur): Promise<ResultatMetier> {
+  const r = await executer(base, "DELETE FROM app_settings WHERE setting_key = ?", [CLE_WORDFENCE]);
+  if (r.affectedRows) await journaliser(base, { ...auteur, action: "cle_wordfence_retiree", entite: { type: "reglages", id: "technique" } });
+  return { ok: true };
 }
 
 export type Controle = { controleLe: Date; sslExpireLe: string | null; sslEmetteur: string | null; sslErreur: string | null };
@@ -588,7 +666,11 @@ async function parLots<T>(elements: T[], n: number, travail: (e: T) => Promise<v
   }));
 }
 
-export type BilanControles = { references: boolean; certificats: number; erreursCertificat: number; extensions: number; nonJointes: number };
+export type BilanControles = {
+  references: boolean; certificats: number; erreursCertificat: number; extensions: number; nonJointes: number;
+  /** Failles connues relevées (null : pas de clé Wordfence ou contrôle d'un seul site ; « erreur » : source injoignable). */
+  failles?: number | null | "erreur";
+};
 
 /** Contrôle d'un ensemble de sites (tous les sites actifs, ou un seul pour « Contrôler maintenant »). */
 async function controler(base: Requetable, siteIds: string[] | null, o: Outils): Promise<BilanControles> {
@@ -661,7 +743,37 @@ async function controler(base: Requetable, siteIds: string[] | null, o: Outils):
         [slug, resultat!.version, resultat!.statut, e.id],
       );
   });
+  // 4. Failles connues (Wordfence), au contrôle de nuit complet seulement : le flux est gros, une lecture par jour suffit.
+  bilan.failles = siteIds || !o.failles ? null : await releverFailles(base, o);
   return bilan;
+}
+
+/** Relève les failles des extensions installées ; la liste précédente est gardée si Wordfence est injoignable. */
+async function releverFailles(base: Requetable, o: Outils): Promise<number | null | "erreur"> {
+  const cle = await lireCleWordfence(base);
+  if (!cle || !o.failles) return null;
+  const installees = await lignes<{ slug: string }>(
+    base,
+    `SELECT DISTINCT LOWER(p.wporg_slug) AS slug FROM site_plugins p JOIN sites s ON s.id = p.site_id JOIN clients c ON c.id = s.client_id
+      WHERE p.wporg_slug IS NOT NULL AND s.archived_at IS NULL AND c.archived_at IS NULL`,
+  );
+  const slugs = new Set(installees.map((l) => l.slug));
+  const resultat = slugs.size ? await o.failles(cle, slugs) : [];
+  if (!Array.isArray(resultat)) {
+    await enregistrerReference(base, "failles_erreur", { erreur: resultat.erreur });
+    return "erreur";
+  }
+  await executer(base, "DELETE FROM plugin_vulnerabilities");
+  for (const f of resultat)
+    await executer(
+      base,
+      `INSERT INTO plugin_vulnerabilities (vuln_id, slug, title, cvss_score, cvss_rating, cve, affected, patched_versions, link, published_on, fetched_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))
+       ON DUPLICATE KEY UPDATE title = VALUES(title)`,
+      [f.id, f.slug, f.titre, f.gravite, f.niveau, f.cve, JSON.stringify(f.plages), JSON.stringify(f.corrigeeEn), f.lien, f.publieeLe],
+    );
+  await enregistrerReference(base, "failles", { nombre: resultat.length });
+  return resultat.length;
 }
 
 export type ResultatControles = { lance: false; raison: string } | { lance: true; bilan: BilanControles };

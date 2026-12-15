@@ -131,7 +131,7 @@ describe.skipIf(!URL_TEST)("fiche technique sur base réelle", () => {
     const maintenant = new Date("2026-12-13T07:30:00Z");
     const appels: string[] = [];
     const r = await lancerControles(pool, { declenchement: "planifie", outils: outils(appels), maintenant });
-    expect(r).toEqual({ lance: true, bilan: { references: true, certificats: 2, erreursCertificat: 1, extensions: 5, nonJointes: 0 } });
+    expect(r).toEqual({ lance: true, bilan: { references: true, certificats: 2, erreursCertificat: 1, extensions: 5, nonJointes: 0, failles: null } });
     expect(await lancerControles(pool, { declenchement: "planifie", outils: outils(), maintenant })).toMatchObject({ lance: false });
 
     const fiche = await lireFicheTechnique(pool, site);

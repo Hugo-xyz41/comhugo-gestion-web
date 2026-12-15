@@ -2,8 +2,9 @@ import Link from "next/link";
 import { BadgeEnvironnement } from "@/components/badge-environnement";
 import { ICONES, Picto } from "@/components/icones";
 import { Navigation, NavigationCompte } from "@/components/navigation";
+import { RechercheRapide } from "@/components/recherche-rapide";
 import { exigerSession } from "@/lib/auth/requete";
-import { actionDeconnexion } from "./actions";
+import { actionDeconnexion, actionRechercher } from "./actions";
 
 // Pages calculées à chaque visite (session, base de données) : jamais précalculées à la compilation.
 export const dynamic = "force-dynamic";
@@ -37,6 +38,7 @@ export default async function MiseEnPageApplication({ children }: { children: Re
               <span className="hidden sm:inline">COM&apos;HUGO <span className="text-signal">·</span> GESTION WEB</span>
             </Link>
             <BadgeEnvironnement />
+            <RechercheRapide rechercher={actionRechercher} />
           </div>
           <nav aria-label="Menu principal" className="flex flex-wrap items-center gap-1 text-sm">
             <Navigation />

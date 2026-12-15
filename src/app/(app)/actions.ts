@@ -8,6 +8,7 @@ import { changerMotDePasse, deconnecterAutresSessions, regenererCodesSecours } f
 import { contexteRequete, effacerCookieSession, exigerSession, jetonCookie } from "@/lib/auth/requete";
 import { supprimerSession } from "@/lib/auth/sessions";
 import { db } from "@/lib/db";
+import { rechercher, type ResultatRecherche } from "@/lib/metier/recherche";
 
 function texte(donnees: FormData, champ: string): string {
   const valeur = donnees.get(champ);
@@ -51,4 +52,10 @@ export async function actionDeconnecterAutres(): Promise<void> {
   const session = await exigerSession();
   await deconnecterAutresSessions(db(), session, await contexteRequete());
   revalidatePath("/securite");
+}
+
+/** Recherche rapide (⌘K) : lecture seule, réservée à une session connectée. */
+export async function actionRechercher(saisie: string): Promise<ResultatRecherche[]> {
+  await exigerSession();
+  return rechercher(db(), String(saisie ?? "").slice(0, 100));
 }
