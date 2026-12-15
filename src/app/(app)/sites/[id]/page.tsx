@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, FileText, Pencil, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAlert, Wrench } from "lucide-react";
 import { notFound } from "next/navigation";
-import { BoutonTechnique, FormulaireSante } from "@/components/fiches/formulaire-technique";
+import { BoutonTechnique, BoutonViderExtensions, FormulaireSante } from "@/components/fiches/formulaire-technique";
 import { FormulaireMiseAJour } from "@/components/fiches/mise-a-jour";
 import { BoutonMiseAJourEmail } from "@/components/fiches/bouton-mise-a-jour";
 import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
@@ -15,7 +15,7 @@ import { lireSite } from "@/lib/metier/sites";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
-import { actionCocherRelance, actionChercherFavicon, actionControler, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
+import { actionCocherRelance, actionChercherFavicon, actionControler, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee, actionViderExtensions } from "../actions";
 import { faviconsAChercher } from "@/lib/metier/logos";
 import { ancienneteMiseAJour, apercuEmailMiseAJour, fraicheur, listerMisesAJour, SEUIL_A_JOUR, SEUIL_RETARD, type MiseAJour } from "@/lib/metier/mises-a-jour";
 import { TEINTES_MAJ as TEINTES } from "@/components/fraicheur-maj";
@@ -345,6 +345,11 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {(fiche.extensions.length > 0 || fiche.profil?.wpVersion || fiche.profil?.theme) && (
+          <div className="mt-4 border-t border-filet pt-4">
+            <BoutonViderExtensions action={actionViderExtensions.bind(null, id)} nombre={fiche.extensions.length} />
           </div>
         )}
       </Carte>

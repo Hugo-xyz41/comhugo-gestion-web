@@ -151,6 +151,20 @@ export function FormulaireSante({ action }: { action: (etat: EtatSante, donnees:
           <input type="hidden" name="sante" value={etat.texte ?? ""} />
           <input type="hidden" name="etape" value="appliquer" />
           <div className="space-y-3 rounded-lg border border-filet bg-fond px-4 py-4 text-sm">
+            {a.autreSite && (
+              <div role="alert" className="space-y-2 rounded-lg bg-signal px-4 py-3 text-white">
+                <p className="font-bold">Attention : ce texte semble venir d&apos;un autre site.</p>
+                <p>
+                  Adresse dans le texte collé : <strong>{a.autreSite.lue}</strong>
+                  <br />
+                  Adresse de cette fiche : <strong>{a.autreSite.fiche}</strong>
+                </p>
+                <label className="flex items-start gap-2 font-semibold">
+                  <input type="checkbox" name="autre_site" value="oui" required className="mt-1 size-4" />
+                  C&apos;est bien le même site (changement d&apos;adresse, site de test…) : appliquer quand même
+                </label>
+              </div>
+            )}
             <p className="font-semibold">Voici ce qui va changer :</p>
             {rien && <p className="text-encre-70">Rien de nouveau : la fiche est déjà à jour. Appliquer marquera seulement la fiche vérifiée aujourd&apos;hui.</p>}
             <ListeApercu titre="Informations" elements={a.champs.map((c) => <>{c.libelle} : {c.avant ? <><s>{c.avant}</s> → </> : null}<strong>{c.apres}</strong></>)} />
@@ -201,12 +215,12 @@ export function FormulaireExtension({ action, initial, annuler, bouton }: { acti
   );
 }
 
-function BoutonRouge({ children }: { children: React.ReactNode }) {
+function BoutonRouge({ children, enCours = "Retrait…" }: { children: React.ReactNode; enCours?: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" name="confirmation" value="oui" disabled={pending}
       className="inline-flex h-11 items-center justify-center rounded-lg bg-signal px-5 text-[15px] font-semibold text-white hover:bg-signal/90 disabled:opacity-60">
-      {pending ? "Retrait…" : children}
+      {pending ? enCours : children}
     </button>
   );
 }
@@ -240,6 +254,41 @@ export function FormulaireReglagesTechnique({ action, initial }: { action: Actio
       <Champ libelle="Fiche technique à revérifier au bout de (jours)" name="reverification" inputMode="numeric" defaultValue={etat.valeurs?.reverification ?? initial}
         erreur={etat.champs?.reverification} aide="90 jours = environ 3 mois. S'applique aussi à la dernière sauvegarde vérifiée." autoComplete="off" />
       <BoutonEnvoi enCours="Enregistrement…">Enregistrer le délai</BoutonEnvoi>
+    </form>
+  );
+}
+
+/** « Vider les extensions » : en cas d'erreur (Santé du site d'un autre site collée ici). Confirmation obligatoire. */
+export function BoutonViderExtensions({ action, nombre }: { action: ActionFormulaire; nombre: number }) {
+  const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  const [confirmer, setConfirmer] = useState(false);
+  return (
+    <form action={envoyer} key={etat.tentative ?? 0} className="space-y-3">
+      <Retour etat={etat} />
+      {confirmer ? (
+        <div className="space-y-3 rounded-lg border-2 border-signal bg-signal/5 px-4 py-4 text-sm">
+          <p className="font-semibold">Retirer les {nombre} extension(s) de cette fiche ?</p>
+          <p className="text-encre-70">
+            À utiliser si vous avez collé ici la « Santé du site » d&apos;un autre site. Leurs commentaires seront perdus. Le site WordPress
+            lui-même n&apos;est pas touché : seule la fiche de l&apos;application est vidée.
+          </p>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="infos" value="oui" defaultChecked className="mt-1 size-4" />
+            <span>
+              Effacer aussi les infos venues du même collage : version de WordPress, thème, constructeur, PHP, base de données, serveur et
+              date de vérification. <span className="text-encre-45">(L&apos;hébergeur, la sécurité, les accès et les notes sont gardés.)</span>
+            </span>
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <BoutonRouge enCours="Suppression…">Oui, vider</BoutonRouge>
+            <button type="button" onClick={() => setConfirmer(false)} className="text-sm font-semibold underline underline-offset-4">Annuler</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setConfirmer(true)} className="text-sm font-semibold text-signal underline underline-offset-4">
+          Vider les extensions…
+        </button>
+      )}
     </form>
   );
 }

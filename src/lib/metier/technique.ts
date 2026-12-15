@@ -99,9 +99,13 @@ const schemaProfil = z.object({
 });
 
 async function controlerSite(base: Requetable, siteId: string): Promise<boolean> {
-  if (!estUuid(siteId)) return false;
-  const [site] = await lignes<{ id: string }>(base, "SELECT id FROM sites WHERE id = ?", [siteId]);
-  return Boolean(site);
+  return (await adresseDuSite(base, siteId)) !== null;
+}
+
+async function adresseDuSite(base: Requetable, siteId: string): Promise<string | null> {
+  if (!estUuid(siteId)) return null;
+  const [site] = await lignes<{ url: string }>(base, "SELECT url FROM sites WHERE id = ?", [siteId]);
+  return site ? site.url : null;
 }
 
 export async function lireProfil(base: Requetable, siteId: string): Promise<Profil | null> {
@@ -244,6 +248,42 @@ export async function supprimerExtension(base: Requetable, siteId: string, id: s
   return { ok: true };
 }
 
+/** Colonnes de la fiche remplies par la « Santé du site » (celles que « Vider » peut aussi effacer). */
+const COLONNES_SANTE = ["wp_version", "theme", "theme_version", "builder", "php_version", "db_version", "server"] as const;
+
+/**
+ * Vide la liste des extensions d'un site (par exemple après avoir collé la « Santé du site » d'un autre site sur cette fiche).
+ * Avec « infos » : efface aussi ce que la « Santé du site » remplit (WordPress, thème, constructeur, PHP, base, serveur) et la date
+ * de vérification de la fiche. Les champs saisis à la main (hébergeur, sécurité, accès, notes…) ne sont jamais touchés.
+ */
+export async function viderSante(
+  base: Pool,
+  siteId: string,
+  options: { infos: boolean },
+  auteur: Auteur,
+): Promise<ResultatMetier<{ extensions: number }>> {
+  if (!(await controlerSite(base, siteId))) return echec("Site introuvable.");
+  const extensions = await transaction(base, async (c) => {
+    const liste = await listerExtensions(c, siteId);
+    await executer(c, "DELETE FROM site_plugins WHERE site_id = ?", [siteId]);
+    if (options.infos)
+      await executer(
+        c,
+        `UPDATE tech_profiles SET ${COLONNES_SANTE.map((k) => `${k} = NULL`).join(", ")}, checked_on = NULL, updated_by = ?, updated_at = UTC_TIMESTAMP(3)
+          WHERE site_id = ?`,
+        [auteur.userId, siteId],
+      );
+    await journaliser(c, {
+      ...auteur,
+      action: "extensions_videes",
+      entite: { type: "site", id: siteId },
+      details: { extensions: liste.map((e) => e.nom), infos: options.infos },
+    });
+    return liste.length;
+  });
+  return { ok: true, extensions };
+}
+
 // ── « Santé du site » collée ────────────────────────────────────────────────
 
 export type Changement = { libelle: string; avant: string | null; apres: string };
@@ -253,7 +293,20 @@ export type Apercu = {
   modifiees: { nom: string; avant: string; apres: string }[];
   retirees: string[];
   inchangees: number;
+  /** Adresse lue dans le texte collé quand elle ne correspond pas au site de la fiche (texte d'un autre site ?), sinon null. */
+  autreSite: { lue: string; fiche: string } | null;
 };
+
+/** « https://www.Exemple.fr/ » → « exemple.fr » : on compare le domaine, sans www ni protocole. */
+export function domaineDe(adresse: string | null | undefined): string | null {
+  if (!adresse) return null;
+  try {
+    const url = new URL(/^[a-z]+:\/\//i.test(adresse.trim()) ? adresse.trim() : `https://${adresse.trim()}`);
+    return url.hostname.toLowerCase().replace(/^www\./, "") || null;
+  } catch {
+    return null;
+  }
+}
 
 const LIBELLES_SANTE: [keyof SanteSite, keyof Profil, string][] = [
   ["wpVersion", "wpVersion", "Version de WordPress"],
@@ -267,7 +320,7 @@ const LIBELLES_SANTE: [keyof SanteSite, keyof Profil, string][] = [
 
 const etatExtension = (e: { version: string | null; active: boolean }) => `${e.version ?? "version inconnue"}${e.active ? "" : " (inactive)"}`;
 
-function comparer(sante: SanteSite, profil: Profil | null, extensions: Extension[]): Apercu {
+function comparer(sante: SanteSite, profil: Profil | null, extensions: Extension[], adresseSite: string): Apercu {
   const champs: Changement[] = [];
   if (!profil?.cms || !/wordpress/i.test(profil.cms)) champs.push({ libelle: "CMS", avant: profil?.cms ?? null, apres: "WordPress" });
   for (const [cle, cleProfil, libelle] of LIBELLES_SANTE) {
@@ -288,7 +341,10 @@ function comparer(sante: SanteSite, profil: Profil | null, extensions: Extension
   }
   const lues = new Set(sante.extensions.map((e) => e.nom.toLowerCase()));
   const retirees = extensions.filter((e) => !lues.has(e.nom.toLowerCase())).map((e) => e.nom);
-  return { champs, ajoutees, modifiees, retirees, inchangees };
+  const lu = domaineDe(sante.adresse);
+  const fiche = domaineDe(adresseSite);
+  const autreSite = lu && fiche && lu !== fiche ? { lue: sante.adresse!, fiche: adresseSite } : null;
+  return { champs, ajoutees, modifiees, retirees, inchangees, autreSite };
 }
 
 const lireTexteSante = (texte: unknown) => lireSanteSite(String(texte ?? "").slice(0, TAILLE_MAX_SANTE));
@@ -296,10 +352,11 @@ const ERREUR_SANTE = "Texte non reconnu : dans WordPress, ouvrez Outils › Sant
 
 /** Ce que le texte collé changerait, sans rien enregistrer. */
 export async function apercuSante(base: Requetable, siteId: string, texte: unknown): Promise<ResultatMetier<{ apercu: Apercu }>> {
-  if (!(await controlerSite(base, siteId))) return echec("Site introuvable.");
+  const adresse = await adresseDuSite(base, siteId);
+  if (adresse === null) return echec("Site introuvable.");
   const sante = lireTexteSante(texte);
   if (!sante) return echec(ERREUR_SANTE, { sante: "Texte non reconnu." });
-  return { ok: true, apercu: comparer(sante, await lireProfil(base, siteId), await listerExtensions(base, siteId)) };
+  return { ok: true, apercu: comparer(sante, await lireProfil(base, siteId), await listerExtensions(base, siteId), adresse) };
 }
 
 /**
@@ -307,15 +364,27 @@ export async function apercuSante(base: Requetable, siteId: string, texte: unkno
  * Les champs saisis à la main que le texte ne contient pas (hébergeur, sécurité, référence d'accès…) ne sont pas touchés.
  * Les informations venant d'être relevées sur le site, la fiche et les extensions sont marquées vérifiées aujourd'hui.
  */
-export async function appliquerSante(base: Pool, siteId: string, texte: unknown, auteur: Auteur): Promise<ResultatMetier<{ apercu: Apercu }>> {
-  if (!(await controlerSite(base, siteId))) return echec("Site introuvable.");
+export async function appliquerSante(
+  base: Pool,
+  siteId: string,
+  texte: unknown,
+  auteur: Auteur,
+  options: { autreSiteConfirme?: boolean } = {},
+): Promise<ResultatMetier<{ apercu: Apercu }>> {
+  const adresse = await adresseDuSite(base, siteId);
+  if (adresse === null) return echec("Site introuvable.");
   const sante = lireTexteSante(texte);
   if (!sante) return echec(ERREUR_SANTE, { sante: "Texte non reconnu." });
+  // Garde-fou (erreur de Hugo du 15/12/2026) : un texte copié sur un autre site n'est appliqué qu'après confirmation explicite.
+  const lu = domaineDe(sante.adresse);
+  const fiche = domaineDe(adresse);
+  if (lu && fiche && lu !== fiche && !options.autreSiteConfirme)
+    return echec(`Ce texte vient de ${sante.adresse}, pas de ${adresse} : rien n'a été enregistré. Vérifiez que vous êtes sur la bonne fiche.`);
   const jour = aujourdhuiParis();
   const apercu = await transaction(base, async (c) => {
     const profil = await lireProfil(c, siteId);
     const extensions = await listerExtensions(c, siteId);
-    const resultat = comparer(sante, profil, extensions);
+    const resultat = comparer(sante, profil, extensions, adresse);
     const valeurs: Record<string, string | null> = {
       cms: profil?.cms && /wordpress/i.test(profil.cms) ? profil.cms : "WordPress",
       wp_version: sante.wpVersion, theme: sante.theme, theme_version: sante.themeVersion, builder: sante.constructeur,
