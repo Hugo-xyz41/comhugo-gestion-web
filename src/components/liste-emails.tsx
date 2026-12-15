@@ -8,13 +8,13 @@ import { formaterHorodatage } from "@/lib/metier/validation";
 export function ListeEmails({ emails, avecClient = true, vide }: { emails: Email[]; avecClient?: boolean; vide: string }) {
   if (emails.length === 0) return <Vide>{vide}</Vide>;
   return (
-    <ul className="divide-y divide-filet overflow-hidden rounded-xl border border-filet bg-surface">
+    <ul className="divide-y divide-filet overflow-hidden rounded-3xl border border-filet bg-surface shadow-[0_2px_8px_rgb(17_0_32/0.06)]">
       {emails.map((e) => {
         const date = e.envoyeLe ?? e.tenteLe ?? e.creeLe;
         const redirige = e.envoyeA && e.envoyeA !== e.destinataire;
         return (
           <li key={e.id}>
-            <Link href={`/emails/${e.id}`} className="grid gap-x-4 gap-y-1 px-4 py-3 transition hover:bg-fond/60 md:grid-cols-[10.5rem_1fr_auto] md:items-center">
+            <Link href={`/emails/${e.id}`} className="grid gap-x-6 gap-y-1 px-5 py-4 transition hover:bg-fond/60 sm:px-7 md:grid-cols-[11rem_1fr_auto] md:items-center">
               <span className="text-sm text-encre-70">
                 <span className="block font-medium text-encre">{formaterHorodatage(date)}</span>
                 <span className="text-[13px] text-encre-45">{e.envoyeLe ? "envoyé" : e.tenteLe ? "tentative" : "créé"}</span>

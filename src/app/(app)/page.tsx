@@ -58,8 +58,8 @@ function Chiffre({
 const TONS_MAINTENANCE = {
   rouge: { carte: "bg-signal text-white", detail: "text-white" },
   orange: { carte: "bg-amber-300 text-encre", detail: "text-encre" },
-  vert: { carte: "bg-white text-encre", detail: "text-heberge" },
-  neutre: { carte: "bg-white text-encre", detail: "text-encre-70" },
+  vert: { carte: "bg-white text-encre ring-1 ring-filet", detail: "text-heberge" },
+  neutre: { carte: "bg-white text-encre ring-1 ring-filet", detail: "text-encre-70" },
 };
 
 /** Barre de répartition des sites par type (aux couleurs du code site). */
@@ -118,10 +118,12 @@ export default async function Accueil({ searchParams }: Proprietes) {
   const pluriel = (n: number) => (n > 1 ? "s" : "");
   return (
     <div className="space-y-10">
-      <section className="overflow-hidden rounded-3xl bg-encre text-white shadow-[0_10px_30px_rgb(17_0_32/0.25)]">
-        <div className="flex flex-wrap items-center justify-between gap-6 bg-linear-to-r from-encre via-encre to-signal/60 px-6 py-7 sm:px-8">
+      <section className="pleine-largeur colle-en-haut relative isolate overflow-hidden bg-encre bg-linear-to-br from-encre via-encre to-[#4a1030] pb-8 pt-10 text-white sm:pb-10 sm:pt-12">
+        <span aria-hidden="true" className="absolute -right-24 -top-28 -z-10 size-[28rem] rounded-full bg-signal/30 blur-3xl" />
+        <span aria-hidden="true" className="absolute -bottom-32 left-1/4 -z-10 size-80 rounded-full bg-ecommerce/30 blur-3xl" />
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-6">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Bonjour.</h1>
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Bonjour.</h1>
             <p className="mt-2 max-w-2xl text-lg leading-relaxed text-white/85">
               {direct.chiffres.urgents > 0
                 ? `${direct.chiffres.urgents} action${pluriel(direct.chiffres.urgents)} urgente${pluriel(direct.chiffres.urgents)} et ${direct.chiffres.aPrevoir} à prévoir aujourd'hui.`
@@ -134,16 +136,16 @@ export default async function Accueil({ searchParams }: Proprietes) {
             <Plus aria-hidden="true" className="size-4" />Nouveau client
           </Link>
         </div>
-        <div className="grid gap-px bg-white/10 sm:grid-cols-3">
-          <Link href="#actions" className={`flex items-center gap-4 px-6 py-4 transition sm:px-8 ${direct.chiffres.urgents > 0 ? "bg-signal hover:bg-signal/90" : "bg-encre hover:bg-white/5"}`}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Link href="#actions" className={`flex items-center gap-4 rounded-2xl px-6 py-5 ring-1 ring-white/15 transition hover:-translate-y-0.5 ${direct.chiffres.urgents > 0 ? "bg-signal hover:bg-signal/90" : "bg-white/[0.06] hover:bg-white/10"}`}>
             <span className="text-4xl font-bold">{direct.chiffres.urgents}</span>
             <span className="text-[15px] font-semibold leading-tight">action{pluriel(direct.chiffres.urgents)} urgente{pluriel(direct.chiffres.urgents)}</span>
           </Link>
-          <Link href="#actions" className="flex items-center gap-4 bg-encre px-6 py-4 transition hover:bg-white/5 sm:px-8">
+          <Link href="#actions" className="flex items-center gap-4 rounded-2xl bg-white/[0.06] px-6 py-5 ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/10">
             <span className="text-4xl font-bold text-amber-300">{direct.chiffres.aPrevoir}</span>
             <span className="text-[15px] font-semibold leading-tight">à prévoir</span>
           </Link>
-          <Link href="#maintenances" className="flex items-center gap-4 bg-encre px-6 py-4 transition hover:bg-white/5 sm:px-8">
+          <Link href="#maintenances" className="flex items-center gap-4 rounded-2xl bg-white/[0.06] px-6 py-5 ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/10">
             <span className="text-4xl font-bold">{maintenances.length}</span>
             <span className="text-[15px] font-semibold leading-tight">maintenance{pluriel(maintenances.length)} en cours{maintenancesUrgentes > 0 && <span className="block text-[13px] font-medium text-amber-300">dont {maintenancesUrgentes} à renouveler bientôt</span>}</span>
           </Link>
@@ -151,24 +153,24 @@ export default async function Accueil({ searchParams }: Proprietes) {
       </section>
 
       {maintenances.length > 0 && (
-        <section id="maintenances" className="scroll-mt-24 rounded-3xl bg-encre p-5 text-white sm:p-6">
+        <section id="maintenances" className="pleine-largeur border-y border-filet bg-[#f4f2f8] py-8 sm:py-10">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
-              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-signal" aria-hidden="true"><Wrench className="size-4" /></span>
+            <h2 className="flex items-center gap-3 text-xl font-bold tracking-tight sm:text-2xl">
+              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-signal text-white" aria-hidden="true"><Wrench className="size-5" /></span>
               Prochaines maintenances à renouveler
             </h2>
-            <Link href="/sites" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/85 underline decoration-signal underline-offset-4 hover:text-white">
+            <Link href="/sites" className="inline-flex items-center gap-1.5 text-sm font-bold text-encre underline decoration-signal decoration-2 underline-offset-4 hover:text-signal">
               Tous les sites<ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {maintenances.slice(0, 6).map((p) => {
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {maintenances.slice(0, 8).map((p) => {
               const ton = tonEcheance(p.etat!);
               const t = TONS_MAINTENANCE[ton];
               const Icone = ton === "vert" ? CircleCheck : ton === "rouge" ? TriangleAlert : Clock;
               return (
                 <li key={p.id}>
-                  <Link href={`/sites/${p.siteId}#maintenance`} className={`flex items-center gap-3 rounded-2xl p-3 transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(0_0_0/0.35)] ${t.carte}`}>
+                  <Link href={`/sites/${p.siteId}#maintenance`} className={`flex items-center gap-3 rounded-2xl p-3 transition shadow-[0_2px_8px_rgb(17_0_32/0.08)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgb(17_0_32/0.16)] ${t.carte}`}>
                     {estNiveauMaintenance(p.formuleNiveau) ? <EmblemeMaintenance niveau={p.formuleNiveau} taille={56} />
                       : <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-xl bg-maintenance text-white" aria-hidden="true"><Wrench className="size-6" /></span>}
                     <span className="min-w-0 flex-1">
@@ -184,7 +186,7 @@ export default async function Accueil({ searchParams }: Proprietes) {
               );
             })}
           </ul>
-          {maintenances.length > 6 && <p className="mt-3 text-sm text-white/75">… et {maintenances.length - 6} autre{pluriel(maintenances.length - 6)} sur la <Link href="/sites" className="font-semibold text-white underline decoration-signal underline-offset-4">liste des sites</Link>.</p>}
+          {maintenances.length > 8 && <p className="mt-4 text-sm text-encre-70">… et {maintenances.length - 8} autre{pluriel(maintenances.length - 8)} sur la <Link href="/sites" className="font-semibold text-encre underline decoration-signal underline-offset-4">liste des sites</Link>.</p>}
         </section>
       )}
 

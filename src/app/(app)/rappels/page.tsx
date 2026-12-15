@@ -4,7 +4,7 @@ import { BellRing, CalendarCheck, CalendarClock, FilePen, History, Hourglass, In
 import { PastilleCategorie, dateCourte } from "@/components/echeances";
 import { BoutonCalcul, FormulaireTraiterRappel } from "@/components/fiches/formulaire-rappels";
 import { LogoSite } from "@/components/logo-site";
-import { TitrePage, Vide } from "@/components/page";
+import { Bandeau, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { aujourdhuiParis, joursEntre } from "@/lib/metier/dates";
@@ -38,20 +38,23 @@ function CommentCaMarche({ heure, delais, auto }: { heure: number; delais: numbe
     { icone: Send, titre: "Vous l'envoyez vous-même", texte: "Rien ne part sans votre « Oui, envoyer maintenant ». Le rappel passe alors « traité ».", auto: false },
   ];
   return (
-    <ol className={`mb-6 grid gap-3 ${auto ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
-      {etapes.map((e, i) => (
-        <li key={e.titre} className="relative flex gap-3 rounded-2xl border border-filet bg-surface p-4 shadow-[0_1px_2px_rgb(17_0_32/0.06)]">
-          <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${e.auto ? "bg-encre text-white" : "bg-signal text-white"}`} aria-hidden="true">
-            <e.icone className="size-5" />
-          </span>
-          <div>
-            <p className="font-semibold"><span className="text-encre-45">{i + 1}.</span> {e.titre}</p>
-            <p className="text-[13px] leading-relaxed text-encre-70">{e.texte}</p>
-            <p className={`mt-1 text-[11px] font-bold uppercase tracking-wider ${e.auto ? "text-encre-45" : "text-signal"}`}>{e.auto ? "Automatique" : "C'est vous"}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+    <Bandeau ton="sombre" className="-mt-8 mb-8 sm:-mt-10">
+      <p className="mb-4 text-sm font-bold uppercase tracking-[0.18em] text-white/70">Comment ça marche</p>
+      <ol className={`grid gap-3 ${auto ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
+        {etapes.map((e, i) => (
+          <li key={e.titre} className="relative flex gap-3 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/15">
+            <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${e.auto ? "bg-white text-encre" : "bg-signal text-white"}`} aria-hidden="true">
+              <e.icone className="size-6" />
+            </span>
+            <div>
+              <p className="font-bold"><span className="text-white/60">{i + 1}.</span> {e.titre}</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-white/85">{e.texte}</p>
+              <p className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${e.auto ? "bg-white/15 text-white" : "bg-signal text-white"}`}>{e.auto ? "Automatique" : "C'est vous"}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Bandeau>
   );
 }
 
@@ -119,7 +122,7 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
     const finDans = joursEntre(enAttente ? aujourdhui : r.date, r.echeance);
     const envois = automatiques.filter((e) => e.periodeId === r.periodeId).reverse();
     return (
-      <li key={r.id} className={`overflow-hidden rounded-2xl border bg-surface shadow-[0_1px_2px_rgb(17_0_32/0.06)] ${urgent ? "border-signal/60" : "border-filet"}`}>
+      <li key={r.id} className={`overflow-hidden rounded-3xl border bg-surface shadow-[0_2px_10px_rgb(17_0_32/0.07)] ${urgent ? "border-signal/60 ring-1 ring-signal/30" : "border-filet"}`}>
         <div className="grid gap-4 p-4 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:p-5 xl:grid-cols-[6.5rem_minmax(0,1fr)_minmax(22rem,auto)]">
           {/* Compte à rebours jusqu'à la date limite de signature. */}
           <div className={`flex flex-col items-center justify-center rounded-xl px-2 py-3 text-center ${!enAttente ? "bg-fond text-encre-70" : urgent ? "bg-signal text-white" : jours <= 31 ? "bg-amber-100 text-amber-950 ring-1 ring-amber-500" : "bg-encre text-white"}`}>
@@ -230,8 +233,8 @@ export default async function PageRappels({ searchParams }: { searchParams: Prom
           {groupes.map((g) => (
             <section key={g.cle} aria-label={g.titre || "Historique"}>
               {g.titre && (
-                <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold tracking-tight">
-                  <span className={`inline-flex size-8 items-center justify-center rounded-lg ${g.classe}`} aria-hidden="true"><g.icone className="size-4" /></span>
+                <h2 className="mb-4 flex items-center gap-3 text-xl font-bold tracking-tight">
+                  <span className={`inline-flex size-10 items-center justify-center rounded-xl ${g.classe}`} aria-hidden="true"><g.icone className="size-5" /></span>
                   {g.titre}
                   <span className="rounded-full bg-surface px-2.5 py-0.5 text-sm text-encre-70 ring-1 ring-filet">{g.rappels.length}</span>
                 </h2>

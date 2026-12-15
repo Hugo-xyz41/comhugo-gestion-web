@@ -350,6 +350,8 @@ Décision de Hugo du 14/12/2026 : **nouvelle règle** — le modèle HTML de fin
 - [x] 5 clients d'exemple (une maintenance différente chacun) ajoutés à `donnees-test.sh` : préproduction uniquement (refus si APP_ENV ≠ preproduction ou si le serveur est celui de gestor.wf)
 - [x] Bouton « Site entièrement mis à jour » en haut de la fiche d'un site (15/12/2026) : après confirmation, la mise à jour du jour est notée et l'e-mail HTML « Votre site web est en parfaite santé » part au contact du site, Hugo en copie ; une fois par jour au plus (migration 023, modèle `modeles/site-mis-a-jour.html`, remplaçable dans E-mails › Modèles)
 - [x] E-mail HTML « maintenance expirée » à J+30 pour un contrat de maintenance non renouvelé (même interrupteur que J-90…J-7, option oui/non dans Règles, une seule fois, rattrapage 6 jours ; modèle `modeles/maintenance-expiree.html`)
+- [x] v0.10.0 publiée par Hugo le 15/12/2026 (01 h 20).
+- [x] Pleine largeur (branche `fonction/pleine-largeur`) : contenu sur tout l'écran avec marges qui grandissent avec l'écran, titres de page en bandeau d'un bord à l'autre (formes décoratives), bandeaux `Bandeau` (sombre, teinté, clair), cartes plus aérées ; accueil (bandeau sombre + maintenances sur fond teinté), Clients (cartes en grille), Prestations (bloc date coloré selon l'urgence, emblème de formule, 2 colonnes), E-mails (filtres et recherche en bandeau), Rappels (« Comment ça marche » en bandeau sombre) ; formulaires centrés
 - [ ] Essai par Hugo en préproduction (les envois y partent à l'adresse de test), puis activation en production par Hugo
 
 ## Favicon automatique et ergonomie page par page (14/12/2026, branche `fonction/favicon-et-ergonomie`, en préproduction pour essai)

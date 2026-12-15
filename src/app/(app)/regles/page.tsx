@@ -199,7 +199,7 @@ export default async function PageRegles() {
   const adresseRapport = smtp ? (smtp.copieCachee ?? smtp.emailExpediteur) : null;
   const delais = r.delaisRappels.map((d) => `J-${d}`).join(", ");
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <TitrePage titre="Règles de l'application">
         Le récapitulatif de toutes les règles appliquées. Les règles de la première partie sont réglables ici ; les autres sont fixes
         (elles protègent vos données ou évitent les erreurs) et ne changent que sur votre demande, dans une nouvelle version.

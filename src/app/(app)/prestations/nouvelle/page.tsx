@@ -23,7 +23,7 @@ export default async function PageNouvellePrestation({ searchParams }: { searchP
   const reglages = await lireReglages(db());
   const defauts = { delaiDevis: reglages.delaiDevisJours, tva: tauxSaisie(reglages.tvaDefaut) };
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage
         titre="Nouvelle prestation"
         fil={[

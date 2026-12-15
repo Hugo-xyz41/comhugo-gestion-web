@@ -20,7 +20,7 @@ export default async function PageModifierSite({ params }: { params: Promise<{ i
   if (client.archiveLe || site.archiveLe) redirect(`/clients/${id}#sites`);
   const contacts = optionsContacts(await listerContactsClient(db(), id), site.contact_principal);
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre={`Modifier ${site.nom}`} fil={[{ href: "/clients", libelle: "Clients" }, { href: `/clients/${id}`, libelle: client.nom }, { href: `/sites/${siteId}`, libelle: site.nom }]} />
       <Carte>
         <FormulaireSite

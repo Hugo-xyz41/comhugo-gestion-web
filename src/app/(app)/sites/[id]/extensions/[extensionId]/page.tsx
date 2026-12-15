@@ -19,7 +19,7 @@ export default async function PageExtension({ params }: { params: Promise<{ id: 
   const e = nouvelle ? null : await lireExtension(db(), extensionId);
   if (!nouvelle && (!e || e.siteId !== id)) notFound();
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <TitrePage titre={e ? e.nom : "Ajouter une extension"} fil={[{ href: "/sites", libelle: "Sites" }, { href: `/sites/${id}#extensions`, libelle: site.nom }]} />
       <Carte>
         <FormulaireExtension

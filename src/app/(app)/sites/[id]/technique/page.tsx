@@ -19,7 +19,7 @@ export default async function PageFicheTechnique({ params }: { params: Promise<{
   if (!site) notFound();
   const p = await lireProfil(db(), id);
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre={`Fiche technique — ${site.nom}`} fil={[{ href: "/sites", libelle: "Sites" }, { href: `/sites/${id}`, libelle: site.nom }]}>
         Toutes les informations sont facultatives. Aucun mot de passe : indiquez seulement où le trouver dans votre gestionnaire de mots de passe.
       </TitrePage>

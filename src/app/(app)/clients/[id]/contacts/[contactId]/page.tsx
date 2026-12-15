@@ -22,7 +22,7 @@ export default async function PageModifierContact({ params }: { params: Promise<
     ),
   );
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre={`Modifier ${nomComplet(contact)}`} fil={[{ href: "/clients", libelle: "Clients" }, { href: `/clients/${id}`, libelle: client.nom }]} />
       <Carte>
         <FormulaireContact action={actionModifierContact.bind(null, contactId)} initial={initial} annuler={`/clients/${id}#contacts`} bouton="Enregistrer" />

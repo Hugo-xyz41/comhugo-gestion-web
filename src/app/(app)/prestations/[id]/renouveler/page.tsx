@@ -19,7 +19,7 @@ export default async function PageRenouveler({ params, searchParams }: { params:
   const reglages = await lireReglages(db());
   const proposition = propositionRenouvellement(p.periode, reglages.delaiDevisJours);
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <TitrePage titre="Renouveler pour un an" fil={fil}>
         Nouvelle période dupliquée de la précédente (échéance du {formaterDate(p.periode.echeance)}) : vérifiez les dates et le tarif.
         La période précédente passera à « Renouvellement confirmé ».
