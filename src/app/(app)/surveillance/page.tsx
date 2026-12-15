@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
-import { Carte, TitrePage, Vide } from "@/components/page";
+import { Activity, History, ShieldAlert, Timer, WifiOff } from "lucide-react";
+import { Bandeau, TitrePage, Vide } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { lireReglages } from "@/lib/metier/reglages";
@@ -79,8 +80,22 @@ export default async function PageSurveillance() {
   const suivis = liste.filter((l) => !l.essai);
   const horsLigne = suivis.filter((l) => l.panneDepuis).length;
   const suspects = suivis.filter((l) => l.securite === "suspect").length;
+  const aVerifier = suivis.filter((l) => l.securite === "a_verifier").length;
+  const lents = suivis.filter((l) => !l.panneDepuis && l.etat === "lent").length;
+  const enLigne = suivis.filter((l) => l.etat && !l.panneDepuis && l.etat !== "hors_ligne").length;
+  const tuiles = [
+    { titre: "Sites surveillés", valeur: suivis.length, Icone: Activity, alerte: false },
+    { titre: "En ligne", valeur: enLigne, Icone: Activity, alerte: false, vert: suivis.length > 0 && enLigne === suivis.length },
+    { titre: "Hors ligne", valeur: horsLigne, Icone: WifiOff, alerte: horsLigne > 0 },
+    { titre: "Lents", valeur: lents, Icone: Timer, alerte: false, orange: lents > 0 },
+    { titre: "Piratage possible", valeur: suspects, Icone: ShieldAlert, alerte: suspects > 0 },
+    { titre: "À vérifier", valeur: aVerifier, Icone: ShieldAlert, alerte: false, orange: aVerifier > 0 },
+  ];
+  /** Liseré du haut de chaque carte : rouge (panne, piratage), orange (à vérifier, lent), vert, gris. */
+  const lisere = (l: LigneSurveillance) =>
+    l.essai || !l.etat ? "border-t-filet" : l.panneDepuis || l.securite === "suspect" ? "border-t-signal" : l.etat !== "en_ligne" || l.securite === "a_verifier" ? "border-t-amber-500" : "border-t-heberge";
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <TitrePage
         titre="Surveillance des sites"
         actions={<BoutonRapport action={actionVerifierDisponibilite.bind(null, null)} enCours="Vérification…" variante="principal">Vérifier tous les sites maintenant</BoutonRapport>}
@@ -90,21 +105,32 @@ export default async function PageSurveillance() {
         {reglages.alertesSurveillance ? "Vous êtes prévenu par e-mail (une seule fois par incident), puis quand le site revient." : "Alertes par e-mail désactivées (Règles)."}{" "}
         Vos clients ne reçoivent jamais rien.
         <span className="mt-1 block text-[13px] text-encre-45">
-          {suivis.length} site{suivis.length > 1 ? "s" : ""} surveillé{suivis.length > 1 ? "s" : ""} · {horsLigne} hors ligne · {suspects} avec un signe de piratage possible.
           L&apos;absence de signe n&apos;est pas une garantie : l&apos;analyse ne voit que la page d&apos;accueil publique, pas les fichiers du serveur.
         </span>
       </TitrePage>
 
+      <Bandeau ton="sombre" className="-mt-8 sm:-mt-10">
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          {tuiles.map((t) => (
+            <li key={t.titre}
+              className={`rounded-2xl p-4 ring-1 ${t.alerte ? "bg-signal ring-signal" : t.vert ? "bg-heberge ring-heberge" : t.orange ? "bg-amber-500 text-encre ring-amber-500" : "bg-white/[0.07] ring-white/15"}`}>
+              <p className={`flex items-center gap-2 text-[13px] font-semibold ${t.orange ? "text-encre" : "text-white/80"}`}><t.Icone aria-hidden="true" className="size-4" />{t.titre}</p>
+              <p className="mt-1 text-4xl font-bold">{t.valeur}</p>
+            </li>
+          ))}
+        </ul>
+      </Bandeau>
+
       {liste.length === 0 ? (
         <Vide>Aucun site actif. Ajoutez des sites à vos clients pour les surveiller.</Vide>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid items-start gap-5 xl:grid-cols-2 2xl:grid-cols-3">
           {liste.map((l) => (
-            <li key={l.siteId} className="rounded-2xl border border-filet bg-surface p-5">
+            <li key={l.siteId} className={`rounded-3xl border border-t-4 border-filet bg-surface p-5 shadow-[0_2px_8px_rgb(17_0_32/0.06)] sm:p-6 ${lisere(l)}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/sites/${l.siteId}`} className="font-semibold hover:underline">{l.siteNom}</Link>
+                    <Link href={`/sites/${l.siteId}`} className="text-[17px] font-bold hover:underline">{l.siteNom}</Link>
                     <Link href={`/clients/${l.clientId}`} className="text-sm text-encre-45 hover:text-encre">{l.clientNom}</Link>
                   </div>
                   <a href={l.url} target="_blank" rel="noopener noreferrer" className="block truncate text-sm text-encre-45 hover:text-encre">{l.url}</a>
@@ -116,7 +142,7 @@ export default async function PageSurveillance() {
               </div>
 
               {!l.essai && (
-                <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm [&>div]:rounded-2xl [&>div]:bg-fond/70 [&>div]:px-3 [&>div]:py-2.5 [&_dd]:font-semibold [&_dt]:text-[12.5px]">
                   <div>
                     <dt className="text-encre-45">Dernière vérification</dt>
                     <dd>{l.verifieLe ? formaterHorodatage(l.verifieLe) : "—"}</dd>
@@ -181,11 +207,16 @@ export default async function PageSurveillance() {
         </ul>
       )}
 
-      <Carte titre="Historique des incidents">
+      <Bandeau ton="teinte">
+        <h2 className="mb-5 flex items-center gap-3 text-xl font-bold tracking-tight">
+          <span className="inline-flex size-10 items-center justify-center rounded-xl bg-encre text-white" aria-hidden="true"><History className="size-5" /></span>
+          Historique des incidents
+          <span className="rounded-full bg-surface px-2.5 py-0.5 text-sm font-bold ring-1 ring-filet">{incidents.length}</span>
+        </h2>
         {incidents.length === 0 ? (
-          <p className="text-sm text-encre-45">Aucun incident enregistré.</p>
+          <p className="rounded-2xl bg-surface px-5 py-4 text-sm text-encre-70">Aucun incident enregistré.</p>
         ) : (
-          <ul className="divide-y divide-filet text-sm">
+          <ul className="divide-y divide-filet overflow-hidden rounded-3xl border border-filet bg-surface px-5 text-sm sm:px-6">
             {incidents.map((i) => (
               <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
                 <div className="min-w-0">
@@ -203,7 +234,7 @@ export default async function PageSurveillance() {
             ))}
           </ul>
         )}
-      </Carte>
+      </Bandeau>
     </div>
   );
 }

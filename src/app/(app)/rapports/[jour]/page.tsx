@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
-import { Carte, LienBouton, TitrePage } from "@/components/page";
+import { Bandeau, Carte, LienBouton, TitrePage } from "@/components/page";
 import { ChiffresRapport, FiltresElements, ListeElements, lireFiltres, SansIntervention, TitrePriorite } from "@/components/rapport";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -49,15 +49,21 @@ export default async function PageRapport({ params, searchParams }: Proprietes) 
         {rapport.planifie ? "" : " (à la main)"}. {estDuJour ? "" : "Rapport figé tel qu'il était ce jour-là ; les liens mènent aux fiches telles qu'elles sont aujourd'hui."}
       </TitrePage>
 
-      <nav className="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Autres rapports">
+      <Bandeau ton="teinte" className="-mt-8 sm:-mt-10">
+      <nav className="mb-5 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Autres rapports">
         {voisins.precedent ? <Link href={`/rapports/${voisins.precedent}`} className="text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">← {formaterDate(voisins.precedent)}</Link> : <span />}
         {voisins.suivant ? <Link href={`/rapports/${voisins.suivant}`} className="text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">{formaterDate(voisins.suivant)} →</Link> : <span />}
       </nav>
 
-      <div className="space-y-8">
-        <ChiffresRapport c={c} />
-        <FiltresElements elements={c.elements} valeurs={filtres} action={`/rapports/${jour}`} />
-        {filtre && <p className="text-sm text-encre-70">{elements.length} action{elements.length > 1 ? "s" : ""} sur {c.elements.length} correspondent aux filtres.</p>}
+        <div className="space-y-5">
+          <ChiffresRapport c={c} />
+          <FiltresElements elements={c.elements} valeurs={filtres} action={`/rapports/${jour}`} />
+          {filtre && <p className="text-sm text-encre-70">{elements.length} action{elements.length > 1 ? "s" : ""} sur {c.elements.length} correspondent aux filtres.</p>}
+        </div>
+      </Bandeau>
+
+      <div className="mt-8 space-y-8">
+        <div className="grid items-start gap-8 2xl:grid-cols-2">
 
         <section>
           <TitrePriorite priorite="urgent" nombre={urgents.length} />
@@ -67,6 +73,9 @@ export default async function PageRapport({ params, searchParams }: Proprietes) 
           <TitrePriorite priorite="a_prevoir" nombre={aPrevoir.length} />
           <ListeElements elements={aPrevoir} vide={filtre ? "Aucune action à prévoir pour ces filtres." : "Aucune action à prévoir."} />
         </section>
+        </div>
+
+        <div className="grid items-start gap-8 xl:grid-cols-2">
 
         <Carte titre="Aucune intervention nécessaire">
           <SansIntervention c={c} />
@@ -90,6 +99,7 @@ export default async function PageRapport({ params, searchParams }: Proprietes) 
             <p className="text-[13px] text-encre-45">Le résumé part uniquement à votre adresse (réglée dans Règles). En préproduction, il part à l&apos;adresse de test.</p>
           </div>
         </Carte>
+        </div>
       </div>
     </>
   );

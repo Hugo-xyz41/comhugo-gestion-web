@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronRight, FileText, Gauge, History, ListChecks, LoaderCircle, ScrollText, Wrench } from "lucide-react";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
 import { LogoSite } from "@/components/logo-site";
-import { Carte, TitrePage } from "@/components/page";
+import { Bandeau, Carte, TitrePage } from "@/components/page";
 import { BadgeNiveau, Evolution, Note } from "@/components/seo";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -131,7 +131,7 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
   const p = a.precedent?.notes;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <TitrePage
         titre={<span className="flex items-center gap-4"><LogoSite site={{ id: a.site.id, nom: a.site.nom, logo: a.site.logo, type_site: a.site.typeSite as TypeSite | null }} taille={56} />Audit SEO — {a.site.nom}</span>}
         fil={[{ href: "/seo", libelle: "Audits SEO" }, { href: `/sites/${a.site.id}#seo`, libelle: a.site.nom }]}
@@ -165,10 +165,11 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
 
       {fini && (
         <>
-          <section className="rounded-2xl border border-filet bg-surface p-5 shadow-[0_1px_2px_rgb(17_0_32/0.06)] sm:p-7" aria-label="Notes">
-            <div className="flex flex-wrap items-end justify-around gap-6">
+          <Bandeau ton="teinte" className={a.statut === "termine" && !a.erreur ? "-mt-8 sm:-mt-10" : ""}>
+          <section aria-label="Notes">
+            <div className="grid grid-cols-2 items-end gap-4 md:grid-cols-4">
               {([["globale", "Note globale"], ["technique", "Technique"], ["editorial", "Éditorial"], ["performance", "Performance"]] as const).map(([cle, libelle], i) => (
-                <div key={cle} className="flex flex-col items-center gap-1">
+                <div key={cle} className={`flex flex-col items-center gap-1 rounded-3xl border border-filet bg-surface p-4 shadow-[0_2px_8px_rgb(17_0_32/0.06)] sm:p-6 ${i === 0 ? "ring-2 ring-encre" : ""}`}>
                   <Note valeur={a.notes[cle]} libelle={libelle} taille={i === 0 ? 128 : 92} />
                   <Evolution avant={p?.[cle]} apres={a.notes[cle]} />
                 </div>
@@ -179,8 +180,11 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
                 <span key={n} className="flex items-center gap-1.5 text-sm"><BadgeNiveau niveau={n} /><strong>{compte(n)}</strong></span>
               ))}
             </div>
-            {a.precedent && <p className="mt-4 text-center text-[13px] text-encre-45">Flèches : évolution depuis l&apos;audit du {formaterHorodatage(a.precedent.fin ?? a.precedent.demandeLe)}.</p>}
+            {a.precedent && <p className="mt-4 text-center text-[13px] text-encre-70">Flèches : évolution depuis l&apos;audit du {formaterHorodatage(a.precedent.fin ?? a.precedent.demandeLe)}.</p>}
           </section>
+          </Bandeau>
+
+          <div className="grid items-start gap-8 2xl:grid-cols-[3fr_2fr]">
 
           <Carte titre={`Corrections à effectuer (${corrections.length})`} icone={ListChecks}>
             {corrections.length === 0 ? (
@@ -209,7 +213,9 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
           <Carte titre="Mesures Google PageSpeed" icone={Gauge}>
             {a.pagespeed ? <MesuresGoogle m={a.pagespeed} /> : <p className="text-sm text-encre-70">Non vérifié : {a.erreur?.replace(/^Google PageSpeed : /, "") ?? "aucune clé Google PageSpeed n'était enregistrée lors de l'audit"}.</p>}
           </Carte>
+          </div>
 
+          <div className="grid items-start gap-8 2xl:grid-cols-3">
           {(["technique", "editorial", "performance"] as Categorie[]).map((cat) => (
             <Carte key={cat} titre={`${LIBELLES_CATEGORIE[cat]} — ${a.notes[cat] === null ? "non vérifié" : `${a.notes[cat]}/100`}`}>
               <ul>
@@ -219,6 +225,7 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
               </ul>
             </Carte>
           ))}
+          </div>
 
           <Carte titre={`Adresses lues (${a.pagesLues.length})`} icone={ScrollText}>
             <div className="overflow-x-auto">
