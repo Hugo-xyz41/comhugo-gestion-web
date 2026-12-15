@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Hourglass, KeyRound, LoaderCircle } from "lucide-react";
+import { Gauge, Hourglass, KeyRound, LoaderCircle } from "lucide-react";
 import { BoutonSeo, FormulaireClePagespeed, FormulaireSearchConsole } from "@/components/fiches/formulaire-seo";
 import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
 import { etatSearchConsole, HEURE_SEARCH_CONSOLE, listerSearchConsole } from "@/lib/metier/search-console";
 import { LogoSite } from "@/components/logo-site";
-import { Carte, TitrePage, Vide } from "@/components/page";
-import { Evolution, PastilleNote } from "@/components/seo";
+import { Bandeau, Carte, TitrePage, Vide } from "@/components/page";
+import { Evolution, Note, PastilleNote } from "@/components/seo";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import type { TypeSite } from "@/lib/metier/libelles";
@@ -21,9 +21,13 @@ export default async function PageSeo() {
   await exigerSession();
   const [sites, file, cle, reglages, gsc, gscSites] = await Promise.all([listerSitesSeo(db()), etatFile(db()), etatClePagespeed(db()), lireReglages(db()), etatSearchConsole(db()), listerSearchConsole(db())]);
   const audites = sites.filter((s) => s.dernier?.statut === "termine");
-  const moyenne = audites.length ? Math.round(audites.reduce((t, s) => t + (s.dernier!.notes.globale ?? 0), 0) / audites.length) : null;
+  const notes = audites.map((s) => s.dernier!.notes.globale).filter((n): n is number => n !== null);
+  const moyenne = notes.length ? Math.round(notes.reduce((t, n) => t + n, 0) / notes.length) : null;
+  const bons = notes.filter((n) => n >= 80).length;
+  const moyens = notes.filter((n) => n >= 50 && n < 80).length;
+  const faibles = notes.filter((n) => n < 50).length;
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <TitrePage titre="Audits SEO" actions={sites.length > 0 && <BoutonSeo action={actionCampagne} enCours="Ajout à la file…">Auditer tous les sites</BoutonSeo>}>
         Chaque audit lit jusqu&apos;à {LIMITE_PAGES} pages du site, une par seconde, en respectant son fichier robots.txt, puis note la technique, l&apos;éditorial et la
         performance sur 100. Ce qui n&apos;a pas pu être contrôlé est marqué « non vérifié », jamais supposé.{" "}
@@ -31,16 +35,48 @@ export default async function PageSeo() {
         (<Link href="/regles#seo" className="underline decoration-signal underline-offset-4">modifier</Link>).
       </TitrePage>
 
-      {(file.enAttente > 0 || file.enCours > 0) && (
-        <p className="flex items-center gap-2 rounded-xl bg-encre px-4 py-3 text-sm font-medium text-white">
-          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-          {file.enCours > 0 ? "Un audit est en cours" : "Audits en attente"}
-          {file.enAttente > 0 && ` · ${file.enAttente} en attente`} — rechargez la page pour suivre l&apos;avancement.
-        </p>
-      )}
+      <Bandeau ton="sombre" className="-mt-8 sm:-mt-10">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/15">
+            <p className="text-[13px] font-semibold uppercase tracking-wider text-white/70">Note moyenne</p>
+            <p className="mt-1 text-4xl font-bold" style={{ color: moyenne === null ? undefined : couleurClaire(moyenne) }}>{moyenne ?? "–"}<span className="text-lg text-white/60">/100</span></p>
+          </div>
+          <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/15">
+            <p className="text-[13px] font-semibold uppercase tracking-wider text-white/70">Sites audités</p>
+            <p className="mt-1 text-4xl font-bold">{audites.length}<span className="text-lg text-white/60"> / {sites.length}</span></p>
+          </div>
+          <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/15 sm:col-span-2 xl:col-span-1">
+            <p className="text-[13px] font-semibold uppercase tracking-wider text-white/70">Répartition</p>
+            <p className="mt-2 flex flex-wrap gap-2 text-sm font-bold">
+              <span className="rounded-full bg-heberge px-3 py-1">{bons} bon{bons > 1 ? "s" : ""}</span>
+              <span className="rounded-full bg-amber-500 px-3 py-1 text-encre">{moyens} moyen{moyens > 1 ? "s" : ""}</span>
+              <span className="rounded-full bg-signal px-3 py-1">{faibles} faible{faibles > 1 ? "s" : ""}</span>
+            </p>
+          </div>
+          <div className={`rounded-2xl p-4 ring-1 ring-white/15 ${file.enAttente > 0 || file.enCours > 0 ? "bg-white text-encre" : "bg-white/[0.07]"}`}>
+            <p className={`text-[13px] font-semibold uppercase tracking-wider ${file.enAttente > 0 || file.enCours > 0 ? "text-encre-70" : "text-white/70"}`}>File d&apos;attente</p>
+            {file.enAttente > 0 || file.enCours > 0 ? (
+              <p className="mt-1 flex items-center gap-2 text-lg font-bold">
+                <LoaderCircle aria-hidden="true" className="size-5 animate-spin text-signal" />
+                {file.enCours > 0 ? "Audit en cours" : "En attente"}{file.enAttente > 0 && ` · ${file.enAttente} en attente`}
+              </p>
+            ) : (
+              <p className="mt-1 text-lg font-bold">Rien en cours</p>
+            )}
+            {(file.enAttente > 0 || file.enCours > 0) && <p className="text-[12px] text-encre-70">Rechargez la page pour suivre l&apos;avancement.</p>}
+          </div>
+          <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/15">
+            <p className="text-[13px] font-semibold uppercase tracking-wider text-white/70">Connexions Google</p>
+            <p className="mt-2 flex flex-wrap gap-2 text-[13px] font-bold">
+              <a href="#pagespeed" className={`rounded-full px-3 py-1 ${cle.configuree ? "bg-heberge" : "bg-amber-500 text-encre"}`}>PageSpeed {cle.configuree ? "✓" : "à régler"}</a>
+              <a href="#search-console" className={`rounded-full px-3 py-1 ${gsc.configuree ? "bg-heberge" : "bg-amber-500 text-encre"}`}>Search Console {gsc.configuree ? "✓" : "à régler"}</a>
+            </p>
+          </div>
+        </div>
+      </Bandeau>
 
       {!cle.configuree && (
-        <p className="flex items-start gap-2 rounded-xl border border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+        <p className="flex items-start gap-2 rounded-2xl border border-amber-500 bg-amber-50 px-5 py-4 text-sm text-amber-950">
           <KeyRound aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           Sans clé Google PageSpeed, la performance (vitesse, Core Web Vitals, images) reste « non vérifiée ». Ajoutez la clé en bas de page.
         </p>
@@ -50,54 +86,66 @@ export default async function PageSeo() {
         <Vide>Aucun site actif à auditer.</Vide>
       ) : (
         <section aria-label="Sites">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-sm text-encre-70">
-            <span>{audites.length} site{audites.length > 1 ? "s" : ""} audité{audites.length > 1 ? "s" : ""} sur {sites.length}</span>
-            {moyenne !== null && <span>Note moyenne : <strong className="text-encre">{moyenne}/100</strong></span>}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-3 text-xl font-bold tracking-tight">
+              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-encre text-white" aria-hidden="true"><Gauge className="size-5" /></span>
+              Sites
+              <span className="rounded-full bg-surface px-2.5 py-0.5 text-sm font-bold ring-1 ring-filet">{sites.length}</span>
+            </h2>
+            <p className="text-[13px] text-encre-70">T : technique · É : éditorial · P : performance. Vert : 80 et plus ; orange : 50 à 79 ; rouge : moins de 50 ; « – » : non vérifié.</p>
           </div>
-          <ul className="space-y-2">
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {sites.map((s) => {
               const d = s.dernier;
               const fait = d?.statut === "termine";
               return (
-                <li key={s.siteId} className="grid gap-3 rounded-xl border border-filet bg-surface px-4 py-3 shadow-[0_1px_2px_rgb(17_0_32/0.06)] lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-6">
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <LogoSite site={{ id: s.siteId, nom: s.nom, logo: s.logo, type_site: s.typeSite as TypeSite | null }} taille={44} />
+                <li key={s.siteId} className="flex flex-col gap-4 rounded-3xl border border-filet bg-surface p-5 shadow-[0_2px_8px_rgb(17_0_32/0.06)] transition hover:shadow-[0_10px_24px_rgb(17_0_32/0.12)]">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <LogoSite site={{ id: s.siteId, nom: s.nom, logo: s.logo, type_site: s.typeSite as TypeSite | null }} taille={48} />
                     <div className="min-w-0">
-                      <Link href={`/sites/${s.siteId}#seo`} className="font-semibold hover:underline">{s.nom}</Link>
-                      <p className="truncate text-sm text-encre-45">
-                        {s.clientNom} ·{" "}
-                        {s.enFile ? (
-                          <span className="inline-flex items-center gap-1 font-medium text-encre"><Hourglass aria-hidden="true" className="size-3.5" />{s.enFile === "en_cours" ? "audit en cours" : "en attente"}</span>
-                        ) : d ? (
-                          <Link href={`/seo/${d.id}`} className="underline decoration-filet underline-offset-4 hover:decoration-signal">
-                            {d.statut === "echec" ? "dernier audit en échec" : `audit du ${formaterHorodatage(d.fin ?? d.demandeLe)}`}
-                          </Link>
-                        ) : (
-                          "jamais audité"
-                        )}
-                      </p>
+                      <Link href={`/sites/${s.siteId}#seo`} className="block truncate text-[17px] font-bold hover:underline hover:decoration-signal hover:underline-offset-4">{s.nom}</Link>
+                      <p className="truncate text-sm text-encre-70">{s.clientNom}</p>
                     </div>
                   </div>
                   {fait ? (
-                    <Link href={`/seo/${d!.id}`} className="flex flex-wrap items-center gap-2 rounded-lg p-1 transition hover:bg-fond" aria-label={`Voir l'audit de ${s.nom}`}>
-                      <span className="flex items-center gap-1.5"><PastilleNote valeur={d!.notes.globale} titre="Note globale" /><Evolution avant={s.precedent?.notes.globale} apres={d!.notes.globale} /></span>
-                      <span className="flex items-center gap-1 text-xs text-encre-45">
-                        T <PastilleNote valeur={d!.notes.technique} titre="Technique" /> É <PastilleNote valeur={d!.notes.editorial} titre="Éditorial" /> P <PastilleNote valeur={d!.notes.performance} titre="Performance" />
+                    <Link href={`/seo/${d!.id}`} className="flex items-center gap-4 rounded-2xl bg-fond/60 p-3 transition hover:bg-fond" aria-label={`Voir l'audit de ${s.nom}`}>
+                      <Note valeur={d!.notes.globale} taille={72} />
+                      <span className="space-y-1.5">
+                        <Evolution avant={s.precedent?.notes.globale} apres={d!.notes.globale} />
+                        <span className="flex items-center gap-1 text-xs font-semibold text-encre-70">
+                          T <PastilleNote valeur={d!.notes.technique} titre="Technique" /> É <PastilleNote valeur={d!.notes.editorial} titre="Éditorial" /> P <PastilleNote valeur={d!.notes.performance} titre="Performance" />
+                        </span>
                       </span>
                     </Link>
                   ) : (
-                    <span />
+                    <div className="grid place-items-center rounded-2xl border-2 border-dashed border-filet p-5 text-center text-sm font-semibold text-encre-70">
+                      {s.enFile ? (
+                        <span className="inline-flex items-center gap-1.5 text-encre"><Hourglass aria-hidden="true" className="size-4" />{s.enFile === "en_cours" ? "Audit en cours…" : "En attente"}</span>
+                      ) : d?.statut === "echec" ? (
+                        <Link href={`/seo/${d.id}`} className="text-signal underline underline-offset-4">Dernier audit en échec</Link>
+                      ) : (
+                        "Jamais audité"
+                      )}
+                    </div>
                   )}
-                  {!s.enFile && <BoutonSeo action={actionAuditer.bind(null, s.siteId)} enCours="Ajout…" variante="discret">{d ? "Relancer l'audit" : "Lancer l'audit"}</BoutonSeo>}
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-filet pt-3">
+                    <span className="text-[12px] text-encre-45">{d && fait ? `Audit du ${formaterHorodatage(d.fin ?? d.demandeLe)}` : ""}</span>
+                    {!s.enFile && <BoutonSeo action={actionAuditer.bind(null, s.siteId)} enCours="Ajout…" variante="discret">{d ? "Relancer l'audit" : "Lancer l'audit"}</BoutonSeo>}
+                  </div>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-3 text-[13px] text-encre-45">T : technique · É : éditorial · P : performance. Vert : 80 et plus ; orange : 50 à 79 ; rouge : moins de 50 ; « – » : non vérifié.</p>
         </section>
       )}
 
-      <Carte titre="Clé Google PageSpeed Insights" icone={KeyRound}>
+      <Bandeau ton="teinte">
+        <h2 className="mb-5 flex items-center gap-3 text-xl font-bold tracking-tight">
+          <span className="inline-flex size-10 items-center justify-center rounded-xl bg-encre text-white" aria-hidden="true"><KeyRound className="size-5" /></span>
+          Connexions Google
+        </h2>
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+      <Carte titre="Clé Google PageSpeed Insights" id="pagespeed" icone={KeyRound}>
         <div className="mb-5 space-y-2 text-sm leading-relaxed text-encre-70">
           <p>
             {cle.configuree
@@ -158,6 +206,11 @@ export default async function PageSeo() {
           </ul>
         )}
       </Carte>
+        </div>
+      </Bandeau>
     </div>
   );
 }
+
+/** Couleur d'une note lisible sur fond sombre. */
+const couleurClaire = (n: number) => (n >= 80 ? "#4ade80" : n >= 50 ? "#fbbf24" : "#ff6b78");
