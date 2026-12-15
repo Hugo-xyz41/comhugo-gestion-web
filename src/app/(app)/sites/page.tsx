@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CircleSlash, Clock, TriangleAlert } from "lucide-react";
+import { CircleSlash, Clock, RefreshCw, TriangleAlert } from "lucide-react";
 import { Echeance, LegendeEcheances } from "@/components/echeances";
 import { ICONES, Picto } from "@/components/icones";
 import { BadgeArchive, BadgeTypeSite, COULEURS_SITE, LienBouton, TitrePage, Vide } from "@/components/page";
@@ -17,10 +17,13 @@ import { listerPrestations } from "@/lib/metier/prestations";
 import { estTypeSite, listerSites } from "@/lib/metier/sites";
 import { echeancesParSite, tonEcheance } from "@/lib/metier/tableau";
 import { formaterDate } from "@/lib/metier/validation";
+import { ancienneteMiseAJour, dernieresMisesAJour, estFiltreFraicheur, FILTRES_FRAICHEUR, fraicheur, type FiltreFraicheur } from "@/lib/metier/mises-a-jour";
+import { TEINTES_MAJ } from "@/components/fraicheur-maj";
 
 export const metadata: Metadata = { title: "Sites — COM'HUGO GESTION WEB" };
 
 type Proprietes = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+const COMPTES_MAJ: Record<FiltreFraicheur, string> = { ok: "à jour (≤ 30 j)", bientot: "à revoir (31-90 j)", retard: "en retard (> 90 j)", jamais: "sans mise à jour notée" };
 const premier = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 export default async function PageSites({ searchParams }: Proprietes) {
@@ -30,14 +33,30 @@ export default async function PageSites({ searchParams }: Proprietes) {
   const archives = premier(parametres.archives) === "1";
   const typeSaisi = premier(parametres.type);
   const type = estTypeSite(typeSaisi) ? typeSaisi : null;
-  const parNom = premier(parametres.tri) === "nom";
+  const tri = premier(parametres.tri);
+  const parNom = tri === "nom";
+  const parMaj = tri === "maj";
+  const majSaisie = premier(parametres.maj);
+  const filtreMaj = estFiltreFraicheur(majSaisie) ? majSaisie : null;
   const aujourdhui = aujourdhuiParis();
-  const [trouves, prestations, sansVignette] = await Promise.all([listerSites(db(), { recherche, archives, type }), listerPrestations(db(), {}, aujourdhui), faviconsAChercher(db())]);
+  const [tousTrouves, prestations, sansVignette, majs] = await Promise.all([listerSites(db(), { recherche, archives, type }), listerPrestations(db(), {}, aujourdhui), faviconsAChercher(db()), dernieresMisesAJour(db())]);
   const echeances = echeancesParSite(prestations);
-  const archive = (s: (typeof trouves)[number]) => Boolean(s.archiveLe) || s.clientArchive;
+  const archive = (s: (typeof tousTrouves)[number]) => Boolean(s.archiveLe) || s.clientArchive;
+  const etatMaj = (s: (typeof tousTrouves)[number]) => fraicheur(majs.get(s.id) ?? null, aujourdhui);
+  // Aperçu des mises à jour (sites non archivés), avant le filtre « Dernière mise à jour ».
+  const compteMaj = { ok: 0, bientot: 0, retard: 0, jamais: 0 } as Record<FiltreFraicheur, number>;
+  for (const s of tousTrouves) if (!archive(s)) compteMaj[etatMaj(s).filtre] += 1;
+  const trouves = filtreMaj ? tousTrouves.filter((s) => etatMaj(s).filtre === filtreMaj) : tousTrouves;
   // Par défaut, l'échéance la plus proche en premier ; les sites sans prestation en cours puis les archivés à la fin.
   const sites = parNom
     ? trouves
+    : parMaj
+    ? // Mise à jour la plus ancienne d'abord : jamais notées, puis les plus anciennes ; archivés à la fin.
+      [...trouves].sort((a, b) => {
+        const ma = majs.get(a.id) ?? "";
+        const mb = majs.get(b.id) ?? "";
+        return Number(archive(a)) - Number(archive(b)) || ma.localeCompare(mb) || a.nom.localeCompare(b.nom, "fr");
+      })
     : [...trouves].sort((a, b) => {
         const ea = archive(a) ? null : echeances.get(a.id)?.[0]?.echeance;
         const eb = archive(b) ? null : echeances.get(b.id)?.[0]?.echeance;
@@ -49,7 +68,18 @@ export default async function PageSites({ searchParams }: Proprietes) {
   const depassees = actives.filter((l) => tonEcheance(l.etat) === "rouge").length;
   const proches = actives.filter((l) => tonEcheance(l.etat) === "orange").length;
   const sansSuivi = sites.filter((s) => !archive(s) && !echeances.has(s.id)).length;
-  const filtre = Boolean(recherche || archives || type || parNom);
+  const filtre = Boolean(recherche || archives || type || parNom || parMaj || filtreMaj);
+  /** Lien qui garde la recherche en cours et change seulement le filtre « Dernière mise à jour ». */
+  const lienMaj = (valeur: FiltreFraicheur | null) => {
+    const p = new URLSearchParams();
+    if (recherche) p.set("q", recherche);
+    if (type) p.set("type", type);
+    if (tri === "nom" || tri === "maj") p.set("tri", tri);
+    if (archives) p.set("archives", "1");
+    if (valeur) p.set("maj", valeur);
+    const texte = p.toString();
+    return texte ? `/sites?${texte}` : "/sites";
+  };
 
   return (
     <>
@@ -59,7 +89,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
         <div className="mb-4"><FaviconsAutomatiques sites={sansVignette.map((x) => x.id)} chercher={actionChercherFavicon} enregistrer={actionLogo} /></div>
       )}
 
-      <form className="mb-4 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-[1fr_11rem_13rem_auto_auto] sm:items-center" role="search">
+      <form className="mb-4 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-2 sm:items-center xl:grid-cols-[1fr_11rem_15rem_15rem_auto_auto]" role="search">
         <input name="q" defaultValue={recherche} placeholder="Rechercher un site, une adresse, un client…" aria-label="Rechercher"
           className="h-11 rounded-lg border border-filet bg-surface px-3.5 text-[15px] outline-none focus:border-encre" />
         <select name="type" defaultValue={type ?? ""} aria-label="Type de site"
@@ -69,9 +99,17 @@ export default async function PageSites({ searchParams }: Proprietes) {
             <option key={valeur} value={valeur}>{libelle}</option>
           ))}
         </select>
-        <select name="tri" defaultValue={parNom ? "nom" : ""} aria-label="Ordre"
+        <select name="maj" defaultValue={filtreMaj ?? ""} aria-label="Dernière mise à jour"
+          className="h-11 rounded-lg border border-filet bg-surface px-3 text-[15px] outline-none focus:border-encre">
+          <option value="">Toutes les mises à jour</option>
+          {Object.entries(FILTRES_FRAICHEUR).map(([valeur, libelle]) => (
+            <option key={valeur} value={valeur}>{libelle}</option>
+          ))}
+        </select>
+        <select name="tri" defaultValue={parNom || parMaj ? tri : ""} aria-label="Ordre"
           className="h-11 rounded-lg border border-filet bg-surface px-3 text-[15px] outline-none focus:border-encre">
           <option value="">Échéance la plus proche</option>
+          <option value="maj">Mise à jour la plus ancienne</option>
           <option value="nom">Ordre alphabétique</option>
         </select>
         <label className="flex items-center gap-2 px-1 text-sm text-encre-70">
@@ -99,6 +137,22 @@ export default async function PageSites({ searchParams }: Proprietes) {
           </span>
         )}
       </div>
+
+      <nav aria-label="Filtrer par dernière mise à jour" className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold">
+        <span className="inline-flex items-center gap-1.5 pr-1 text-encre-70"><RefreshCw aria-hidden="true" className="size-4" />Dernière mise à jour :</span>
+        {(Object.keys(FILTRES_FRAICHEUR) as FiltreFraicheur[]).map((cle) => {
+          const actif = filtreMaj === cle;
+          const teinte = TEINTES_MAJ[cle === "jamais" ? "retard" : cle];
+          return (
+            <Link key={cle} href={lienMaj(actif ? null : cle)} aria-current={actif ? "true" : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 ring-1 transition hover:shadow-md ${compteMaj[cle] ? teinte.pastille : "bg-surface text-encre-45 ring-filet"} ${actif ? "outline outline-2 outline-offset-2 outline-encre" : ""}`}>
+              {cle !== "jamais" && <span aria-hidden="true">{teinte.emoji}</span>}
+              {compteMaj[cle]} {COMPTES_MAJ[cle]}
+            </Link>
+          );
+        })}
+        {filtreMaj && <Link href={lienMaj(null)} className="px-1 font-normal text-encre-45 underline underline-offset-4 hover:text-encre">Toutes</Link>}
+      </nav>
 
       <p className="mb-3 text-sm text-encre-45">
         {sites.length} site{sites.length > 1 ? "s" : ""}
@@ -140,12 +194,15 @@ export default async function PageSites({ searchParams }: Proprietes) {
                         {s.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
                       </a>
                     </p>
-                    {s.type_debut && (
-                      <p className="text-[13px] text-encre-45">
-                        {TYPES_DEBUT[s.type_debut]}
-                        {s.date_debut && ` le ${formaterDate(s.date_debut)}`}
-                      </p>
-                    )}
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-encre-45">
+                      <PastilleMaj derniere={majs.get(s.id) ?? null} aujourdhui={aujourdhui} lien={`/sites/${s.id}#mises-a-jour`} discret={estArchive} />
+                      {s.type_debut && (
+                        <span>
+                          {TYPES_DEBUT[s.type_debut]}
+                          {s.date_debut && ` le ${formaterDate(s.date_debut)}`}
+                        </span>
+                      )}
+                    </p>
                   </div>
                 </div>
                 {lignes.length > 0 ? (
@@ -170,5 +227,18 @@ export default async function PageSites({ searchParams }: Proprietes) {
         </ul>
       )}
     </>
+  );
+}
+
+/** Pastille « Mis à jour le 03/12/2026 · il y a 12 jours », verte, orange ou rouge selon l'ancienneté. */
+function PastilleMaj({ derniere, aujourdhui, lien, discret }: { derniere: string | null; aujourdhui: string; lien: string; discret: boolean }) {
+  const f = fraicheur(derniere, aujourdhui);
+  const teinte = TEINTES_MAJ[f.niveau];
+  return (
+    <Link href={lien} title={`${f.libelle} — voir l'historique des mises à jour`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ring-1 hover:underline ${discret ? "bg-surface text-encre-45 ring-filet" : teinte.pastille}`}>
+      {!discret && <span aria-hidden="true">{teinte.emoji}</span>}
+      {derniere ? `Mis à jour le ${formaterDate(derniere)} · ${ancienneteMiseAJour(derniere, aujourdhui)}` : "Aucune mise à jour notée"}
+    </Link>
   );
 }

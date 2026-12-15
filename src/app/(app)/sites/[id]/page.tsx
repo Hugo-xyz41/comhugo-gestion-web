@@ -17,7 +17,8 @@ import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
 import { actionChercherFavicon, actionControler, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee } from "../actions";
 import { faviconsAChercher } from "@/lib/metier/logos";
-import { ancienneteMiseAJour, apercuEmailMiseAJour, listerMisesAJour, type MiseAJour } from "@/lib/metier/mises-a-jour";
+import { ancienneteMiseAJour, apercuEmailMiseAJour, fraicheur, listerMisesAJour, SEUIL_A_JOUR, SEUIL_RETARD, type MiseAJour } from "@/lib/metier/mises-a-jour";
+import { TEINTES_MAJ as TEINTES } from "@/components/fraicheur-maj";
 import { etatSearchConsole, searchConsoleDuSite } from "@/lib/metier/search-console";
 import { DetailSearchConsole } from "@/components/search-console";
 import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
@@ -57,25 +58,8 @@ const SOMMAIRE = [
 ];
 
 /** Fraîcheur de la dernière mise à jour complète : à jour (30 jours), à revoir (90 jours), en retard. */
-const SEUIL_A_JOUR = 30;
-const SEUIL_RETARD = 90;
-
-function fraicheur(derniere: MiseAJour | null, aujourdhui: string) {
-  if (!derniere) return { jours: null, niveau: "retard" as const, libelle: "Jamais noté à jour" };
-  const jours = Math.max(0, Math.round((Date.parse(`${aujourdhui}T00:00:00Z`) - Date.parse(`${derniere.faiteLe}T00:00:00Z`)) / 86_400_000));
-  if (jours <= SEUIL_A_JOUR) return { jours, niveau: "ok" as const, libelle: "À jour" };
-  if (jours <= SEUIL_RETARD) return { jours, niveau: "bientot" as const, libelle: "À revoir bientôt" };
-  return { jours, niveau: "retard" as const, libelle: "Mise à jour en retard" };
-}
-
-const TEINTES = {
-  ok: { pastille: "bg-emerald-100 text-emerald-800 ring-emerald-600/30", fond: "bg-emerald-50 border-emerald-200", jauge: "bg-emerald-500", texte: "text-emerald-800", emoji: "🟢" },
-  bientot: { pastille: "bg-amber-100 text-amber-900 ring-amber-600/30", fond: "bg-amber-50 border-amber-200", jauge: "bg-amber-500", texte: "text-amber-900", emoji: "🟠" },
-  retard: { pastille: "bg-red-100 text-red-800 ring-red-600/30", fond: "bg-red-50 border-red-200", jauge: "bg-red-500", texte: "text-red-800", emoji: "🔴" },
-};
-
 function PastilleMiseAJour({ derniere, aujourdhui }: { derniere: MiseAJour | null; aujourdhui: string }) {
-  const f = fraicheur(derniere, aujourdhui);
+  const f = fraicheur(derniere?.faiteLe ?? null, aujourdhui);
   return (
     <a href="#mises-a-jour" className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ring-1 hover:underline ${TEINTES[f.niveau].pastille}`}>
       <span aria-hidden="true">{TEINTES[f.niveau].emoji}</span>
@@ -85,7 +69,7 @@ function PastilleMiseAJour({ derniere, aujourdhui }: { derniere: MiseAJour | nul
 }
 
 function EtatMiseAJour({ derniere, aujourdhui }: { derniere: MiseAJour | null; aujourdhui: string }) {
-  const f = fraicheur(derniere, aujourdhui);
+  const f = fraicheur(derniere?.faiteLe ?? null, aujourdhui);
   const t = TEINTES[f.niveau];
   // Jauge : pleine le jour de la mise à jour, vide après 90 jours.
   const reste = f.jours === null ? 0 : Math.max(0, 100 - Math.round((f.jours / SEUIL_RETARD) * 100));

@@ -60,6 +60,35 @@ export async function listerMisesAJour(base: Requetable, siteId: string, limite 
   return resultat.map((l) => ({ id: l.id, faiteLe: l.done_on, note: l.note, enregistreeLe: l.created_at }));
 }
 
+// ── Fraîcheur de la dernière mise à jour (fiche d'un site et pastille de la liste des sites) ──
+
+/** Jusqu'à 30 jours : à jour ; de 31 à 90 jours : à revoir bientôt ; au-delà : en retard. */
+export const SEUIL_A_JOUR = 30;
+export const SEUIL_RETARD = 90;
+
+export type NiveauFraicheur = "ok" | "bientot" | "retard";
+/** Filtre de la liste des sites : les trois niveaux, plus « jamais » (aucune mise à jour notée). */
+export const FILTRES_FRAICHEUR = { ok: "À jour (30 jours ou moins)", bientot: "À revoir (31 à 90 jours)", retard: "En retard (plus de 90 jours)", jamais: "Jamais notée" } as const;
+export type FiltreFraicheur = keyof typeof FILTRES_FRAICHEUR;
+export const estFiltreFraicheur = (v: string): v is FiltreFraicheur => Object.hasOwn(FILTRES_FRAICHEUR, v);
+
+export function fraicheur(faiteLe: string | null, aujourdhui = aujourdhuiParis()): { jours: number | null; niveau: NiveauFraicheur; filtre: FiltreFraicheur; libelle: string } {
+  if (!faiteLe) return { jours: null, niveau: "retard", filtre: "jamais", libelle: "Jamais noté à jour" };
+  const jours = Math.max(0, joursEntre(faiteLe, aujourdhui));
+  if (jours <= SEUIL_A_JOUR) return { jours, niveau: "ok", filtre: "ok", libelle: "À jour" };
+  if (jours <= SEUIL_RETARD) return { jours, niveau: "bientot", filtre: "bientot", libelle: "À revoir bientôt" };
+  return { jours, niveau: "retard", filtre: "retard", libelle: "Mise à jour en retard" };
+}
+
+/** Date (AAAA-MM-JJ) de la dernière mise à jour complète de chaque site qui en a une. */
+export async function dernieresMisesAJour(base: Requetable): Promise<Map<string, string>> {
+  const resultat = await lignes<{ site_id: string; derniere: string }>(
+    base,
+    "SELECT site_id, DATE_FORMAT(MAX(done_on), '%Y-%m-%d') AS derniere FROM site_updates GROUP BY site_id",
+  );
+  return new Map(resultat.map((l) => [l.site_id, l.derniere]));
+}
+
 /** « aujourd'hui », « hier », « il y a 12 jours ». */
 export function ancienneteMiseAJour(faiteLe: string, aujourdhui = aujourdhuiParis()): string {
   const jours = joursEntre(faiteLe, aujourdhui);
