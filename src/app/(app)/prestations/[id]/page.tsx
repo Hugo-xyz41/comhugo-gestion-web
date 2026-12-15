@@ -14,6 +14,8 @@ import { lireFormule } from "@/lib/metier/formules";
 import { ecartCatalogue, formaterMontant, formaterTaux } from "@/lib/metier/montants";
 import { comprendHebergement, listerPeriodes } from "@/lib/metier/prestations";
 import { listerRappelsPrestation, STATUTS_RAPPEL } from "@/lib/metier/rappels";
+import { effetsEtapes } from "@/lib/metier/etapes";
+import { lireReglages } from "@/lib/metier/reglages";
 import { delaiTexte, etatPeriode } from "@/lib/metier/renouvellements";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { actionArchivagePrestation, actionChangerEtape } from "../actions";
@@ -25,12 +27,13 @@ const lien = "underline decoration-filet underline-offset-4 hover:decoration-enc
 
 export default async function PagePrestation({ params }: { params: Promise<{ id: string }> }) {
   const { prestation: p, fil, modifiable } = await chargerPrestation(params);
-  const [periodes, devis, historique, formule, rappels] = await Promise.all([
+  const [periodes, devis, historique, formule, rappels, reglages] = await Promise.all([
     listerPeriodes(db(), p.id),
     listerDevisPrestation(db(), p.id),
     historiquePrestation(db(), p.id),
     p.formuleId ? lireFormule(db(), p.formuleId) : null,
     listerRappelsPrestation(db(), p.id),
+    lireReglages(db()),
   ]);
   const ecart = p.periode && formule ? ecartCatalogue(p.periode.ht, formule.prix) : null;
   const aujourdhui = aujourdhuiParis();
@@ -111,8 +114,8 @@ export default async function PagePrestation({ params }: { params: Promise<{ id:
           </p>
           {modifiable && (
             <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-filet pt-5">
-              <div className="w-full max-w-md">
-                <FormulaireEtape action={actionChangerEtape.bind(null, p.id, actuelle.id)} etape={actuelle.etape} />
+              <div className="w-full">
+                <FormulaireEtape action={actionChangerEtape.bind(null, p.id, actuelle.id)} etape={actuelle.etape} effets={effetsEtapes(reglages.arret)} />
               </div>
               <div className="flex flex-wrap gap-2">
                 <LienBouton href={`/prestations/${p.id}/devis/nouveau?periode=${actuelle.id}`} variante="discret">

@@ -14,6 +14,7 @@ const GESTION = [
   { href: "/technique", libelle: "Technique", icone: ICONES.technique },
   { href: "/seo", libelle: "Audits SEO", icone: ICONES.seo },
   { href: "/prestations", libelle: "Prestations", icone: ICONES.prestations },
+  { href: "/previsionnel", libelle: "Prévisionnel", icone: ICONES.statistiques },
   { href: "/rappels", libelle: "Rappels", icone: ICONES.rappels },
   { href: "/emails", libelle: "E-mails", icone: ICONES.emails },
   { href: "/prospection", libelle: "Prospection", icone: ICONES.prospection },

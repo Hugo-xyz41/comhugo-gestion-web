@@ -1,7 +1,8 @@
 "use client";
 
 import { CalendarPlus, CalendarX2, Euro, Flag, Handshake, PenLine, Wrench } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import type { EffetEtape } from "@/lib/metier/etapes";
 import { Alerte, BoutonEnvoi, Champ, ETAT_INITIAL, Liste, ZoneTexte } from "@/components/formulaire";
 import { ETAPES_PERIODE, STATUTS_PRESTATION, TYPES_PRESTATION } from "@/lib/metier/libelles";
 import { LegendeEmblemes } from "@/components/embleme-maintenance";
@@ -61,7 +62,8 @@ export function ChampsPeriode({
         </CaseCouleur>
         {etape && (
           <CaseCouleur icone={Flag} titre="Où en est le renouvellement ?" teinte="neutre">
-            <Liste libelle="Étape" name="etape" defaultValue={valeur("etape") || "en_cours"} erreur={erreur("etape")} options={options(ETAPES_PERIODE)} />
+            <Liste libelle="Étape" name="etape" defaultValue={valeur("etape") || "en_cours"} erreur={erreur("etape")} options={options(ETAPES_PERIODE)}
+              aide="Laissez « Contrat en cours » pour une nouvelle année. Chaque étape est expliquée sur la fiche de la prestation." />
           </CaseCouleur>
         )}
       </div>
@@ -200,17 +202,54 @@ export function FormulaireFormule(props: { action: ActionFormulaire; initial: Re
 }
 
 /** Changement rapide de l'étape du renouvellement. */
-export function FormulaireEtape({ action, etape }: { action: ActionFormulaire; etape: string }) {
+/**
+ * Choix de l'étape du renouvellement : chaque étape est expliquée (à quoi elle sert, ce qu'elle change, si elle se met
+ * toute seule). Les textes viennent du serveur (effetsEtapes), selon la règle d'arrêt choisie dans Règles.
+ */
+export function FormulaireEtape({ action, etape, effets, sombre = false }: { action: ActionFormulaire; etape: string; effets: EffetEtape[]; sombre?: boolean }) {
   const [etat, envoyer] = useActionState(action, ETAT_INITIAL);
+  const [choix, setChoix] = useState(etat.valeurs?.etape ?? etape);
+  const enregistree = effets.find((e) => e.etape === etape);
   return (
-    <form action={envoyer} key={etat.tentative ?? 0} className="flex flex-wrap items-end gap-2">
-      <div className="min-w-56 flex-1">
-        <Liste libelle="Étape du renouvellement" name="etape" defaultValue={etat.valeurs?.etape ?? etape} options={options(ETAPES_PERIODE)} />
+    <form action={envoyer} key={etat.tentative ?? 0} className="space-y-3">
+      <fieldset>
+        <legend className="text-[15px] font-semibold">Étape du renouvellement</legend>
+        <p className={`mb-2.5 text-[13px] ${sombre ? "text-encre-70" : "text-encre-45"}`}>
+          Où en est le renouvellement de cette année ? Cochez l&apos;étape, puis « Enregistrer l&apos;étape ».
+          Les étapes en vert arrêtent les rappels et les e-mails automatiques.
+        </p>
+        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+          {effets.map((e, i) => {
+            const coche = choix === e.etape;
+            const actuelle = etape === e.etape;
+            return (
+              <label key={e.etape}
+                className={`relative flex cursor-pointer flex-col gap-1 rounded-xl border-2 p-3 text-[13px] leading-snug transition ${coche ? "border-encre bg-fond shadow-[0_2px_8px_rgb(17_0_32/0.12)]" : "border-filet hover:border-encre/40"}`}>
+                <span className="flex items-start gap-2">
+                  <input type="radio" name="etape" value={e.etape} checked={coche} onChange={() => setChoix(e.etape)} className="mt-0.5 size-4 shrink-0 accent-encre" />
+                  <span className="text-[14px] font-semibold text-encre">{i + 1}. {e.libelle}</span>
+                  {actuelle && <span className="ml-auto shrink-0 rounded-full bg-encre px-2 py-0.5 text-[11px] font-semibold text-white">Actuelle</span>}
+                </span>
+                <span className="text-encre-70">{e.quand}</span>
+                <span className={`rounded-md px-2 py-1 font-medium ${e.relances ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}>
+                  {e.relances ? "↻ " : "■ "}{e.effet}
+                </span>
+                {e.automatique && <span className="text-encre-45">⚙ {e.automatique}</span>}
+                {e.attention && <span className="text-encre-70">⚠ {e.attention}</span>}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <BoutonEnvoi enCours="Enregistrement…" variante="principal">
+          Enregistrer l&apos;étape
+        </BoutonEnvoi>
+        {choix !== etape
+          ? <span className="text-[13px] font-medium text-amber-800">Pas encore enregistré : étape actuelle « {enregistree?.libelle ?? etape} ».</span>
+          : etat.tentative && !etat.erreur && <span role="status" className="text-[13px] font-medium text-emerald-700">Étape enregistrée.</span>}
       </div>
-      <BoutonEnvoi enCours="Enregistrement…" variante="secondaire">
-        Mettre à jour
-      </BoutonEnvoi>
-      {etat.erreur && <div className="w-full"><Alerte>{etat.erreur}</Alerte></div>}
+      {etat.erreur && <Alerte>{etat.erreur}</Alerte>}
     </form>
   );
 }
