@@ -6,7 +6,7 @@ import type { EtapePeriode, StatutPrestation, TypePrestation } from "@/lib/metie
 import type { Prestation } from "@/lib/metier/prestations";
 import type { ProspectListe } from "@/lib/metier/prospects";
 import type { Rappel } from "@/lib/metier/rappels";
-import { construireRapport, filtrerElements, texteResume, type DonneesRapport } from "@/lib/metier/rapport";
+import { construireRapport, filtrerElements, htmlResume, texteResume, type DonneesRapport } from "@/lib/metier/rapport";
 import { etatPeriode } from "@/lib/metier/renouvellements";
 import { genererRapportQuotidien } from "@/lib/rapports/rapport-pdf";
 
@@ -121,6 +121,24 @@ describe("rapport quotidien : classement", () => {
     expect(corps).toContain("Rapport complet : https://gestor.wf/rapports/2026-12-14");
     expect(corps).toContain("aucun e-mail n'a été envoyé à vos clients");
     expect(texteResume(construireRapport(vide), "").corps).toContain("**Urgent** : rien.");
+  });
+
+  it("résumé mis en page (HTML) : bandeau, tuiles de chiffres, cartes par rubrique avec liens et pastilles, bouton", () => {
+    const html = htmlResume(rapport, "https://gestor.wf/");
+    expect(html).toContain("Rapport du lundi 14 décembre 2026");
+    expect(html).toContain("7 actions urgentes");
+    expect(html).toContain(">Urgent</div>");
+    expect(html).toContain("⌛&nbsp; Contrats arrivés à échéance");
+    expect(html).toContain('href="https://gestor.wf/prestations/');
+    expect(html).toMatch(/dépassé de \d+ j|aujourd&#39;hui|dans \d+ j/);
+    expect(html).toContain('href="https://gestor.wf/rapports/2026-12-14"');
+    expect(html).toContain("aucun e-mail n&#39;a été envoyé à vos clients");
+    const calme = htmlResume(construireRapport(vide), "");
+    expect(calme).toContain("Journée calme");
+    expect(calme).not.toContain("<a href");
+    // Texte venant de la base : échappé.
+    const piege = { ...rapport, elements: [{ ...rapport.elements[0], titre: "<script>x</script>" }] };
+    expect(htmlResume(piege, "")).not.toContain("<script>");
   });
 
   it("PDF du rapport", async () => {
