@@ -15,7 +15,8 @@ import {
   type NiveauSecurite,
   type Reference,
 } from "@/lib/surveillance/analyse";
-import { interventionTexte, PREMIERS_GESTES, themeWordpress } from "@/lib/surveillance/guide";
+import { gabaritInterne } from "@/lib/emails/gabarit-interne";
+import { interventionPour, interventionTexte, PREMIERS_GESTES, themeWordpress } from "@/lib/surveillance/guide";
 import { adresseEssai, LECTEUR_REEL, type Lecteur } from "@/lib/surveillance/lecture";
 import { aujourdhuiParis } from "./dates";
 import { envoyerAHugo, type OptionsMessage } from "./messages-hugo";
@@ -51,7 +52,9 @@ type Incident = { id: string; siteId: string; type: "panne" | "securite"; resume
 
 const lien = (options: OptionsMessage) => `${(options.adresseApp ?? process.env.APP_URL ?? "").replace(/\/+$/, "")}/surveillance`;
 
-async function alerter(base: Requetable, incident: Incident, texte: { objet: string; corps: string }, colonne: "alert_email_id" | "recovery_email_id", options: OptionsMessage) {
+const PIED_ALERTE = "Ce message vous est destiné : **votre client n'a reçu aucun e-mail.**";
+
+async function alerter(base: Requetable, incident: Incident, texte: { objet: string; corps: string; html?: string }, colonne: "alert_email_id" | "recovery_email_id", options: OptionsMessage) {
   const { alertesSurveillance } = await lireReglages(base);
   if (!alertesSurveillance) {
     if (colonne === "alert_email_id") await executer(base, "UPDATE monitoring_incidents SET alert_note = 'Alertes par e-mail désactivées dans Règles.' WHERE id = ?", [incident.id]);
@@ -127,8 +130,20 @@ async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur
     if (Number(etat?.failures ?? 0) < ECHECS_AVANT_INCIDENT) return { controle, nouveau: false, retabli: false };
     const incident = await ouvrirIncident(base, site, "panne", controle.erreur ?? "site injoignable", { statut: controle.statut, erreur: controle.erreur });
     if (!incident) return { controle, nouveau: false, retabli: false };
+    const objet = `Alerte : ${site.nom} est hors ligne`;
     await alerter(base, incident, {
-      objet: `Alerte : ${site.nom} est hors ligne`,
+      objet,
+      html: gabaritInterne({
+        objet,
+        apercu: `Problème constaté : ${controle.erreur ?? "site injoignable"}.`,
+        bandeau: { emoji: "🚨", surtitre: "Alerte surveillance", titre: `${site.nom} est hors ligne`, soustitre: "Le site ne répond plus normalement depuis au moins deux vérifications.", ton: "rouge" },
+        blocs: [
+          { type: "faits", lignes: [["Site", `**${site.nom}**\n${site.url}`], ["Client", site.clientNom], ["Problème constaté", controle.erreur ?? "site injoignable"], ["Constaté le", formaterHorodatage(incident.debut)]] },
+          { type: "texte", html: "🔔 Vous recevrez un message dès qu'il sera de nouveau en ligne." },
+          ...(lien(options) ? [{ type: "bouton" as const, libelle: "Voir la surveillance", lien: lien(options), ton: "rouge" as const }] : []),
+        ],
+        pied: PIED_ALERTE,
+      }),
       corps: [
         "Bonjour Hugo,",
         "",
@@ -151,6 +166,16 @@ async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur
   if (ferme.alerteEnvoyee)
     await alerter(base, ferme, {
       objet: `Rétabli : ${site.nom} est de nouveau en ligne`,
+      html: gabaritInterne({
+        objet: `Rétabli : ${site.nom} est de nouveau en ligne`,
+        apercu: `Incident terminé après environ ${dureeLisible(ferme.fin.getTime() - ferme.debut.getTime())}.`,
+        bandeau: { emoji: "✅", surtitre: "Bonne nouvelle", titre: `${site.nom} est de nouveau en ligne`, soustitre: "Le site répond de nouveau normalement. Ouf !", ton: "vert" },
+        blocs: [
+          { type: "faits", lignes: [["Site", `**${site.nom}**\n${site.url}`], ["Durée de l'incident", `environ ${dureeLisible(ferme.fin.getTime() - ferme.debut.getTime())}`], ["Depuis le", formaterHorodatage(ferme.debut)], ["Problème constaté", ferme.resume]] },
+          ...(lien(options) ? [{ type: "bouton" as const, libelle: "Voir la surveillance", lien: lien(options), ton: "vert" as const }] : []),
+        ],
+        pied: PIED_ALERTE,
+      }),
       corps: [
         "Bonjour Hugo,",
         "",
@@ -260,8 +285,31 @@ async function analyserSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur,
   const suspects = analyse.constats.filter((c) => c.niveau === "suspect");
   const incident = await ouvrirIncident(base, site, "securite", suspects.map((c) => c.titre).join(" ; "), suspects);
   if (!incident) return { niveau: analyse.niveau, nouveau: false };
+  const objetSecurite = `Alerte sécurité : signe de piratage possible sur ${site.nom}`;
   await alerter(base, incident, {
-    objet: `Alerte sécurité : signe de piratage possible sur ${site.nom}`,
+    objet: objetSecurite,
+    html: gabaritInterne({
+      objet: objetSecurite,
+      apercu: suspects.map((c) => c.titre).join(" ; "),
+      bandeau: { emoji: "🛡️", surtitre: "Alerte sécurité", titre: `Piratage possible sur ${site.nom}`, soustitre: `L'analyse de la page d'accueil a repéré ${suspects.length > 1 ? `${suspects.length} signes` : "un signe"} de piratage possible.`, ton: "rouge" },
+      blocs: [
+        { type: "faits", lignes: [["Site", `**${site.nom}**\n${site.url}`], ["Client", site.clientNom]] },
+        ...suspects.map((c) => {
+          const i = interventionPour(c, theme);
+          return {
+            type: "etapes" as const, emoji: "🔎", titre: `${c.titre} — ${c.detail}`, ton: "orange" as const,
+            etapes: [...i.etapes, ...(i.fichiers.length ? [`Fichiers à examiner : ${i.fichiers.join(" ; ")}.`] : [])],
+          };
+        }),
+        { type: "etapes", emoji: "🧯", titre: "Premiers gestes", ton: "rouge", etapes: PREMIERS_GESTES },
+        { type: "liste", emoji: "💡", titre: "Bon à savoir", lignes: [
+          "DOSSIER_DU_SITE : le dossier du site dans cPanel (public_html, ou celui du nom de domaine).",
+          "S'il s'agit d'un faux signal, cliquez sur « J'ai vérifié : faux signal » dans l'application.",
+        ] },
+        ...(lien(options) ? [{ type: "bouton" as const, libelle: "Ouvrir la surveillance", lien: lien(options), ton: "rouge" as const }] : []),
+      ],
+      pied: PIED_ALERTE,
+    }),
     corps: [
       "Bonjour Hugo,",
       "",

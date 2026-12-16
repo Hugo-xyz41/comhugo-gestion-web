@@ -3,6 +3,7 @@ import type { Pool } from "mysql2/promise";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, type Requetable } from "@/lib/db";
 import { aujourdhuiParis, joursEntre } from "./dates";
+import { gabaritInterne, type Bloc, type ElementCarte } from "@/lib/emails/gabarit-interne";
 import { envoyerAHugo, type OptionsMessage } from "./messages-hugo";
 import { ETAPES_PERIODE, STATUTS_EMAIL, type StatutEmail, type TypePrestation } from "./libelles";
 import { listerPrestations, type Prestation } from "./prestations";
@@ -527,6 +528,70 @@ export function texteResume(c: ContenuRapport, adresseApp: string): { objet: str
   return { objet, corps };
 }
 
+const EMOJIS: Record<Rubrique, string> = {
+  surveillance: "🚨", emails: "✉️", expires: "⌛", devis_a_preparer: "📝", devis_envoyes: "📨", a_confirmer: "✅", recontacter: "📞", technique: "🔧",
+};
+const JOURS_SEMAINE = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+
+/** Pastille de délai d'un élément : « aujourd'hui », « dans 10 j », « dépassé de 16 j ». */
+function pastille(e: ElementRapport): ElementCarte["badge"] {
+  if (e.jours === null) return null;
+  if (e.jours < 0) return { texte: `dépassé de ${-e.jours} j`, ton: "rouge" };
+  if (e.jours === 0) return { texte: "aujourd'hui", ton: "rouge" };
+  if (e.jours === 1) return { texte: "demain", ton: "orange" };
+  return { texte: `dans ${e.jours} j`, ton: e.jours <= 15 ? "orange" : "gris" };
+}
+
+/** Version mise en page du résumé (même contenu que le texte) : bandeau, chiffres en tuiles, une carte par rubrique. */
+export function htmlResume(c: ContenuRapport, adresseApp: string): string {
+  const { urgents, aPrevoir, echeances60, aValider } = c.chiffres;
+  const base = adresseApp.replace(/\/+$/, "");
+  const absolu = (lien: string) => (base && lien.startsWith("/") ? `${base}${lien}` : null);
+  const jourSemaine = JOURS_SEMAINE[new Date(`${c.jour}T12:00:00Z`).getUTCDay()];
+  const sections = (priorite: Priorite): Bloc[] => {
+    const liste = c.elements.filter((e) => e.priorite === priorite);
+    const ton = priorite === "urgent" ? "rouge" : "orange";
+    if (!liste.length)
+      return [{ type: "texte", html: `<strong>${priorite === "urgent" ? "🔴 Urgent" : "🟠 À prévoir"}</strong> : rien du tout. ${priorite === "urgent" ? "Profitez-en ☕" : "👌"}` }];
+    return [
+      { type: "texte", html: `<strong style="font-size:17px;">${priorite === "urgent" ? "🔴 Urgent" : "🟠 À prévoir"} (${liste.length})</strong>` },
+      ...(Object.keys(RUBRIQUES) as Rubrique[]).flatMap((r): Bloc[] => {
+        const deLaRubrique = liste.filter((e) => e.rubrique === r);
+        if (!deLaRubrique.length) return [];
+        return [{
+          type: "section", emoji: EMOJIS[r], titre: RUBRIQUES[r], ton,
+          elements: deLaRubrique.slice(0, 15).map((e) => ({ titre: e.titre, detail: e.detail, lien: absolu(e.lien), badge: pastille(e) })),
+          plus: deLaRubrique.length > 15 ? `… et ${deLaRubrique.length - 15} autre(s) dans l'application.` : null,
+        }];
+      }),
+    ];
+  };
+  const sans = (Object.keys(SANS_INTERVENTION) as CleSansIntervention[])
+    .filter((k) => c.sansIntervention[k].nombre > 0)
+    .map((k) => `${SANS_INTERVENTION[k]} : **${c.sansIntervention[k].nombre}**`);
+  const lienRapport = base ? `${base}/rapports/${c.jour}` : null;
+  return gabaritInterne({
+    objet: texteResume(c, adresseApp).objet,
+    apercu: urgents ? `${urgents} urgent${urgents > 1 ? "s" : ""}, ${aPrevoir} à prévoir, ${echeances60} échéance${echeances60 > 1 ? "s" : ""} dans les 60 jours.` : "Rien d'urgent aujourd'hui.",
+    bandeau: urgents
+      ? { emoji: "🔥", surtitre: `Rapport du ${jourSemaine} ${date(c.jour)}`, titre: `${urgents} action${urgents > 1 ? "s" : ""} urgente${urgents > 1 ? "s" : ""}`, soustitre: `Bon ${jourSemaine}, Hugo ! On commence par le rouge, le reste peut attendre.`, ton: "encre" }
+      : { emoji: "☀️", surtitre: `Rapport du ${jourSemaine} ${date(c.jour)}`, titre: "Journée calme", soustitre: `Bon ${jourSemaine}, Hugo ! Rien d'urgent ce matin.`, ton: "vert" },
+    blocs: [
+      { type: "chiffres", tuiles: [
+        { valeur: String(urgents), libelle: "Urgent", ton: urgents ? "rouge" : "gris" },
+        { valeur: String(aPrevoir), libelle: "À prévoir", ton: aPrevoir ? "orange" : "gris" },
+        { valeur: String(echeances60), libelle: "Échéances 60 j", ton: "bleu" },
+        { valeur: String(aValider), libelle: "À valider", ton: aValider ? "violet" : "gris" },
+      ] },
+      ...sections("urgent"),
+      ...sections("a_prevoir"),
+      { type: "liste", emoji: "😌", titre: "Aucune intervention nécessaire", lignes: sans.length ? sans : ["rien à signaler."] },
+      ...(lienRapport ? [{ type: "bouton" as const, libelle: "Ouvrir le rapport complet", lien: lienRapport }] : []),
+    ],
+    pied: "Ce message vous est destiné : **aucun e-mail n'a été envoyé à vos clients.**",
+  });
+}
+
 export type OptionsResume = OptionsMessage;
 
 /**
@@ -541,9 +606,10 @@ export async function envoyerResume(
 ): Promise<ResultatMetier<{ emailId: string }>> {
   const rapport = await lireRapport(base, jour);
   if (!rapport) return echec("Rapport introuvable.");
-  const { objet, corps } = texteResume(rapport.contenu, options.adresseApp ?? process.env.APP_URL ?? "");
+  const adresseApp = options.adresseApp ?? process.env.APP_URL ?? "";
+  const { objet, corps } = texteResume(rapport.contenu, adresseApp);
   const { reserver, ...envoi } = options;
-  const resultat = await envoyerAHugo(base, { type: "rapport", objet, corps }, auteur, {
+  const resultat = await envoyerAHugo(base, { type: "rapport", objet, corps, html: htmlResume(rapport.contenu, adresseApp) }, auteur, {
     ...envoi,
     reserver: async (emailId) => {
       const r = await executer(

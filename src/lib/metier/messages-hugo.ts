@@ -26,7 +26,8 @@ export async function adresseHugo(base: Requetable): Promise<string | null> {
 
 export async function envoyerAHugo(
   base: Requetable,
-  message: { type: "rapport" | "alerte"; objet: string; corps: string },
+  /** `html` : version mise en page (sinon le texte est mis en forme simplement) ; `corps` reste la version texte. */
+  message: { type: "rapport" | "alerte"; objet: string; corps: string; html?: string },
   auteur: Auteur | null,
   options: OptionsMessage & {
     /** Appelée après la création de l'e-mail, avant l'envoi : renvoie false pour renoncer (déjà envoyé par ailleurs). */
@@ -44,7 +45,8 @@ export async function envoyerAHugo(
   });
   if (!destination.ok) return { ok: false, erreur: destination.raison, emailId: null };
 
-  const mise = composerMessage({ objet: message.objet, corps: message.corps, signature: null });
+  const simple = composerMessage({ objet: message.objet, corps: message.corps, signature: null });
+  const mise = message.html ? { html: message.html, texte: simple.texte } : simple;
   const id = randomUUID();
   await executer(
     base,
