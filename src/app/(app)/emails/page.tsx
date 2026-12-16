@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Bot, PenLine } from "lucide-react";
 import { ICONES, Picto } from "@/components/icones";
 import { ListeEmails } from "@/components/liste-emails";
 import { Alerte } from "@/components/formulaire";
@@ -73,6 +74,10 @@ export default async function PageEmails({ searchParams }: Proprietes) {
         </div>
       )}
 
+      <p className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-encre-70">
+        <span className="inline-flex items-center gap-1.5"><span className="inline-flex size-6 items-center justify-center rounded-lg bg-encre text-white"><Bot aria-hidden="true" className="size-3.5" /></span>parti tout seul (fin de contrat, rapport, alerte)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="inline-flex size-6 items-center justify-center rounded-lg bg-fond ring-1 ring-filet"><PenLine aria-hidden="true" className="size-3.5" /></span>parti après votre clic (dont « site mis à jour »)</span>
+      </p>
       <ListeEmails emails={emails} vide={recherche ? "Aucun e-mail ne correspond à cette recherche." : "Aucun e-mail pour l'instant."} />
       {emails.length >= LIMITE_EMAILS && (
         <p className="mt-3 text-sm text-encre-45">Seuls les {LIMITE_EMAILS} plus récents sont affichés : affinez la recherche.</p>

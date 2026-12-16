@@ -16,6 +16,12 @@ describe("palier du jour", () => {
     expect(palierDu("2030-06-30", "2030-04-07", P)).toBe(90); // J-84 : J-90 manqué il y a 6 jours
     expect(palierDu("2030-06-30", "2030-04-08", P)).toBeNull(); // J-83 : trop tard pour J-90, J-60 pas encore
     expect(palierDu("2030-06-30", "2030-03-31", P)).toBeNull(); // J-91 : rien
+    // Contrat ajouté tard et jamais prévenu : le dernier palier dépassé part tout de suite.
+    expect(palierDu("2027-01-01", "2026-12-16", P, true)).toBe(30); // J-16 → « expire dans 16 jours »
+    expect(palierDu("2027-01-01", "2026-12-16", P)).toBeNull();
+    expect(palierDu("2030-06-30", "2030-04-08", P, true)).toBe(90);
+    expect(palierDu("2030-06-30", "2030-03-31", P, true)).toBeNull(); // pas encore dans la fenêtre
+    expect(palierDu("2030-06-30", "2030-06-30", P, true)).toBeNull(); // échéance du jour : trop tard
   });
   it("rien le jour de la fin ni après", () => {
     expect(palierDu("2030-06-30", "2030-06-30", P)).toBeNull();

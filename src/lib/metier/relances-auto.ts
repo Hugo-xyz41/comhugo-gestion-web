@@ -15,6 +15,9 @@ import { lireReglages, type Reglages } from "./reglages";
  * - un seul e-mail par période et par palier (clé unique en base), jamais deux fois le même jour ;
  * - arrêt dès que le renouvellement avance (devis signé, ou envoyé selon la règle d'arrêt), prestation arrêtée ou archivée ;
  * - un palier manqué (serveur arrêté) est rattrapé au plus 6 jours ; jamais de rafale d'anciens paliers à l'activation ;
+ * - contrat AJOUTÉ récemment (moins de 7 jours) et déjà dans la fenêtre des paliers, sans aucun e-mail automatique :
+ *   le dernier palier dépassé part tout de suite (« expire dans N jours », décision de Hugo du 16/12/2026), sans attendre
+ *   le palier suivant ; vérifié à chaque passage de la tâche (toutes les 15 minutes), pas seulement le matin ;
  * - liste d'opposition respectée ; préproduction : adresse de test uniquement ; développement : rien.
  */
 
@@ -30,17 +33,27 @@ const JOURS_APRES = -PALIER_EXPIREE;
 /** Types de prestation concernés par l'e-mail « maintenance expirée ». */
 const AVEC_MAINTENANCE: TypePrestation[] = ["maintenance", "hebergement_domaine_maintenance"];
 
-/** Palier à envoyer aujourd'hui pour cette échéance, ou null. */
-export function palierDu(echeance: string, aujourdhui: string, paliers: number[]): number | null {
+/** Un contrat ajouté depuis moins de tant de jours est « nouveau » : son premier e-mail part sans attendre le palier suivant. */
+export const JOURS_NOUVEAU_CONTRAT = 7;
+
+/**
+ * Palier à envoyer aujourd'hui pour cette échéance, ou null. `nouveau` : contrat ajouté récemment et jamais prévenu,
+ * le dernier palier dépassé est envoyé même s'il date de plus de 6 jours (le client est prévenu tout de suite).
+ */
+export function palierDu(echeance: string, aujourdhui: string, paliers: number[], nouveau = false): number | null {
   const jours = joursEntre(aujourdhui, echeance);
   if (jours <= 0) return null;
   const atteints = paliers.filter((p) => p >= jours);
   if (atteints.length === 0) return null;
   const palier = Math.min(...atteints);
-  return palier - jours <= RATTRAPAGE_MAX ? palier : null;
+  return nouveau || palier - jours <= RATTRAPAGE_MAX ? palier : null;
 }
 
-type Candidat = { periodeId: string; echeance: string; type: TypePrestation; prestation: string; siteNom: string; clientNom: string; clientId: string; siteId: string };
+type Candidat = {
+  periodeId: string; echeance: string; type: TypePrestation; prestation: string; siteNom: string; clientNom: string; clientId: string; siteId: string;
+  /** Contrat ajouté récemment et qui n'a encore reçu aucun e-mail automatique. */
+  nouveau: boolean;
+};
 
 /** Périodes en cours concernées : prestation active, dernière période du contrat, renouvellement pas encore avancé. */
 async function candidats(base: Requetable, aujourdhui: string, reglages: Reglages, horizon: number): Promise<Candidat[]> {
@@ -53,9 +66,11 @@ async function candidats(base: Requetable, aujourdhui: string, reglages: Reglage
  */
 async function periodes(base: Requetable, reglages: Reglages, debut: string, fin: string, maintenance = false): Promise<Candidat[]> {
   const arret = etapesArret(reglages.arret);
-  const l = await lignes<{ id: string; ends_on: string; kind: TypePrestation; label: string | null; site_name: string; client_name: string; client_id: string; site_id: string }>(
+  const l = await lignes<{ id: string; ends_on: string; kind: TypePrestation; label: string | null; site_name: string; client_name: string; client_id: string; site_id: string; nouveau: number }>(
     base,
-    `SELECT p.id, p.ends_on, sv.kind, sv.label, s.name AS site_name, c.name AS client_name, c.id AS client_id, s.id AS site_id
+    `SELECT p.id, p.ends_on, sv.kind, sv.label, s.name AS site_name, c.name AS client_name, c.id AS client_id, s.id AS site_id,
+            (p.created_at >= UTC_TIMESTAMP(3) - INTERVAL ${JOURS_NOUVEAU_CONTRAT} DAY
+              AND NOT EXISTS (SELECT 1 FROM outbound_emails e WHERE e.period_id = p.id AND e.kind = 'fin_contrat' AND e.status <> 'annule')) AS nouveau
        FROM service_periods p
        JOIN services sv ON sv.id = p.service_id
        JOIN sites s ON s.id = sv.site_id
@@ -68,7 +83,7 @@ async function periodes(base: Requetable, reglages: Reglages, debut: string, fin
       ORDER BY p.ends_on, c.name`,
     [debut, fin, ...(arret as EtapePeriode[]), ...(maintenance ? AVEC_MAINTENANCE : [])],
   );
-  return l.map((x) => ({ periodeId: x.id, echeance: x.ends_on, type: x.kind, prestation: x.kind === "autre" && x.label ? x.label : TYPES_PRESTATION[x.kind], siteNom: x.site_name, clientNom: x.client_name, clientId: x.client_id, siteId: x.site_id }));
+  return l.map((x) => ({ periodeId: x.id, echeance: x.ends_on, type: x.kind, prestation: x.kind === "autre" && x.label ? x.label : TYPES_PRESTATION[x.kind], siteNom: x.site_name, clientNom: x.client_name, clientId: x.client_id, siteId: x.site_id, nouveau: Number(x.nouveau) === 1 }));
 }
 
 /** Modèle HTML relié au type de prestation (seuls ces types sont envoyés automatiquement). */
@@ -80,7 +95,10 @@ const modeleHtml = (modeles: Modele[], type: TypePrestation) => {
 export type BilanFinContrat = { envoyes: number; erreurs: number; ignores: { site: string; raison: string }[] };
 
 /** Envoie les e-mails du jour (appelée par la tâche du matin ; aussi utilisée par les tests avec un SMTP simulé). */
-export async function envoyerFinsDeContrat(base: Requetable, options: OptionsEnvoi & { aujourdhui?: string; reglages?: Reglages } = {}): Promise<BilanFinContrat> {
+export async function envoyerFinsDeContrat(
+  base: Requetable,
+  options: OptionsEnvoi & { aujourdhui?: string; reglages?: Reglages; nouveauxSeulement?: boolean } = {},
+): Promise<BilanFinContrat> {
   const aujourdhui = options.aujourdhui ?? aujourdhuiParis();
   const reglages = options.reglages ?? (await lireReglages(base));
   const bilan: BilanFinContrat = { envoyes: 0, erreurs: 0, ignores: [] };
@@ -88,13 +106,14 @@ export async function envoyerFinsDeContrat(base: Requetable, options: OptionsEnv
   const [modeles, copie] = await Promise.all([listerModeles(base), adresseHugo(base)]);
   const aFaire: { c: Candidat; palier: number; modele: Modele }[] = [];
   for (const c of await candidats(base, aujourdhui, reglages, Math.max(...reglages.paliersFinContrat))) {
-    const palier = palierDu(c.echeance, aujourdhui, reglages.paliersFinContrat);
+    if (options.nouveauxSeulement && !c.nouveau) continue;
+    const palier = palierDu(c.echeance, aujourdhui, reglages.paliersFinContrat, c.nouveau);
     const modele = modeleHtml(modeles, c.type);
     if (palier !== null && modele) aFaire.push({ c, palier, modele });
   }
   // J+30 : contrats de maintenance finis depuis 30 jours (rattrapage de 6 jours au plus), toujours pas renouvelés.
   const expiree = modeles.find((m) => m.code === CODE_MODELE_EXPIREE && m.format === "html");
-  if (reglages.expireeAuto && expiree)
+  if (reglages.expireeAuto && expiree && !options.nouveauxSeulement)
     for (const c of await periodes(base, reglages, ajouterJours(aujourdhui, -JOURS_APRES - RATTRAPAGE_MAX), ajouterJours(aujourdhui, -JOURS_APRES), true))
       aFaire.push({ c, palier: PALIER_EXPIREE, modele: expiree });
   for (const { c, palier, modele } of aFaire) {
@@ -161,7 +180,7 @@ export async function lancerFinsDeContrat(
   const heure = heureParis(maintenant);
   if (!Number.isInteger(heure) || heure < reglages.heureCalcul) return { lance: false, raison: `avant ${reglages.heureCalcul} h` };
   const [deja] = await lignes<{ id: number }>(base, "SELECT id FROM job_runs WHERE job = 'fin_contrat' AND run_date = ? AND status = 'reussi' LIMIT 1", [aujourdhui]);
-  if (deja) return { lance: false, raison: "déjà fait aujourd'hui" };
+  if (deja) return nouveauxContrats(base, options, aujourdhui, reglages);
   const connexion = await base.getConnection();
   try {
     const [verrou] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(CONCAT(DATABASE(), ':', ?), 0) AS ok", [VERROU]);
@@ -189,6 +208,37 @@ export async function lancerFinsDeContrat(
   }
 }
 
+/**
+ * Passage léger (toutes les 15 minutes, après l'envoi du matin) : seulement les contrats ajoutés dans la journée,
+ * pour que le client soit prévenu sans attendre le lendemain. Ne fait rien s'il n'y a aucun nouveau contrat concerné.
+ */
+async function nouveauxContrats(
+  base: Pool,
+  options: OptionsEnvoi,
+  aujourdhui: string,
+  reglages: Reglages,
+): Promise<{ lance: true; bilan: BilanFinContrat } | { lance: false; raison: string }> {
+  const connexion = await base.getConnection();
+  try {
+    const [verrou] = await lignes<{ ok: number | null }>(connexion, "SELECT GET_LOCK(CONCAT(DATABASE(), ':', ?), 0) AS ok", [VERROU]);
+    if (Number(verrou?.ok) !== 1) return { lance: false, raison: "envoi déjà en cours" };
+    try {
+      const bilan = await envoyerFinsDeContrat(connexion, { ...options, aujourdhui, reglages, nouveauxSeulement: true });
+      if (bilan.envoyes === 0 && bilan.erreurs === 0) return { lance: false, raison: "déjà fait aujourd'hui" };
+      await executer(
+        connexion,
+        "INSERT INTO job_runs (job, trigger_kind, run_date, status, details, started_at, finished_at) VALUES ('fin_contrat_nouveaux', 'planifie', ?, 'reussi', ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))",
+        [aujourdhui, JSON.stringify(bilan)],
+      );
+      return { lance: true, bilan };
+    } finally {
+      await lignes(connexion, "SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':', ?))", [VERROU]);
+    }
+  } finally {
+    connexion.release();
+  }
+}
+
 // ── Aperçu pour Hugo (page Règles et rappels) ───────────────────────────────
 
 export type EnvoiPrevu = {
@@ -207,7 +257,7 @@ export async function prochainsEnvois(base: Requetable, jours = 30, aujourdhui =
   const prevus: EnvoiPrevu[] = [];
   for (const c of await candidats(base, aujourdhui, reglages, Math.max(...reglages.paliersFinContrat) + jours)) {
     const sansModele = !modeleHtml(modeles, c.type);
-    const dejaDu = palierDu(c.echeance, aujourdhui, reglages.paliersFinContrat);
+    const dejaDu = palierDu(c.echeance, aujourdhui, reglages.paliersFinContrat, c.nouveau);
     for (const palier of reglages.paliersFinContrat) {
       const date = palier === dejaDu ? aujourdhui : ajouterJours(c.echeance, -palier);
       if (date < aujourdhui || joursEntre(aujourdhui, date) > jours || envoyes.has(`${c.periodeId}:${palier}`)) continue;
