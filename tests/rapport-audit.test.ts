@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { collecterPage, telephoneNormalise } from "@/lib/audit/collecte";
 import { controlerCoherence, lireAdresse } from "@/lib/audit/coherence";
 import { controlerSite } from "@/lib/audit/controles";
-import { extrait, lireReponse, paquets, lignesARelire, verifierOrthographe } from "@/lib/audit/orthographe";
-import { proposerDonnees } from "@/lib/audit/propositions";
+import { extrait, fauteCredible, lireReponse, paquets, lignesARelire, verifierOrthographe } from "@/lib/audit/orthographe";
+import { proposerDonnees, titreAccueil } from "@/lib/audit/propositions";
+import { analyserHtml } from "@/lib/seo/html";
 import { assemblerRapport, convertirConstats } from "@/lib/audit/rapport";
 import { rapportHtml } from "@/lib/audit/rapport-html";
 import type { Constat } from "@/lib/seo/controles";
@@ -143,5 +144,22 @@ describe("rapport complet de l'audit", () => {
     const fichier = rapportHtml(contenu, { mode: "fichier", cle: "audit-abc" });
     expect(fichier).not.toContain("Télécharger le rapport");
     expect(fichier).toContain('"cle":"audit-abc"');
+  });
+
+  it("fautes crédibles seulement : accents et petites coquilles, pas les termes métier", () => {
+    expect(fauteCredible("ecologiques", "écologiques")).toBe(true);
+    expect(fauteCredible("comunication", "communication")).toBe(true);
+    expect(fauteCredible("roll", "Raul")).toBe(false);
+    expect(fauteCredible("trackpad", "tracas")).toBe(false);
+    expect(fauteCredible("pictos", "picots")).toBe(false);
+    expect(fauteCredible("defer", "de fer")).toBe(false);
+  });
+
+  it("titre de la page d'accueil : sujet réel plutôt que « Accueil », ville seulement si aucun lieu n'est cité", () => {
+    const a = (titre: string, corps = "") => analyserHtml(`<html><head><title>${titre}</title></head><body>${corps}</body></html>`, "https://comhugo.example/")!;
+    expect(titreAccueil(a("Accueil - Com'Hugo - Graphiste Webdesigner freelance en Loir-et-Cher"), "https://comhugo.example/", "Com'Hugo", "Selles-sur-Cher", true))
+      .toBe("Graphiste Webdesigner freelance en Loir-et-Cher | Com'Hugo");
+    expect(titreAccueil(a("Boulangerie Martin", "<h1>Pains au levain</h1>"), "https://comhugo.example/", "Boulangerie Martin", "Lyon", false)).toBe("Pains au levain à Lyon | Boulangerie Martin");
+    expect(titreAccueil(a("Pains au levain à Lyon | Boulangerie Martin", "<h1>Pains au levain</h1>"), "https://comhugo.example/", "Boulangerie Martin", "Lyon", false)).toBeNull();
   });
 });

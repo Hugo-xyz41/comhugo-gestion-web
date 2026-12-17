@@ -16,14 +16,29 @@ const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").to
 
 export type PageAnalysee = { adresse: string; analyse: AnalysePage };
 
-/** Titre de la page d'accueil avec la ville, s'il ne la cite pas déjà. */
-function titreAvecVille(a: AnalysePage, adresse: string, nom: string | null, ville: string): string | null {
-  if (sansAccents(a.titre ?? "").includes(sansAccents(ville))) return null;
-  const s = sujet(a, adresse, nom);
-  if (!s) return null;
-  const base = sansAccents(s).includes(sansAccents(ville)) ? s : `${s} à ${ville}`;
-  if (!nom || sansAccents(base).includes(sansAccents(nom))) return couper(base, 60);
-  return `${couper(base, Math.max(25, 57 - nom.length))} | ${nom}`;
+const SEPARATEURS = /\s+[-|–—·:»]\s+/;
+const GENERIQUE = /^(accueil|home|bienvenue|page d['’]accueil)\b/i;
+const contient = (texte: string, mot: string) => sansAccents(texte).includes(sansAccents(mot));
+
+/**
+ * Titre proposé pour la page d'accueil : son sujet réel (le H1, ou à défaut la partie la plus parlante du titre
+ * actuel plutôt que « Accueil »), la ville si aucun lieu n'est cité, puis le nom du site.
+ * Renvoie null si le titre actuel convient déjà.
+ */
+export function titreAccueil(a: AnalysePage, adresse: string, nom: string | null, ville: string | null, aReprendre: boolean): string | null {
+  let s = sujet(a, adresse, nom);
+  if (!s || GENERIQUE.test(s)) {
+    const morceaux = (a.titre ?? "").split(SEPARATEURS).map((x) => x.trim()).filter((x) => x && !GENERIQUE.test(x) && !(nom && sansAccents(x) === sansAccents(nom)));
+    s = morceaux.sort((x, y) => y.length - x.length)[0] ?? s;
+  }
+  if (!s || GENERIQUE.test(s)) return null;
+  const lieuCite = /\b(en|à|au|aux|sur|près de)\s+\p{Lu}/u.test(s) || (ville !== null && contient(s, ville));
+  const sansLieu = ville !== null && !lieuCite && !contient(a.titre ?? "", ville);
+  const generique = GENERIQUE.test(a.titre ?? "");
+  if (!aReprendre && !sansLieu && !generique) return null;
+  const base = sansLieu ? `${s} à ${ville}` : s;
+  if (!nom || contient(base, nom)) return couper(base, 60);
+  return `${couper(base, Math.max(30, 57 - nom.length))} | ${nom}`;
 }
 
 export function proposerTitres(pages: PageAnalysee[], nom: string | null, ville: string | null, accueil: string | null): PropositionTitre[] {
@@ -44,8 +59,7 @@ export function proposerTitres(pages: PageAnalysee[], nom: string | null, ville:
     const d = a.description;
     const titreAReprendre = !t || t.length < SEUILS.titreMin || t.length > SEUILS.titreMax || (titres.get(t.toLowerCase()) ?? 0) > 1;
     const descAReprendre = !d || d.length < SEUILS.descriptionMin || d.length > SEUILS.descriptionMax || (descriptions.get(d.toLowerCase()) ?? 0) > 1;
-    const local = p.adresse === accueil && ville ? titreAvecVille(a, p.adresse, nom, ville) : null;
-    const nouveauTitre = local ?? (titreAReprendre ? suggererTitre(a, p.adresse, nom) : null);
+    const nouveauTitre = p.adresse === accueil ? titreAccueil(a, p.adresse, nom, ville, titreAReprendre) : titreAReprendre ? suggererTitre(a, p.adresse, nom) : null;
     const nouvelleDesc = descAReprendre ? suggererDescription(a) : null;
     if (!nouveauTitre && !nouvelleDesc) continue;
     res.push({ page: chemin(p.adresse), cur: t ?? "", new: nouveauTitre ?? "", curd: d ?? "", newd: nouvelleDesc ?? "" });

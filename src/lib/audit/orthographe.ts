@@ -65,6 +65,31 @@ export function langueCorrecteur(pages: PageCollectee[]): string {
 
 export type Ligne = { page: string; texte: string };
 
+/** Ligne qui ressemble à du code affiché par erreur (balises, base64, accolades) : pas relue. */
+const CODE = /<\/?[a-z][^>]*>|base64|\{[^}]*\}|function\s*\(|=>/i;
+const sansAccents = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Distance d'édition (insertion, suppression, remplacement, inversion de deux lettres). */
+export function distance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+
+/**
+ * Faute de frappe crédible : seuls les accents changent (« ecologique » → « écologique »), ou un mot assez long
+ * corrigé d'une ou deux lettres (« comunication » → « communication »). Le reste est souvent un terme métier ou
+ * un mot étranger que le dictionnaire ne connaît pas (« roll-up », « trackpad ») : écarté pour ne pas faire perdre de temps.
+ */
+export function fauteCredible(mot: string, proposition: string): boolean {
+  if (sansAccents(mot) === sansAccents(proposition)) return true;
+  return mot.length >= 7 && /^\p{L}+$/u.test(proposition) && proposition[0].toLowerCase() === mot[0].toLowerCase() && distance(mot.toLowerCase(), proposition.toLowerCase()) <= 2;
+}
+
 /** Lignes de texte à relire : chaque ligne une seule fois sur tout le site (menu et pied de page ne sont lus qu'une fois). */
 export function lignesARelire(pages: PageCollectee[]): Ligne[] {
   const vues = new Set<string>();
@@ -72,7 +97,7 @@ export function lignesARelire(pages: PageCollectee[]): Ligne[] {
   let total = 0;
   for (const p of pages)
     for (const t of p.texte.split("\n")) {
-      if (t.length < 12 || !/\p{L}{3}.*\s.*\p{L}{3}/u.test(t) || vues.has(t)) continue;
+      if (t.length < 12 || !/\p{L}{3}.*\s.*\p{L}{3}/u.test(t) || CODE.test(t) || vues.has(t)) continue;
       if (total + t.length > TEXTE_TOTAL_MAX) return lignes;
       vues.add(t);
       lignes.push({ page: p.url, texte: t });
@@ -118,7 +143,9 @@ export function extrait(ligne: string, debut: number, longueur: number, remplace
 
 const motsDuSite = (pages: PageCollectee[]) => {
   const n = new Map<string, number>();
-  for (const p of pages) for (const m of p.texte.toLowerCase().match(/[\p{L}'’-]+/gu) ?? []) n.set(m, (n.get(m) ?? 0) + 1);
+  for (const p of pages)
+    for (const m of p.texte.toLowerCase().match(/[\p{L}-]+/gu) ?? [])
+      for (const x of new Set([m, ...m.split("-")])) if (x) n.set(x, (n.get(x) ?? 0) + 1);
   return n;
 };
 
@@ -149,8 +176,13 @@ export async function verifierOrthographe(pages: PageCollectee[], outil: OutilOr
       const mot = m.ligne.texte.slice(debut, debut + f.longueur);
       if (!mot.trim() || debut + f.longueur > m.ligne.texte.length) continue;
       if (f.type === "misspelling") {
-        // Noms propres, marques, sigles, adresses et mots employés plusieurs fois sur le site : pas des fautes.
-        if (/^\p{Lu}/u.test(mot) || /[\d@./_]/.test(mot) || mot.length < 3 || (frequences.get(mot.toLowerCase()) ?? 0) >= 3) continue;
+        // Noms propres, marques, sigles, morceaux d'adresse web ou de mot composé, mots collés par la mise en page,
+        // et mots employés plusieurs fois sur le site : pas des fautes.
+        const avant = m.ligne.texte[debut - 1] ?? " ";
+        const apres = m.ligne.texte[debut + f.longueur] ?? " ";
+        if (/^\p{Lu}/u.test(mot) || /[\d@./_]/.test(mot) || mot.length < 3 || /\p{Ll}\p{Lu}/u.test(mot)) continue;
+        if (/[./@_\\-]/.test(avant) || /[./@_-]/.test(apres) || (frequences.get(mot.toLowerCase()) ?? 0) >= 3) continue;
+        if (!fauteCredible(mot, f.propositions[0])) continue;
       }
       if (f.propositions[0].toLowerCase() === mot.toLowerCase()) continue;
       const swap = extrait(m.ligne.texte, debut, f.longueur, f.propositions[0]);

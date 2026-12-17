@@ -126,7 +126,11 @@ export async function construireRapport(e: {
   } else remarques.push("Orthographe non vérifiée.");
 
   const lues = exploration.pages.filter((p) => p.statut === 200 && p.analyse).map((p) => ({ adresse: p.adresse, analyse: p.analyse! }));
-  const nom = nomDuSite(lues.map((p) => p.analyse.titre));
+  // Nom du site pour les titres : celui de la fiche s'il figure dans les titres actuels, sinon la fin commune des titres (si courte).
+  const sansAccents = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const nomFiche = e.site.nom.trim();
+  const detecte = nomDuSite(lues.map((p) => p.analyse.titre));
+  const nom = nomFiche && lues.filter((p) => sansAccents(p.analyse.titre ?? "").includes(sansAccents(nomFiche))).length >= 2 ? nomFiche : detecte && detecte.length <= 30 ? detecte : null;
   const titles = proposerTitres(lues, nom, coherence.coordonnees.ville, accueilLu?.adresse ?? null);
   const donnees = proposerDonnees({ pages, nom: nom ?? e.site.nom, origine, coord: coherence.coordonnees, accueil: pages.find((p) => p.url === accueilLu?.adresse) ?? pages[0] ?? null });
   const seoAudit = convertirConstats(e.constats, titles);
