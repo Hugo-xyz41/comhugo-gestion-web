@@ -13,7 +13,7 @@ const refus = (texte: string, status: number) => new Response(texte, { status, h
  */
 export async function GET(requete: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await sessionCourante();
-  if (!session || session.etape !== "complete") return Response.redirect(new URL("/connexion", requete.url), 303);
+  if (!session || session.etape !== "complete") return new Response(null, { status: 303, headers: { Location: "/connexion", "Cache-Control": "no-store" } });
   const { id } = await params;
   const a = await lireAuditApprofondi(db(), id);
   if (!a) return refus("Audit introuvable.", 404);
