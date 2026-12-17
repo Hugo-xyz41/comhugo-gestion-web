@@ -4,11 +4,11 @@ import type { ContenuAudit } from "./contenu";
 import { STYLE_RAPPORT } from "./style-rapport";
 
 /**
- * Rapport interactif d'un audit approfondi (même présentation que le rapport fait à la main pour La Fabrique) :
+ * Rapport complet interactif d'un audit SEO (même présentation que le rapport fait à la main pour La Fabrique) :
  * cases à cocher, filtres, boutons Copier, compteurs de caractères, progression.
  * - dans l'application : les cases cochées sont enregistrées dans la base (retrouvées sur tout ordinateur) ;
  * - en fichier téléchargé : elles restent dans le navigateur qui l'ouvre.
- * Tout texte venant du site ou de l'IA est échappé : seuls **gras** et `code` sont mis en forme.
+ * Tout texte venant du site est échappé : seuls **gras** et `code` sont mis en forme.
  */
 
 export type ModeRapport = { mode: "application"; auditId: string; coches: string[]; retour: string } | { mode: "fichier"; cle: string };
@@ -43,9 +43,9 @@ ${mode.mode === "application" ? `<div class="topbar"><div class="wrap"><a href="
 <header class="hero">
   <div class="wrap">
     <div>
-      <span class="kicker">🔎 Audit approfondi du <b>${e(date)}</b> · Com'Hugo</span>
+      <span class="kicker">🔎 Audit complet du <b>${e(date)}</b> · Com'Hugo</span>
       <h1>${e(hote)}<br><span>correctifs &amp; boost SEO</span></h1>
-      <p class="lead">${c.pages.length} page${c.pages.length > 1 ? "s" : ""} analysée${c.pages.length > 1 ? "s" : ""} : contenu, coordonnées, liens, RGPD, données structurées et SEO. ${mode.mode === "application" ? "Cochez au fur et à mesure : la progression est enregistrée dans l'application." : "Cochez au fur et à mesure : la progression est enregistrée dans ce navigateur."}</p>
+      <p class="lead">${c.pages.length} page${c.pages.length > 1 ? "s" : ""} analysée${c.pages.length > 1 ? "s" : ""} : orthographe, coordonnées, liens, RGPD, données structurées et SEO. ${mode.mode === "application" ? "Cochez au fur et à mesure : la progression est enregistrée dans l'application." : "Cochez au fur et à mesure : la progression est enregistrée dans ce navigateur."}</p>
       ${c.resume ? `<p class="resume" id="resume"></p>` : ""}
       <div class="stats" id="stats"></div>
     </div>
@@ -98,7 +98,7 @@ ${mode.mode === "application" ? `<div class="topbar"><div class="wrap"><a href="
   </section>
 </main>
 
-<footer>Audit réalisé par Com'Hugo · comhugo.xyz — pages lues le ${e(date)} comme un visiteur, sans connexion au site.<br>Contrôles automatiques et analyse du contenu par IA (Claude) : chaque correction citée a été retrouvée telle quelle sur le site${c.ecartees ? ` (${c.ecartees} proposition${c.ecartees > 1 ? "s" : ""} écartée${c.ecartees > 1 ? "s" : ""} faute de correspondance)` : ""}. À relire avant d'appliquer.</footer>
+<footer>Audit réalisé par Com'Hugo · comhugo.xyz — pages lues le ${e(date)} comme un visiteur, sans connexion au site.<br>Contrôles automatiques, correcteur LanguageTool et propositions tirées du texte réel des pages : à relire avant d'appliquer.${c.remarques.map((r) => `<br>${e(r)}`).join("")}</footer>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -125,7 +125,7 @@ const clip = t => { CLIP.push(t); return CLIP.length - 1; };
 
 function save(id, fait) {
   if (MODE.mode === 'app') {
-    fetch('/audits/' + MODE.id + '/coches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ element: id, fait: fait }) })
+    fetch('/seo/' + MODE.id + '/rapport/coches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ element: id, fait: fait }) })
       .then(r => { if (!r.ok) throw new Error(); })
       .catch(() => toast('⚠️ Non enregistré : vérifiez la connexion'));
   } else { try { localStorage.setItem(MODE.cle, JSON.stringify(done)); } catch (e) {} }
@@ -140,7 +140,6 @@ function blocksHtml(blocks) {
     return '';
   }).join('');
 }
-const source = s => '<span class="tag src' + (s === 'ia' ? ' ia' : '') + '">' + (s === 'ia' ? 'IA' : 'Contrôle auto') + '</span>';
 
 function card(it) {
   const d = document.createElement('div');
@@ -151,7 +150,7 @@ function card(it) {
     '<div class="head"><button class="check" title="Marquer comme fait" aria-label="Marquer comme fait">✓</button>' +
     '<div><div class="ttl">' + esc(it.title) + '</div><div class="meta">' +
     (it.type === 'check' ? '<span class="tag check">À vérifier</span>' : '<span class="tag ' + it.prio + '">' + PRIO[it.prio] + '</span>') +
-    '<span class="tag cat">' + esc(it.cat) + '</span>' + source(it.source) + '</div></div><span class="arrow">▾</span></div>' +
+    '<span class="tag cat">' + esc(it.cat) + '</span></div></div><span class="arrow">▾</span></div>' +
     '<div class="body">' +
     (it.where ? '<p class="where"><b>📍 Où</b><span>' + fmt(it.where) + '</span></p>' : '') +
     (it.why ? '<p class="why">' + fmt(it.why) + '</p>' : '') + blocksHtml(it.blocks) + '</div>';
@@ -176,15 +175,15 @@ function seoCard(s) {
   if (s.titres) {
     extra += DATA.titles.map(t =>
       '<div class="trow"><div class="pg">' + (t.page === '/' ? 'Accueil (/)' : esc(t.page)) + '</div>' +
-      (t.cur ? '<div class="old">' + esc(t.cur) + ' (' + t.cur.length + ' car.)</div>' : '<div class="old">(pas de balise title)</div>') +
-      '<div class="line"><input data-cnt="60" value="' + esc(t.new) + '" aria-label="Nouveau titre"><span class="cnt"></span><button class="cp" data-live>Copier</button></div>' +
+      (t.new ? (t.cur ? '<div class="old">' + esc(t.cur) + ' (' + t.cur.length + ' car.)</div>' : '<div class="old">(pas de balise title)</div>') +
+        '<div class="line"><input data-cnt="60" value="' + esc(t.new) + '" aria-label="Nouveau titre"><span class="cnt"></span><button class="cp" data-live>Copier</button></div>' : '') +
       (t.newd ? (t.curd ? '<div class="old">' + esc(t.curd) + ' (' + t.curd.length + ' car.)</div>' : '<div class="old">(pas de meta description)</div>') +
         '<div class="line"><textarea rows="2" data-cnt="155" aria-label="Nouvelle description">' + esc(t.newd) + '</textarea><span class="cnt"></span><button class="cp" data-live>Copier</button></div>' : '') +
       '</div>').join('');
   }
   d.innerHTML =
     '<div class="head"><button class="check" title="Marquer comme fait" aria-label="Marquer comme fait">✓</button>' +
-    '<div><div class="ttl">' + esc(s.title) + '</div><div class="meta">' + source(s.source) + '</div></div>' +
+    '<div><div class="ttl">' + esc(s.title) + '</div></div>' +
     '<div class="score"><span class="imp" title="Impact">Impact <span class="dots">' + dots(s.impact) + '</span></span><span class="eff" title="Effort">Effort <span class="dots">' + dots(s.effort) + '</span></span></div>' +
     '<span class="arrow">▾</span></div>' +
     '<div class="body">' + (s.why ? '<p class="why">' + fmt(s.why) + '</p>' : '') + (s.how ? '<div class="how"><b>Comment faire</b>' + fmt(s.how) + '</div>' : '') + extra + '</div>';

@@ -12,15 +12,14 @@ import { db } from "@/lib/db";
 import type { TypeSite } from "@/lib/metier/libelles";
 import { CAMPAGNES_SEO, lireReglages } from "@/lib/metier/reglages";
 import { etatClePagespeed, etatFile, LIMITE_PAGES, listerSitesSeo } from "@/lib/metier/seo";
-import { etatCleIA, LIMITE_PAGES_APPROFONDI } from "@/lib/metier/audit-approfondi";
 import { formaterHorodatage } from "@/lib/metier/validation";
-import { actionActualiserSearchConsole, actionAuditer, actionCampagne, actionClePagespeed, actionCompteSearchConsole, actionRetirerCle, actionRetirerSearchConsole, actionCleIA, actionRetirerCleIA } from "./actions";
+import { actionActualiserSearchConsole, actionAuditer, actionCampagne, actionClePagespeed, actionCompteSearchConsole, actionRetirerCle, actionRetirerSearchConsole } from "./actions";
 
 export const metadata: Metadata = { title: "Audits SEO — COM'HUGO GESTION WEB" };
 
 export default async function PageSeo() {
   await exigerSession();
-  const [sites, file, cle, reglages, gsc, gscSites, cleIA] = await Promise.all([listerSitesSeo(db()), etatFile(db()), etatClePagespeed(db()), lireReglages(db()), etatSearchConsole(db()), listerSearchConsole(db()), etatCleIA(db())]);
+  const [sites, file, cle, reglages, gsc, gscSites] = await Promise.all([listerSitesSeo(db()), etatFile(db()), etatClePagespeed(db()), lireReglages(db()), etatSearchConsole(db()), listerSearchConsole(db())]);
   const audites = sites.filter((s) => s.dernier?.statut === "termine");
   const notes = audites.map((s) => s.dernier!.notes.globale).filter((n): n is number => n !== null);
   const moyenne = notes.length ? Math.round(notes.reduce((t, n) => t + n, 0) / notes.length) : null;
@@ -165,32 +164,6 @@ export default async function PageSeo() {
           </details>
         </div>
         <FormulaireClePagespeed action={actionClePagespeed} retirer={actionRetirerCle} configuree={cle.configuree} />
-      </Carte>
-
-      <Carte titre="Clé IA Claude (audits approfondis)" id="cle-ia" icone={KeyRound}>
-        <div className="mb-5 space-y-2 text-sm leading-relaxed text-encre-70">
-          <p>
-            {cleIA.configuree
-              ? <>Clé enregistrée{cleIA.modifieeLe ? ` le ${formaterHorodatage(cleIA.modifieeLe)}` : ""} (chiffrée, jamais réaffichée). Le bouton « Lancer l&apos;audit approfondi » est sur la fiche de chaque site, carte « Audit approfondi (IA) ».</>
-              : "Aucune clé : l'audit approfondi (rapport complet avec cases à cocher) n'est pas disponible."}
-          </p>
-          <p>
-            L&apos;audit approfondi lit jusqu&apos;à {LIMITE_PAGES_APPROFONDI} pages du site, fait des contrôles automatiques, puis envoie le contenu <strong>public</strong> des pages à l&apos;IA Claude (Anthropic)
-            pour repérer fautes, incohérences et pistes d&apos;amélioration. Aucune donnée client ni mot de passe n&apos;est envoyé. Coût indicatif : 0,30 à 1 $ par audit, facturé sur votre compte Anthropic.
-          </p>
-          <details className="rounded-lg bg-fond px-4 py-3">
-            <summary className="cursor-pointer font-semibold text-encre">Comment créer la clé (10 minutes)</summary>
-            <ol className="mt-2 list-decimal space-y-1 pl-5">
-              <li>Ouvrez console.anthropic.com et créez un compte (distinct de claude.ai), puis activez la double authentification.</li>
-              <li>« Billing » : ajoutez un moyen de paiement et un petit crédit (par exemple 10 $).</li>
-              <li>« Limits » : fixez une limite de dépense mensuelle (par exemple 20 $), par sécurité.</li>
-              <li>« API keys » : « Create key », nommez-la « Gestor audits », copiez-la (elle commence par « sk-ant- ») et collez-la ci-dessous.</li>
-              <li>Ne la gardez nulle part ailleurs : en cas de perte, créez-en une nouvelle et supprimez l&apos;ancienne.</li>
-            </ol>
-          </details>
-        </div>
-        <FormulaireClePagespeed action={actionCleIA} retirer={actionRetirerCleIA} configuree={cleIA.configuree} libelle="Clé d'API Anthropic"
-          aide="Collez la clé créée sur console.anthropic.com (elle commence par « sk-ant- »). Elle est chiffrée et ne sera plus jamais affichée." />
       </Carte>
 
       <Carte titre="Google Search Console" id="search-console" icone={KeyRound}

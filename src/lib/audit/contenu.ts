@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /**
- * Contenu d'un audit approfondi : la même structure sert pour les contrôles automatiques, la réponse de l'IA
- * (vérifiée par ce schéma avant d'être gardée), la base de données et le rapport interactif.
+ * Contenu du rapport complet d'un audit SEO : la même structure sert pour la base de données et le rapport interactif.
+ * Tout est calculé à partir de ce qui a été réellement lu sur le site (aucune IA payante).
  * Textes simples : seuls **gras** et `code` sont mis en forme à l'affichage (tout le reste est échappé).
  */
 
@@ -25,8 +25,6 @@ export const schemaCorrectif = z.object({
   where: texte(500),
   why: texte(1500),
   blocks: z.array(schemaBloc).max(20),
-  /** « auto » : contrôle automatique de l'application ; « ia » : relevé par l'IA dans le contenu. */
-  source: z.enum(["auto", "ia"]),
 });
 export type Correctif = z.infer<typeof schemaCorrectif>;
 
@@ -42,7 +40,6 @@ export const schemaOptimisation = z.object({
   titres: z.boolean(),
   /** Afficher sous cette carte les blocs de données structurées. */
   donnees: z.boolean(),
-  source: z.enum(["auto", "ia"]),
 });
 export type Optimisation = z.infer<typeof schemaOptimisation>;
 
@@ -58,7 +55,10 @@ export type PropositionTitre = z.infer<typeof schemaTitre>;
 export const schemaDonnee = z.object({ label: texte(100), page: texte(300), code: texte(12_000), note: texte(500) });
 export type BlocDonnees = z.infer<typeof schemaDonnee>;
 
-export const schemaPositif = z.object({ title: texte(120), detail: texte(400) });
+export const schemaPositif = z.object({ title: texte(120), detail: texte(600) });
+export type Positif = z.infer<typeof schemaPositif>;
+
+const note = z.number().int().min(0).max(100).nullable();
 
 export const schemaContenu = z.object({
   version: z.literal(1),
@@ -72,7 +72,8 @@ export const schemaContenu = z.object({
   titles: z.array(schemaTitre),
   donnees: z.array(schemaDonnee),
   good: z.array(schemaPositif),
-  /** Propositions de l'IA écartées parce que le texte cité n'existe pas sur le site (contrôle anti-invention). */
-  ecartees: z.number().int(),
+  notes: z.object({ globale: note, technique: note, editorial: note, performance: note }),
+  /** Ce qui n'a pas pu être vérifié (correcteur indisponible…), affiché en bas du rapport. */
+  remarques: z.array(texte(500)),
 });
 export type ContenuAudit = z.infer<typeof schemaContenu>;

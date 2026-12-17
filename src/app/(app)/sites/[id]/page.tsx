@@ -24,11 +24,10 @@ import { DetailSearchConsole } from "@/components/search-console";
 import { BoutonRapport } from "@/components/fiches/formulaire-rapport";
 import { actionActualiserSearchConsole } from "../../seo/actions";
 import { aujourdhuiParis, joursEntre } from "@/lib/metier/dates";
-import { actionAuditApprofondi, actionAuditer } from "../../seo/actions";
+import { actionAuditer } from "../../seo/actions";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
 import { Evolution, PastilleNote } from "@/components/seo";
 import { auditsDuSite } from "@/lib/metier/seo";
-import { auditsApprofondisDuSite, etatCleIA } from "@/lib/metier/audit-approfondi";
 import { MaintenanceSite } from "@/components/maintenance-site";
 import { listerPrestationsSite } from "@/lib/metier/prestations";
 import { delaiTexte } from "@/lib/metier/renouvellements";
@@ -119,7 +118,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const site = await lireSite(db(), id);
   if (!site) notFound();
-  const [fiche, audits, misesAJour, gsc, gscEtat, prestations, apercuMaj, approfondis, cleIA] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db()), listerPrestationsSite(db(), id), apercuEmailMiseAJour(db(), id), auditsApprofondisDuSite(db(), id), etatCleIA(db())]);
+  const [fiche, audits, misesAJour, gsc, gscEtat, prestations, apercuMaj] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db()), listerPrestationsSite(db(), id), apercuEmailMiseAJour(db(), id)]);
   const faviconAuto = !site.logo && !site.archiveLe && !site.clientArchive ? (await faviconsAChercher(db(), id)).map((x) => x.id) : [];
   const aujourdhui = aujourdhuiParis();
   const derniereMaj = misesAJour[0] ?? null;
@@ -377,7 +376,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
 
       <Carte titre="Audit SEO" id="seo"
         actions={actif && !auditEnFile && <BoutonSeo action={actionAuditer.bind(null, id)} enCours="Ajout…" variante="discret">{dernierAudit ? "Relancer l'audit" : "Lancer l'audit"}</BoutonSeo>}>
-        {auditEnFile && <p className="mb-3 text-sm font-medium">Audit {auditEnFile.statut === "en_cours" ? "en cours" : "en attente"} : rechargez la page dans une à deux minutes.</p>}
+        {auditEnFile && <p className="mb-3 text-sm font-medium">Audit {auditEnFile.statut === "en_cours" ? "en cours" : "en attente"} : rechargez la page dans deux à cinq minutes.</p>}
         {dernierAudit ? (
           <div className="flex flex-wrap items-center gap-4">
             <span className="flex items-center gap-1.5 text-sm">Globale <PastilleNote valeur={dernierAudit.notes.globale} titre="Note globale" /><Evolution avant={termines[1]?.notes.globale} apres={dernierAudit.notes.globale} /></span>
@@ -387,40 +386,12 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
             <Link href={`/seo/${dernierAudit.id}`} className="text-sm font-medium underline decoration-signal underline-offset-4">
               Voir l&apos;audit du {formaterHorodatage(dernierAudit.fin ?? dernierAudit.demandeLe)}{termines.length > 1 ? ` (${termines.length} audits)` : ""}
             </Link>
+            {dernierAudit.rapport && (
+              <a href={`/seo/${dernierAudit.id}/rapport`} className="text-sm font-semibold underline decoration-signal underline-offset-4">Rapport complet à cocher</a>
+            )}
           </div>
         ) : (
           !auditEnFile && <p className="text-sm text-encre-45">{actif ? "Jamais audité." : "Site archivé : il n'est pas audité."}</p>
-        )}
-      </Carte>
-
-      <Carte titre="Audit approfondi (IA)" id="audit-approfondi"
-        actions={actif && cleIA.configuree && !approfondis.some((x) => x.statut === "en_attente" || x.statut === "en_cours") && (
-          <BoutonSeo action={actionAuditApprofondi.bind(null, id)} enCours="Ajout…" variante="discret">{approfondis.length ? "Nouvel audit approfondi" : "Lancer l'audit approfondi"}</BoutonSeo>
-        )}>
-        <p className="mb-3 text-sm text-encre-70">
-          Rapport complet pour guider vos corrections : fautes, coordonnées incohérentes, liens erronés, RGPD, mentions légales, images, données structurées et recommandations SEO sur mesure, avec cases à cocher.
-          Le contenu public des pages est analysé par l&apos;IA Claude (environ 0,30 à 1 $ par audit, sur votre compte Anthropic).
-        </p>
-        {!cleIA.configuree && <p className="text-sm text-encre-45">Clé de l&apos;IA non réglée : <Link href="/seo#cle-ia" className="underline decoration-signal underline-offset-4">la régler</Link>.</p>}
-        {approfondis.length > 0 && (
-          <ul className="divide-y divide-filet rounded-xl border border-filet">
-            {approfondis.slice(0, 6).map((x) => (
-              <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3.5 py-2.5 text-sm">
-                <span className="font-medium">{formaterHorodatage(x.fin ?? x.demandeLe)}</span>
-                {x.statut === "termine" ? (
-                  <>
-                    <span className="text-encre-70">{x.pages} pages · {x.faits}/{x.elements} fait{x.faits > 1 ? "s" : ""}{x.coutCentimes !== null ? ` · ≈ ${(x.coutCentimes / 100).toFixed(2).replace(".", ",")} $` : ""}</span>
-                    <a href={`/audits/${x.id}`} className="font-semibold underline decoration-signal underline-offset-4">Ouvrir le rapport</a>
-                    <a href={`/audits/${x.id}?fichier=1`} className="text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">Télécharger</a>
-                  </>
-                ) : x.statut === "echec" ? (
-                  <span className="text-signal">Échec : {x.erreur}</span>
-                ) : (
-                  <span className="text-encre-70">{x.etape ?? (x.statut === "en_cours" ? "En cours…" : "En attente…")} Rechargez la page pour suivre.</span>
-                )}
-              </li>
-            ))}
-          </ul>
         )}
       </Carte>
 

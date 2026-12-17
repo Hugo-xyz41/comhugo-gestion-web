@@ -2,7 +2,6 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { lireConfiguration } from "@/lib/env";
-import { traiterAuditsApprofondis } from "@/lib/metier/audit-approfondi";
 import { lancerCalcul } from "@/lib/metier/rappels";
 import { lancerRapport } from "@/lib/metier/rapport";
 import { lancerFinsDeContrat } from "@/lib/metier/relances-auto";
@@ -58,8 +57,6 @@ export async function POST(requete: Request) {
   if (technique)
     void lancerControles(db(), { declenchement: "planifie" }).catch((erreur) => console.error("Contrôles techniques :", erreur));
   void lancerTachesSeo(db()).catch((erreur) => console.error("Audits SEO :", erreur));
-  // Audits approfondis restés en attente (après un redémarrage, par exemple).
-  void traiterAuditsApprofondis(db()).catch((erreur) => console.error("Audits approfondis :", erreur));
   void lancerSurveillance(db(), { declenchement: "planifie" })
     .catch((erreur) => console.error("Surveillance des sites :", erreur))
     .then(() => lancerAnalyseSecurite(db(), { declenchement: "planifie" }))

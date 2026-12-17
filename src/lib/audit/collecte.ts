@@ -2,13 +2,15 @@ import { parse, type HTMLElement } from "node-html-parser";
 import { memeSite, normaliser } from "@/lib/seo/html";
 
 /**
- * Audit approfondi (demande de Hugo du 17/12/2026) : ce que l'on relève dans chaque page lue, pour les contrôles automatiques
- * et pour l'analyse par l'IA. Uniquement ce qui figure réellement dans le code de la page : rien n'est supposé.
+ * Rapport complet de l'audit SEO (demande de Hugo du 17/12/2026) : ce que l'on relève dans chaque page lue.
+ * Uniquement ce qui figure réellement dans le code de la page : rien n'est supposé.
  */
 
 export type LienPage = { href: string; texte: string; interne: boolean };
 export type ImagePage = { src: string; alt: string | null; differee: boolean };
 export type Traceur = { nom: string; bloque: boolean };
+/** Lien « tel: » ou « mailto: » : adresse du lien telle qu'écrite, et texte affiché. */
+export type LienContact = { type: "tel" | "mailto"; href: string; texte: string };
 
 export type PageCollectee = {
   url: string;
@@ -21,6 +23,7 @@ export type PageCollectee = {
   texte: string;
   mots: number;
   liens: LienPage[];
+  contacts: LienContact[];
   images: ImagePage[];
   /** Types schema.org déclarés en JSON-LD (Organization, Restaurant…). */
   donneesStructurees: string[];
@@ -80,8 +83,8 @@ function scriptBloque(s: HTMLElement): boolean {
   return Object.keys(s.attributes).some((a) => /^data-(cmplz|cookie|category|service|consent|cookieconsent|borlabs|cky|blocked|type)/i.test(a));
 }
 
-const RE_TELEPHONE = /(?:\+33\s?\(?0?\)?\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b/g;
-const RE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+export const RE_TELEPHONE = /(?:\+33\s?\(?0?\)?\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b/g;
+export const RE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const RE_ADRESSE =
   /\b\d{1,4}(?:\s?(?:bis|ter))?,?\s+(?:rue|avenue|av\.|boulevard|bd|place|chemin|route|allée|impasse|quai|cours|faubourg|square|zone|za|zi|lieu-dit|parc|rond-point)\b[^\n]{2,70}?\b\d{5}\s+[A-ZÀ-Ý][\p{L}'’ -]{1,40}/giu;
 
@@ -120,18 +123,32 @@ export function collecterPage(html: string, url: string): PageCollectee {
 
   // Liens, images, PDF.
   const liens: LienPage[] = [];
+  const contacts: LienContact[] = [];
   const pdfs = new Set<string>();
   const emails = new Set<string>();
   const telephones = new Set<string>();
   for (const a of racine.querySelectorAll("a[href]")) {
     const href = (a.getAttribute("href") ?? "").trim();
-    if (/^mailto:/i.test(href)) emails.add(decodeURIComponent(href.slice(7).split("?")[0]).trim());
-    if (/^tel:/i.test(href)) telephones.add(telephoneNormalise(href.slice(4)));
+    const texteLien = nettoyer(a.textContent || a.getAttribute("aria-label") || a.getAttribute("title")).slice(0, 120);
+    if (/^mailto:/i.test(href)) {
+      let adresseMail = href.slice(7).split("?")[0];
+      try {
+        adresseMail = decodeURIComponent(adresseMail);
+      } catch {
+        /* adresse laissée telle quelle */
+      }
+      emails.add(adresseMail.trim());
+      if (contacts.length < 40) contacts.push({ type: "mailto", href: adresseMail.trim().slice(0, 200), texte: texteLien });
+    }
+    if (/^tel:/i.test(href)) {
+      telephones.add(telephoneNormalise(href.slice(4)));
+      if (contacts.length < 40) contacts.push({ type: "tel", href: href.slice(4).trim().slice(0, 60), texte: texteLien });
+    }
     const cible = normaliser(href, base);
     if (!cible) continue;
     if (/\.pdf(\?|$)/i.test(cible)) pdfs.add(cible);
     if (liens.length < LIENS_MAX)
-      liens.push({ href: cible, texte: nettoyer(a.textContent || a.getAttribute("aria-label") || a.getAttribute("title")).slice(0, 120), interne: memeSite(cible, url) });
+      liens.push({ href: cible, texte: texteLien, interne: memeSite(cible, url) });
   }
   const images = racine.querySelectorAll("img").slice(0, IMAGES_MAX).flatMap((i) => {
     const src = i.getAttribute("src")?.startsWith("data:") ? (i.getAttribute("data-src") ?? i.getAttribute("data-lazy-src") ?? "") : (i.getAttribute("src") ?? i.getAttribute("data-src") ?? "");
@@ -163,6 +180,7 @@ export function collecterPage(html: string, url: string): PageCollectee {
     texte,
     mots,
     liens,
+    contacts,
     images,
     donneesStructurees: [...donneesStructurees],
     traceurs: [...traceurs].map(([nom, bloque]) => ({ nom, bloque })),
