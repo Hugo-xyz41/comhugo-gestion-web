@@ -158,7 +158,8 @@ const chemin = (u: string) => {
   return url.pathname + url.search;
 };
 
-export async function explorer(adresseSite: string, outils: OutilsAudit, limite: number): Promise<Exploration> {
+/** `surPage` : reçoit le code de chaque page HTML lue (audit approfondi), sans changer l'exploration. */
+export async function explorer(adresseSite: string, outils: OutilsAudit, limite: number, surPage?: (adresse: string, html: string) => void): Promise<Exploration> {
   // « https://exemple.fr » et « https://exemple.fr/ » désignent la même page d'accueil.
   const depart = new URL(adresseSite).href;
   const origine = new URL(depart).origin;
@@ -236,6 +237,7 @@ export async function explorer(adresseSite: string, outils: OutilsAudit, limite:
     }
     const html = p.type.includes("text/html") || p.type.includes("xhtml");
     const analyse = html && p.statut === 200 && p.corps ? analyserHtml(p.corps, adresse) : null;
+    if (analyse && surPage) surPage(adresse, p.corps!);
     pages.push({ adresse, statut: p.statut, redirection: p.redirection, duree: p.duree, octets: p.octets, html, analyse, robotsTag: p.robotsTag, erreur: null });
     if (p.redirection && memeSite(p.redirection, depart)) aLire.unshift(p.redirection);
     for (const cible of analyse?.liensInternes ?? []) {

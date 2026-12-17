@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@react-pdf/renderer": "^4.9.2",
     "lucide-react": "^1.91.0",
     "mysql2": "^3.11.0",
