@@ -30,8 +30,8 @@ export default async function PageFicheTechnique({ params }: { params: Promise<{
           initial={{
             cms: p?.cms ?? "", wp_version: p?.wpVersion ?? "", theme: p?.theme ?? "", theme_version: p?.themeVersion ?? "",
             constructeur: p?.constructeur ?? "", php_version: p?.phpVersion ?? "", base_version: p?.baseVersion ?? "",
-            hebergeur: p?.hebergeur ?? "", serveur: p?.serveur ?? "", type_hebergement: p?.typeHebergement ?? "", domaine: p?.domaine ?? "",
-            registrar: p?.registrar ?? "", ssl_actif: ouiNon(p?.sslActif ?? null), ssl_expire_le: p?.sslExpireLe ?? "", parefeu: p?.parefeu ?? "",
+            serveur: p?.serveur ?? "", type_hebergement: p?.typeHebergement ?? "", domaine: p?.domaine ?? "",
+            ssl_actif: ouiNon(p?.sslActif ?? null), ssl_expire_le: p?.sslExpireLe ?? "", parefeu: p?.parefeu ?? "",
             antispam: p?.antispam ?? "", extension_securite: p?.extensionSecurite ?? "", sauvegardes_auto: ouiNon(p?.sauvegardesAuto ?? null),
             frequence_sauvegardes: p?.frequenceSauvegardes ?? "", derniere_sauvegarde: p?.derniereSauvegardeVerifiee ?? "",
             protection_admin: p?.protectionAdmin ?? "", double_authentification: ouiNon(p?.doubleAuthentification ?? null),

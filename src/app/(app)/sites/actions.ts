@@ -9,6 +9,8 @@ import { enregistrerLogo, noterEssaiFavicon, POIDS_MAX_LOGO, supprimerLogo } fro
 import { lireSite } from "@/lib/metier/sites";
 import { chercherFavicon } from "@/lib/sites/favicon";
 import { adresseEssai } from "@/lib/surveillance/lecture";
+import { CHAMPS_HEBERGEMENT, modifierHebergement } from "@/lib/metier/hebergement";
+import { analyserObservatoryManuel } from "@/lib/metier/observatory";
 import { enregistrerMiseAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
 import { cocherRelance } from "@/lib/metier/fil-contrat";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
@@ -51,6 +53,25 @@ export async function actionProfil(siteId: string, _: EtatFormulaire, donnees: F
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   rafraichir(siteId);
   redirect(`/sites/${siteId}`);
+}
+
+/** Carte « Hébergement et nom de domaine » : fournisseurs, titulaires, serveur et lune o2switch. */
+export async function actionHebergement(siteId: string, _: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const valeurs = lire(donnees, CHAMPS_HEBERGEMENT, 200);
+  const resultat = await modifierHebergement(db(), siteId, valeurs, a);
+  if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
+  rafraichir(siteId);
+  return { message: "Hébergement et nom de domaine enregistrés.", tentative: Date.now() };
+}
+
+/** « Analyser maintenant » : note de sécurité Mozilla Observatory (environ 10 à 30 secondes). */
+export async function actionObservatory(siteId: string, _: EtatFormulaire): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const r = await analyserObservatoryManuel(db(), siteId, a);
+  rafraichir(siteId);
+  if (!r.ok) return { erreur: r.erreur, tentative: Date.now() };
+  return { message: `Analyse terminée : note ${r.note}.`, tentative: Date.now() };
 }
 
 export async function actionVerifiee(siteId: string, _: EtatFormulaire): Promise<EtatFormulaire> {
@@ -175,9 +196,9 @@ export async function actionRetirerLogo(siteId: string): Promise<{ erreur?: stri
 }
 
 /** Bouton du haut de la fiche (confirmé par Hugo) : mise à jour notée aujourd'hui + e-mail HTML au client, Hugo en copie. */
-export async function actionMiseAJourAvecEmail(siteId: string): Promise<{ erreur?: string; message?: string; emailId?: string }> {
+export async function actionMiseAJourAvecEmail(siteId: string, autres: string[] = []): Promise<{ erreur?: string; message?: string; emailId?: string }> {
   const a = await auteur();
-  const resultat = await miseAJourAvecEmail(db(), siteId, a);
+  const resultat = await miseAJourAvecEmail(db(), siteId, a, { autres: Array.isArray(autres) ? autres.slice(0, 20).map(String) : [] });
   if (!resultat.ok) {
     rafraichir(siteId);
     return { erreur: resultat.erreur };
@@ -187,7 +208,7 @@ export async function actionMiseAJourAvecEmail(siteId: string): Promise<{ erreur
   revalidatePath("/tournee");
   const copie = resultat.copie ? `, vous en copie (${resultat.copie})` : "";
   return resultat.envoye
-    ? { message: `Site noté entièrement à jour aujourd'hui. E-mail envoyé à ${resultat.destinataire}${copie}.`, emailId: resultat.emailId }
+    ? { message: `Site noté entièrement à jour aujourd'hui. E-mail envoyé à ${[resultat.destinataire, ...resultat.autres].join(", ")}${copie}.`, emailId: resultat.emailId }
     : { erreur: `Site noté entièrement à jour aujourd'hui, mais l'e-mail n'est pas parti : ${resultat.erreurEnvoi}. Il vous attend dans E-mails.`, emailId: resultat.emailId };
 }
 

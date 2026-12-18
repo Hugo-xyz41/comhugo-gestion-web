@@ -95,4 +95,4 @@ export async function apercuClient(base: Requetable, clientId: string, aujourdhu
 }
 
 /** Contrats en cours d'un client (pour choisir celui d'un modèle HTML). */
-export const contratsDuClient = (a: ApercuClient) => a.sites.flatMap((s) => s.contrats.map((c) => ({ ...c, siteNom: s.nom })));
+export const contratsDuClient = (a: ApercuClient) => a.sites.flatMap((s) => s.contrats.map((c) => ({ ...c, siteId: s.id, siteNom: s.nom })));

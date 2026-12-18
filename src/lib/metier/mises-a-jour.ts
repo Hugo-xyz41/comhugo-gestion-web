@@ -97,8 +97,11 @@ export function ancienneteMiseAJour(faiteLe: string, aujourdhui = aujourdhuiPari
 
 // ── Bouton « Site entièrement mis à jour » (haut de la fiche) : mise à jour notée + e-mail au client, Hugo en copie ──
 
+/** Autre adresse du même client, que Hugo peut ajouter à l'envoi (adresse secondaire, autre contact). */
+export type AutreAdresse = { email: string; libelle: string };
+
 export type ApercuEmailMaj =
-  | { pret: true; destinataire: string; nom: string; copie: string | null; dejaAujourdhui: boolean }
+  | { pret: true; destinataire: string; nom: string; copie: string | null; autres: AutreAdresse[]; dejaAujourdhui: boolean }
   | { pret: false; raison: string; dejaAujourdhui: boolean };
 
 type Destinataire = { email: string; nom: string; contactId: string; prenom: string | null };
@@ -117,7 +120,12 @@ async function destinataireSite(base: Requetable, siteId: string) {
     const [k] = await lignes<{ first_name: string | null }>(base, "SELECT first_name FROM contacts WHERE id = ?", [choisi.contactId]);
     contact = { ...choisi, prenom: k?.first_name ?? null };
   }
-  return { site, contact };
+  const autres: AutreAdresse[] = [];
+  for (const a of adresses) {
+    if (a.email.toLowerCase() === contact?.email.toLowerCase() || autres.some((x) => x.email.toLowerCase() === a.email.toLowerCase())) continue;
+    autres.push({ email: a.email, libelle: a.contactId === contact?.contactId ? `${a.nom || "Même contact"} (adresse secondaire)` : a.nom || a.email });
+  }
+  return { site, contact, autres };
 }
 
 /** E-mail déjà parti (ou préparé) avec une mise à jour de ce site aujourd'hui : jamais deux le même jour. */
@@ -140,14 +148,15 @@ export async function apercuEmailMiseAJour(base: Requetable, siteId: string, auj
   if (!modeles.some((m) => m.code === CODE_MODELE_MAJ && m.format === "html"))
     return { pret: false, raison: "Le modèle « Site entièrement mis à jour (HTML) » est introuvable (E-mails › Modèles).", dejaAujourdhui };
   if (!infos.contact) return { pret: false, raison: "Ce client n'a aucun contact avec une adresse e-mail.", dejaAujourdhui };
-  return { pret: true, destinataire: infos.contact.email, nom: infos.contact.nom, copie: copie && copie !== infos.contact.email ? copie : null, dejaAujourdhui };
+  return { pret: true, destinataire: infos.contact.email, nom: infos.contact.nom, copie: copie && copie !== infos.contact.email ? copie : null, autres: infos.autres, dejaAujourdhui };
 }
 
-export type BilanMiseAJour = { envoye: boolean; destinataire: string; copie: string | null; erreurEnvoi: string | null; emailId: string };
+export type BilanMiseAJour = { envoye: boolean; destinataire: string; autres: string[]; copie: string | null; erreurEnvoi: string | null; emailId: string };
 
 /**
  * Bouton du haut de la fiche, confirmé par Hugo : note le site « entièrement mis à jour » aujourd'hui, puis envoie le modèle HTML
  * « Site entièrement mis à jour » au contact principal du site (à défaut, au premier contact du client), Hugo en copie.
+ * `autres` : adresses du même client cochées par Hugo dans la confirmation (adresse secondaire, autre contact), ajoutées en copie visible.
  * Rien n'est fait s'il manque le contact ou le modèle, ou si l'e-mail est déjà parti aujourd'hui pour ce site.
  * Préproduction : adresse de test uniquement ; développement : rien ne part (le brouillon reste dans E-mails).
  */
@@ -155,7 +164,7 @@ export async function miseAJourAvecEmail(
   base: Requetable,
   siteId: string,
   auteur: Auteur,
-  options: OptionsEnvoi & { aujourdhui?: string } = {},
+  options: OptionsEnvoi & { aujourdhui?: string; autres?: string[] } = {},
 ): Promise<ResultatMetier<BilanMiseAJour>> {
   const aujourdhui = options.aujourdhui ?? aujourdhuiParis();
   if (!estUuid(siteId)) return echec("Site introuvable.");
@@ -167,8 +176,12 @@ export async function miseAJourAvecEmail(
   if (!modele) return echec("Le modèle « Site entièrement mis à jour (HTML) » est introuvable (E-mails › Modèles).");
   const contact = infos.contact;
   if (!contact) return echec("Ce client n'a aucun contact avec une adresse e-mail : ajoutez-en un, ou utilisez la case « Site entièrement mis à jour » plus bas (sans e-mail).");
+  const demandees = [...new Set((options.autres ?? []).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+  const autres = infos.autres.filter((a) => demandees.includes(a.email.toLowerCase())).map((a) => a.email);
+  if (autres.length !== demandees.length) return echec("Une adresse choisie n'appartient pas à ce client : rechargez la page et recommencez.");
   const copieHugo = await adresseHugo(base);
-  const copie = copieHugo && copieHugo !== contact.email ? copieHugo : null;
+  const copieH = copieHugo && copieHugo !== contact.email && !autres.includes(copieHugo) ? copieHugo : null;
+  const copie = [...autres, copieH].filter(Boolean).join(", ") || null;
 
   const maj = await enregistrerMiseAJour(base, siteId, { confirme: "oui", date: aujourdhui, note: "" }, auteur, aujourdhui);
   if (!maj.ok) return maj;
@@ -182,5 +195,5 @@ export async function miseAJourAvecEmail(
   if (!brouillon.ok) return echec(`Mise à jour notée, mais l'e-mail n'a pas pu être préparé : ${brouillon.champs?.destinataire ?? brouillon.erreur}`);
   await executer(base, "UPDATE site_updates SET email_id = ? WHERE id = ?", [brouillon.id, maj.id]);
   const envoi = await envoyerEmail(base, brouillon.id, auteur, options);
-  return { ok: true, envoye: envoi.ok, destinataire: contact.email, copie, erreurEnvoi: envoi.ok ? null : envoi.erreur, emailId: brouillon.id };
+  return { ok: true, envoye: envoi.ok, destinataire: contact.email, autres, copie: copieH, erreurEnvoi: envoi.ok ? null : envoi.erreur, emailId: brouillon.id };
 }

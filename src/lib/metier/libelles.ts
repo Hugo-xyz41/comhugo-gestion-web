@@ -126,3 +126,23 @@ export type RaisonOpposition = keyof typeof RAISONS_OPPOSITION;
 /** Phrase ajoutée automatiquement à chaque e-mail de prospection (droit d'opposition). */
 export const PHRASE_OPPOSITION =
   "Si vous ne souhaitez plus recevoir de messages de ma part, il vous suffit de répondre « STOP » à cet e-mail.";
+
+// ── Hébergement et nom de domaine d'un site (carte de la fiche du site) ──
+
+export const FOURNISSEURS = ["OVH", "o2switch", "IONOS (1&1)", "Hostinger", "Amen"] as const;
+export const TITULAIRES = { hugo: "Moi (Com'Hugo)", client: "Le client, à son nom" } as const;
+export type Titulaire = keyof typeof TITULAIRES;
+export const AUTRE = "autre";
+
+export type Hebergement = {
+  registrar: string | null;
+  registrarTitulaire: Titulaire | null;
+  hebergeur: string | null;
+  hebergeurTitulaire: Titulaire | null;
+  serveur: string | null;
+  lune: string | null;
+};
+
+export const estO2switch = (nom: string | null | undefined) => /^o2\s*switch$/i.test((nom ?? "").trim());
+/** Valeur du menu pour un fournisseur enregistré : le fournisseur connu, « autre » sinon. */
+export const choixFournisseur = (nom: string | null) => (!nom ? "" : (FOURNISSEURS.find((f) => f.toLowerCase() === nom.toLowerCase()) ?? AUTRE));

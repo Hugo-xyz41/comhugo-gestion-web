@@ -76,6 +76,8 @@ export type DonneesRapport = {
   };
   searchConsole: DonneesSearchConsole | null;
   contrat: { libelle: string; formule: string | null; debut: string; echeance: string } | null;
+  /** Note de sécurité Mozilla Observatory : seulement si Hugo coche « Ajouter la note de sécurité » (absent sinon). */
+  securite?: { note: string; score: number; reussis: number; total: number; points: string[]; analyseLe: string } | null;
 };
 
 const jourParis = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);

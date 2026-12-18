@@ -82,9 +82,9 @@ describe.skipIf(!URL_TEST)("fiche technique sur base réelle", () => {
     expect((await lireFicheTechnique(pool, site)).alertes.map((a) => a.code)).toEqual(["fiche_vide"]);
     const r = await modifierProfil(pool, site, { reference_acces: "Mot de passe : Boulanger2026!" }, auteur);
     expect(r).toMatchObject({ ok: false, champs: { reference_acces: expect.stringContaining("jamais le mot de passe") } });
-    expect(await modifierProfil(pool, site, { hebergeur: "o2switch", reference_acces: "Bitwarden › Clients › Boulangerie", ssl_actif: "oui" }, auteur)).toEqual({ ok: true });
+    expect(await modifierProfil(pool, site, { type_hebergement: "Mutualisé", reference_acces: "Bitwarden › Clients › Boulangerie", ssl_actif: "oui" }, auteur)).toEqual({ ok: true });
     const fiche = await lireFicheTechnique(pool, site);
-    expect(fiche.profil).toMatchObject({ hebergeur: "o2switch", sslActif: true, verifieLe: null });
+    expect(fiche.profil).toMatchObject({ typeHebergement: "Mutualisé", sslActif: true, verifieLe: null });
     expect(fiche.alertes.map((a) => a.code)).toEqual(["fiche_a_verifier"]);
   });
 
@@ -100,7 +100,7 @@ describe.skipIf(!URL_TEST)("fiche technique sur base réelle", () => {
     expect(r.ok).toBe(true);
     const fiche = await lireFicheTechnique(pool, site);
     expect(fiche.profil).toMatchObject({
-      cms: "WordPress", wpVersion: "6.8.1", phpVersion: "8.1.31", constructeur: "Divi", hebergeur: "o2switch",
+      cms: "WordPress", wpVersion: "6.8.1", phpVersion: "8.1.31", constructeur: "Divi", typeHebergement: "Mutualisé",
       referenceAcces: "Bitwarden › Clients › Boulangerie", verifieLe: aujourdhuiParis(),
     });
     expect(fiche.extensions.map((e) => e.nom)).toEqual(["Contact Form 7", "LiteSpeed Cache", "Monarch Plugin", "Yoast SEO", "Hello Dolly"]);
@@ -196,7 +196,7 @@ describe.skipIf(!URL_TEST)("fiche technique sur base réelle", () => {
     const meme = SANTE.replace("### wp-core ###\n", "### wp-core ###\n\nhome_url: https://www.vieux.boulangerie-martin.example/\n");
     expect((await apercuSante(pool, ancien, meme)).ok && (await apercuSante(pool, ancien, meme) as { apercu: { autreSite: unknown } }).apercu.autreSite).toBeNull();
     // Hugo confirme quand même (l'erreur du 15/12/2026), puis vide la fiche.
-    await modifierProfil(pool, ancien, { hebergeur: "o2switch", reference_acces: "Bitwarden › Ancien" }, auteur);
+    await modifierProfil(pool, ancien, { type_hebergement: "Mutualisé", reference_acces: "Bitwarden › Ancien" }, auteur);
     expect(await appliquerSante(pool, ancien, ailleurs, auteur, { autreSiteConfirme: true })).toMatchObject({ ok: true });
     expect(await listerExtensions(pool, ancien)).toHaveLength(5);
     expect(await viderSante(pool, randomUUID(), { infos: true }, auteur)).toMatchObject({ ok: false });
@@ -209,7 +209,7 @@ describe.skipIf(!URL_TEST)("fiche technique sur base réelle", () => {
     expect(await viderSante(pool, ancien, { infos: true }, auteur)).toEqual({ ok: true, extensions: 5 });
     expect((await lireFicheTechnique(pool, ancien)).profil).toMatchObject({
       cms: "WordPress", wpVersion: null, theme: null, themeVersion: null, constructeur: null, phpVersion: null, baseVersion: null, serveur: null,
-      verifieLe: null, hebergeur: "o2switch", referenceAcces: "Bitwarden › Ancien",
+      verifieLe: null, typeHebergement: "Mutualisé", referenceAcces: "Bitwarden › Ancien",
     });
     // Les extensions du site voisin ne sont pas touchées ; l'opération est dans l'historique.
     expect((await listerExtensions(pool, site)).length).toBeGreaterThan(0);

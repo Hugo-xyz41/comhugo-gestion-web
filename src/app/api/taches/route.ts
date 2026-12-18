@@ -5,6 +5,7 @@ import { lireConfiguration } from "@/lib/env";
 import { lancerCalcul } from "@/lib/metier/rappels";
 import { lancerRapport } from "@/lib/metier/rapport";
 import { lancerFinsDeContrat } from "@/lib/metier/relances-auto";
+import { lancerObservatory } from "@/lib/metier/observatory";
 import { lancerTachesSeo } from "@/lib/metier/seo";
 import { actualiserSearchConsole } from "@/lib/metier/search-console";
 import { lancerAnalyseSecurite, lancerSurveillance } from "@/lib/metier/surveillance";
@@ -30,6 +31,7 @@ function secretValide(recu: string, attendu: string): boolean {
  *   Contrôles, audits, surveillance et Search Console peuvent durer plusieurs minutes : ils sont lancés en arrière-plan et la réponse n'attend pas leur fin.
  * - e-mails de fin de contrat aux clients (J-90… J-7, Hugo en copie) : SEULEMENT si Hugo a activé l'envoi automatique dans Règles.
  * - rapport de sécurité : lecture du journal du serveur et relevé des requêtes suspectes, à chaque passage.
+ * - note de sécurité Mozilla Observatory : chaque site une fois par semaine, quelques sites par passage.
  * Aucun autre e-mail ne part vers un client : le résumé du rapport quotidien et les alertes de surveillance vont à Hugo seul.
  */
 export async function POST(requete: Request) {
@@ -63,6 +65,7 @@ export async function POST(requete: Request) {
     .catch((erreur) => console.error("Analyse de sécurité des sites :", erreur));
   // Rapport de sécurité : requêtes suspectes du journal du serveur (à chaque passage, sans doublon).
   void analyserJournalServeur(db()).catch((erreur) => console.error("Journal du serveur :", erreur));
+  void lancerObservatory(db()).catch((erreur) => console.error("Mozilla Observatory :", erreur));
   void actualiserSearchConsole(db(), { declenchement: "planifie" }).catch((erreur) => console.error("Search Console :", erreur));
   return NextResponse.json({ rappels, finContrat, rapport, technique: { lance: technique } }, { headers: { "Cache-Control": "no-store" } });
 }

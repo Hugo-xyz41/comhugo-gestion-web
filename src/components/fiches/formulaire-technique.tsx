@@ -56,15 +56,11 @@ export function FormulaireProfil({ action, initial, annuler }: { action: ActionF
               </Grille>
               <Grille>
                 {champ("base_version", "MySQL ou MariaDB", "Exemple : MariaDB 10.6.20", 60)}
-                {champ("serveur", "Serveur", "Apache, LiteSpeed, Nginx…")}
+                {champ("serveur", "Serveur web", "Apache, LiteSpeed, Nginx…")}
               </Grille>
               <Grille>
-                {champ("hebergeur", "Hébergeur")}
                 {champ("type_hebergement", "Type d'hébergement", "Mutualisé, VPS, dédié, cloud…", 100)}
-              </Grille>
-              <Grille>
                 {champ("domaine", "Nom de domaine", undefined, 253)}
-                {champ("registrar", "Registrar")}
               </Grille>
             </Groupe>
 

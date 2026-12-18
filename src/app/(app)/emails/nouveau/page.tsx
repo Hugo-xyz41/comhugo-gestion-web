@@ -11,6 +11,7 @@ import { lireClient, listerClients } from "@/lib/metier/clients";
 import { aujourdhuiParis } from "@/lib/metier/dates";
 import { adressesClient, appliquerModele, contextePeriode, listerModeles } from "@/lib/metier/emails";
 import { lireProspect, listerProspects, nomContact } from "@/lib/metier/prospects";
+import { lireSite } from "@/lib/metier/sites";
 import { delaiTexte } from "@/lib/metier/renouvellements";
 import { estUuid, formaterDate } from "@/lib/metier/validation";
 import { actionCreerBrouillon, actionPreparerModele } from "../actions";
@@ -38,6 +39,10 @@ export default async function PageNouvelEmail({ searchParams }: Proprietes) {
   const periodeDemandee = premier(parametres.periode);
   const contexte = client && estUuid(periodeDemandee) ? await contextePeriode(db(), periodeDemandee) : null;
   const periode = contexte && contexte.ligne.client_id === client!.id ? periodeDemandee : null;
+  // Site d'où vient l'e-mail (onglet « Envoyer un e-mail au client » de la fiche du site) : seulement s'il est bien à ce client.
+  const siteDemande = premier(parametres.site);
+  const siteLu = client && estUuid(siteDemande) ? await lireSite(db(), siteDemande) : null;
+  const site = siteLu && siteLu.clientId === client!.id ? siteLu : null;
   const prospection = Boolean(modele?.code.startsWith("prospection"));
   const sansDestinataire = !client && !prospect;
 
@@ -45,18 +50,21 @@ export default async function PageNouvelEmail({ searchParams }: Proprietes) {
     client ? adressesClient(db(), client.id) : Promise.resolve([]),
     sansDestinataire ? listerClients(db()) : Promise.resolve([]),
     sansDestinataire && prospection ? listerProspects(db()) : Promise.resolve([]),
-    modele && !html ? appliquerModele(db(), modele.id, client?.id ?? null, prospect?.id ?? null, periode) : Promise.resolve(null),
+    modele && !html ? appliquerModele(db(), modele.id, client?.id ?? null, prospect?.id ?? null, periode, site?.id ?? null) : Promise.resolve(null),
     client ? apercuClient(db(), client.id, aujourdhui) : Promise.resolve(null),
   ]);
   const clientsActifs = clients.filter((c) => !c.archiveLe);
   const adresses = prospect?.email ? [{ email: prospect.email, nom: nomContact(prospect) || prospect.entreprise }] : adressesClientes;
-  const retour = client ? (periode ? `/sites/${await siteDe(periode)}#maintenance` : `/clients/${client.id}#emails`) : prospect ? `/prospection/${prospect.id}` : "/emails";
+  const retour = client ? (periode ? `/sites/${await siteDe(periode)}#maintenance` : site ? `/sites/${site.id}` : `/clients/${client.id}#emails`) : prospect ? `/prospection/${prospect.id}` : "/emails";
   const lien = (changements: Record<string, string | null>) => {
-    const p = new URLSearchParams({ ...(client && { client: client.id }), ...(prospect && { prospect: prospect.id }), ...(periode && { periode }), ...(modele && { modele: modele.id }) });
+    const p = new URLSearchParams({ ...(client && { client: client.id }), ...(prospect && { prospect: prospect.id }), ...(periode && { periode }), ...(site && { site: site.id }), ...(modele && { modele: modele.id }) });
     for (const [k, v] of Object.entries(changements)) if (v) p.set(k, v); else p.delete(k);
     return `/emails/nouveau?${p}`;
   };
-  const contrats = apercu ? contratsDuClient(apercu) : [];
+  const tousContrats = apercu ? contratsDuClient(apercu) : [];
+  // Depuis la fiche d'un site : ses contrats d'abord (les autres seulement s'il n'en a aucun).
+  const duSite = site ? tousContrats.filter((c) => c.siteId === site.id) : [];
+  const contrats = duSite.length ? duSite : tousContrats;
   const contratChoisi = contrats.find((c) => c.periodeId === periode) ?? null;
 
   const contenu = (
@@ -147,7 +155,7 @@ export default async function PageNouvelEmail({ searchParams }: Proprietes) {
       {!html && !(modele && sansDestinataire) && (
         <Carte>
           <FormulaireEmail
-            key={`${modeleId || "vide"}-${periode ?? ""}`}
+            key={`${modeleId || "vide"}-${periode ?? ""}-${site?.id ?? ""}`}
             action={actionCreerBrouillon}
             annuler={retour}
             clientFixe={client?.id ?? (prospect ? "" : undefined)}
@@ -155,7 +163,7 @@ export default async function PageNouvelEmail({ searchParams }: Proprietes) {
             periode={periode ?? undefined}
             clients={clientsActifs.map((c) => ({ valeur: c.id, libelle: c.nom }))}
             adresses={adresses}
-            initial={{ client: client?.id ?? "", destinataire: contexte?.contact?.email ?? adresses[0]?.email ?? "", objet: texte?.objet ?? "", message: texte?.message ?? "" }}
+            initial={{ client: client?.id ?? "", destinataire: contexte?.contact?.email ?? (site && adressesClientes.find((a) => a.contactId === site.contact_principal)?.email) ?? adresses[0]?.email ?? "", objet: texte?.objet ?? "", message: texte?.message ?? "" }}
           />
         </Carte>
       )}
@@ -168,13 +176,13 @@ export default async function PageNouvelEmail({ searchParams }: Proprietes) {
         titre="Écrire un e-mail"
         fil={
           client
-            ? [{ href: "/clients", libelle: "Clients" }, { href: `/clients/${client.id}`, libelle: client.nom }]
+            ? [{ href: "/clients", libelle: "Clients" }, { href: `/clients/${client.id}`, libelle: client.nom }, ...(site ? [{ href: `/sites/${site.id}`, libelle: site.nom }] : [])]
             : prospect
               ? [{ href: "/prospection", libelle: "Prospection" }, { href: `/prospection/${prospect.id}`, libelle: prospect.entreprise }]
               : [{ href: "/emails", libelle: "E-mails" }]
         }
       >
-        {client ? <>Pour <strong className="font-semibold text-encre">{client.nom}</strong>{contratChoisi ? <> · {contratChoisi.siteNom} ({contratChoisi.libelle.toLowerCase()})</> : null}. </> : null}
+        {client ? <>Pour <strong className="font-semibold text-encre">{client.nom}</strong>{contratChoisi ? <> · {contratChoisi.siteNom} ({contratChoisi.libelle.toLowerCase()})</> : site ? <> · site {site.nom}</> : null}. </> : null}
         {prospect ? <>E-mail de prospection pour <strong className="font-semibold text-encre">{prospect.entreprise}</strong> : la phrase « STOP » (droit d&apos;opposition) est ajoutée automatiquement. </> : null}
         Écrivez votre message, puis vérifiez l&apos;aperçu avant de l&apos;envoyer.
       </TitrePage>

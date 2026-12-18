@@ -16,7 +16,12 @@ const GENRES: { genre: GenrePeriode; libelle: string }[] = [
   { genre: "annee", libelle: "Une année" },
 ];
 
-export function ChoixRapportMaintenance({ siteId, periodes }: { siteId: string; periodes: Record<GenrePeriode, PeriodeRapport[]> }) {
+export function ChoixRapportMaintenance({ siteId, periodes, securite }: {
+  siteId: string;
+  periodes: Record<GenrePeriode, PeriodeRapport[]>;
+  /** Note Mozilla Observatory du site (null : pas encore analysé, la case est désactivée). */
+  securite: string | null;
+}) {
   const router = useRouter();
   const [genre, setGenre] = useState<GenrePeriode>("mois");
   // Par défaut : le dernier mois terminé (le mois en cours n'est pas complet), sinon le premier proposé.
@@ -38,6 +43,10 @@ export function ChoixRapportMaintenance({ siteId, periodes }: { siteId: string; 
           </label>
         ))}
       </fieldset>
+      <label className={`flex items-center gap-2 text-[14px] ${securite ? "cursor-pointer" : "text-encre-45"}`}>
+        <input type="checkbox" name="securite" value="1" disabled={!securite} className="size-4 accent-encre" />
+        Ajouter la note de sécurité Mozilla Observatory{securite ? ` (${securite})` : " (site pas encore analysé)"}
+      </label>
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1.5">
           <span className="block text-[13px] text-encre-70">{genre === "mois" ? "Mois" : genre === "trimestre" ? "Trimestre" : "Année"}</span>
