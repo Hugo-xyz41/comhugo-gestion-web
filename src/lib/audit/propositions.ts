@@ -5,6 +5,7 @@ import type { PageCollectee } from "./collecte";
 import { telephoneInternational, type Coordonnees } from "./coherence";
 import type { BlocDonnees, Optimisation, Positif, PropositionTitre } from "./contenu";
 import { chemin } from "./controles";
+import { sansAccents } from "@/lib/texte";
 
 /**
  * Propositions d'optimisation calculées à partir du contenu réel : titres et descriptions pour Google (avec la ville
@@ -12,7 +13,6 @@ import { chemin } from "./controles";
  */
 
 const TITRES_MAX = 20;
-const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export type PageAnalysee = { adresse: string; analyse: AnalysePage };
 

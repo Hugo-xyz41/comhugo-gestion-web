@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { creerClient } from "@/lib/metier/clients";
-import { auditsDuSite, cocherRapport, demanderAudit, lireAudit, lireRapport, traiterFile } from "@/lib/metier/seo";
+import { executer } from "@/lib/db";
+import { auditsDuSite, cocherRapport, demanderAudit, lireAudit, lireRapport, purgerRapports, traiterFile } from "@/lib/metier/seo";
 import { creerSite } from "@/lib/metier/sites";
 import { correcteurSimule, ORIGINE_RESTO, robotRestaurant } from "../exemples/site-restaurant";
 import { preparerBase, URL_TEST } from "./base";
@@ -74,5 +75,21 @@ describe.skipIf(!URL_TEST)("rapport complet de l'audit SEO sur base réelle", ()
     expect(r.contenu.remarques).toEqual(["Orthographe non vérifiée : correcteur injoignable. Relancez l'audit plus tard."]);
     expect(r.contenu.items.some((i) => i.cat === "Orthographe")).toBe(false);
     expect(r.coches).toEqual([]);
+  });
+
+  it("rapport et cases cochées effacés au bout d'un an, notes SEO gardées", async () => {
+    const id = idDe(await demanderAudit(pool, site, auteur));
+    await traiterFile(pool, { outils: { robot: robotRestaurant(), pagespeed: async () => ({ ok: false, erreur: "clé absente" }) } });
+    await cocherRapport(pool, id, "i1", true);
+    const maintenant = new Date("2027-06-01T10:00:00Z");
+    await executer(pool, "UPDATE seo_audits SET finished_at = ? WHERE id = ?", [new Date("2026-06-02T10:00:00Z"), id]);
+    expect(await purgerRapports(pool, maintenant)).toBe(0); // 364 jours : encore gardé
+    await executer(pool, "UPDATE seo_audits SET finished_at = ? WHERE id = ?", [new Date("2026-05-31T10:00:00Z"), id]);
+    expect(await purgerRapports(pool, maintenant)).toBeGreaterThanOrEqual(1);
+    expect(await lireRapport(pool, id)).toBeNull();
+    const a = (await lireAudit(pool, id))!;
+    expect(a).toMatchObject({ statut: "termine", rapport: false });
+    expect(a.notes.globale).not.toBeNull();
+    expect(await purgerRapports(pool, maintenant)).toBe(0);
   });
 });

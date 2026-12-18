@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { lireCoordonnees } from "@/lib/metier/entreprise";
 import { donneesRapport, lirePeriode, noterGeneration } from "@/lib/metier/rapport-maintenance";
 import { genererRapportMaintenance } from "@/lib/rapports/maintenance-pdf";
+import { pourNomFichier } from "@/lib/texte";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,7 @@ export async function GET(requete: Request, { params }: { params: Promise<{ id: 
   if (!donnees) return refus("Site introuvable.", 404);
   const pdf = await genererRapportMaintenance(donnees, await lireCoordonnees(db()));
   await noterGeneration(db(), id, periode, { userId: session.userId, contexte: await contexteRequete() });
-  const slug = donnees.site.nom.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "site";
-  const nom = `rapport-maintenance-${slug}-${periode.code.slice(2)}.pdf`;
+  const nom = `rapport-maintenance-${pourNomFichier(donnees.site.nom)}-${periode.code.slice(2)}.pdf`;
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",

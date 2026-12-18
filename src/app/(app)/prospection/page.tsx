@@ -13,6 +13,7 @@ import { lireReglages } from "@/lib/metier/reglages";
 import { delaiTexte } from "@/lib/metier/renouvellements";
 import { formaterDate } from "@/lib/metier/validation";
 import { actionPasserRelance, actionPreparerRelance } from "./actions";
+import { FormulaireRecherche } from "@/components/recherche-dynamique";
 
 export const metadata: Metadata = { title: "Prospection — COM'HUGO GESTION WEB" };
 
@@ -83,7 +84,7 @@ export default async function PageProspection({ searchParams }: Proprietes) {
             );
           })}
         </ul>
-        <form className="mt-5 grid gap-3 md:grid-cols-[1fr_16rem_auto] md:items-center" role="search">
+        <FormulaireRecherche className="mt-5 grid gap-3 md:grid-cols-[1fr_16rem_auto] md:items-center">
           <input name="q" defaultValue={recherche} placeholder="Entreprise, contact, e-mail, site, ville, activité…" aria-label="Rechercher"
             className="h-12 rounded-xl border border-filet bg-surface px-4 text-[15px] shadow-sm outline-none focus:border-encre" />
           <select name="statut" defaultValue={statut ?? ""} aria-label="Statut" className={select}>
@@ -92,7 +93,7 @@ export default async function PageProspection({ searchParams }: Proprietes) {
           </select>
           <button className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-encre px-6 text-[15px] font-semibold text-white hover:bg-encre/90">
             <Picto icone={ICONES.recherche} />Filtrer</button>
-        </form>
+        </FormulaireRecherche>
       </Bandeau>
 
       {premier(parametres.supprime) === "1" && <Alerte type="succes">Prospect supprimé, avec ses e-mails et son historique.</Alerte>}

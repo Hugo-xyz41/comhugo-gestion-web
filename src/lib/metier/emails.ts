@@ -1071,12 +1071,6 @@ export async function envoyerEssai(base: Requetable, auteur: Auteur, options: Op
   return envoyerEmail(base, id, auteur, options);
 }
 
-/** Libellé de statut, avec l'adresse réelle si le message a été redirigé (préproduction). */
-export function resumeEnvoi(e: Pick<Email, "statut" | "destinataire" | "envoyeA">): string {
-  const redirige = e.envoyeA && e.envoyeA !== e.destinataire ? ` (redirigé vers ${e.envoyeA})` : "";
-  return `${STATUTS_EMAIL[e.statut]}${e.statut === "envoye" ? redirige : ""}`;
-}
-
 // ── Prospection ─────────────────────────────────────────────────────────────
 
 export const CODE_MODELE_PROSPECTION = "prospection_contact";

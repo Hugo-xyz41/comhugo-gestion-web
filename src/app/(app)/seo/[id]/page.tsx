@@ -168,13 +168,14 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
       )}
       {fini && a.statut === "termine" && !a.rapport && (
         <p className="rounded-xl border border-filet bg-surface px-4 py-3 text-sm">
-          Cet audit date d&apos;avant le rapport complet (orthographe, cohérence des coordonnées et des liens, propositions à cocher) : relancez l&apos;audit pour l&apos;obtenir.
+          Pas de rapport complet pour cet audit : il date d&apos;avant cette fonction, ou il a plus d&apos;un an (le rapport et ses cases cochées sont alors effacés).
+          Relancez l&apos;audit pour en obtenir un nouveau.
         </p>
       )}
       {fini && a.rapport && (
         <p className="rounded-xl border border-filet bg-surface px-4 py-3 text-sm">
           <a href={`/seo/${a.id}/rapport`} className="font-semibold underline decoration-signal underline-offset-4">Ouvrir le rapport complet</a> : fautes d&apos;orthographe,
-          coordonnées et liens incohérents, RGPD, mentions légales, propositions de titres et de données structurées, avec cases à cocher (enregistrées).{" "}
+          coordonnées et liens incohérents, RGPD, mentions légales, propositions de titres et de données structurées, avec cases à cocher (enregistrées un an).{" "}
           <a href={`/seo/${a.id}/rapport?fichier=1`} className="text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">Télécharger en fichier HTML</a>
         </p>
       )}

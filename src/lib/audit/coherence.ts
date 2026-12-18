@@ -1,6 +1,7 @@
 import { RE_EMAIL, RE_TELEPHONE, telephoneNormalise, type PageCollectee } from "./collecte";
 import type { Correctif, Optimisation, Positif } from "./contenu";
 import { liste, nomPage } from "./controles";
+import { sansAccents } from "@/lib/texte";
 
 /**
  * Cohérence du site d'une page à l'autre : téléphones, e-mails, adresses, liens d'appel et d'e-mail, itinéraires,
@@ -44,7 +45,6 @@ const hote = (u: string) => {
     return "";
   }
 };
-const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /** « 02 54 00 00 01 » → « +33 2 54 00 00 01 ». */
 export const telephoneInternational = (t: string) => (/^0\d( \d{2}){4}$/.test(t) ? `+33 ${t.slice(1)}` : t);
 

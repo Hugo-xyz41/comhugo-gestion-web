@@ -8,6 +8,7 @@ import { schemaContenu, type Bloc, type BlocDonnees, type ContenuAudit, type Cor
 import { controlerSite, liste, nomPage } from "./controles";
 import { verifierOrthographe, type OutilOrthographe } from "./orthographe";
 import { proposerDonnees, proposerTitres } from "./propositions";
+import { sansAccents } from "@/lib/texte";
 
 /**
  * Rapport complet d'un audit SEO (un seul audit, gratuit) : contrôles SEO de l'audit, contrôles du contenu, cohérence
@@ -127,7 +128,6 @@ export async function construireRapport(e: {
 
   const lues = exploration.pages.filter((p) => p.statut === 200 && p.analyse).map((p) => ({ adresse: p.adresse, analyse: p.analyse! }));
   // Nom du site pour les titres : celui de la fiche s'il figure dans les titres actuels, sinon la fin commune des titres (si courte).
-  const sansAccents = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const nomFiche = e.site.nom.trim();
   const detecte = nomDuSite(lues.map((p) => p.analyse.titre));
   const nom = nomFiche && lues.filter((p) => sansAccents(p.analyse.titre ?? "").includes(sansAccents(nomFiche))).length >= 2 ? nomFiche : detecte && detecte.length <= 30 ? detecte : null;

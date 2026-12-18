@@ -1,6 +1,7 @@
 import type { PageCollectee } from "./collecte";
 import type { Bloc, Correctif } from "./contenu";
 import { nomPage } from "./controles";
+import { sansAccents } from "@/lib/texte";
 
 /**
  * Orthographe et grammaire du texte visible des pages, par le correcteur gratuit LanguageTool (service public, sans compte ni clé).
@@ -67,7 +68,6 @@ export type Ligne = { page: string; texte: string };
 
 /** Ligne qui ressemble à du code affiché par erreur (balises, base64, accolades) : pas relue. */
 const CODE = /<\/?[a-z][^>]*>|base64|\{[^}]*\}|function\s*\(|=>/i;
-const sansAccents = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Distance d'édition (insertion, suppression, remplacement, inversion de deux lettres). */
 export function distance(a: string, b: string): number {

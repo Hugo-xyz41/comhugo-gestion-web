@@ -11,6 +11,7 @@ import { formaterMontant } from "@/lib/metier/montants";
 import { comprendHebergement, listerPrestations } from "@/lib/metier/prestations";
 import { delaiTexte } from "@/lib/metier/renouvellements";
 import { formaterDate } from "@/lib/metier/validation";
+import { FormulaireRecherche } from "@/components/recherche-dynamique";
 
 export const metadata: Metadata = { title: "Prestations — COM'HUGO GESTION WEB" };
 
@@ -48,7 +49,7 @@ export default async function PagePrestations({ searchParams }: Proprietes) {
       <TitrePage titre="Prestations">Classées de l&apos;échéance la plus proche à la plus lointaine. Une prestation s&apos;ajoute depuis la fiche client, sur un site.</TitrePage>
 
       <Bandeau ton="teinte" className="-mt-8 mb-8 py-5 sm:-mt-10 sm:py-6">
-        <form className="grid gap-3 lg:grid-cols-[1fr_14rem_14rem_auto_auto] lg:items-center" role="search">
+        <FormulaireRecherche className="grid gap-3 lg:grid-cols-[1fr_14rem_14rem_auto_auto] lg:items-center">
           <input name="q" defaultValue={recherche} placeholder="Rechercher une prestation, un site, un client, une formule…" aria-label="Rechercher"
             className="h-12 rounded-xl border border-filet bg-surface px-4 text-[15px] shadow-sm outline-none focus:border-encre" />
           <select name="type" defaultValue={type ?? ""} aria-label="Type de prestation" className={select}>
@@ -69,7 +70,7 @@ export default async function PagePrestations({ searchParams }: Proprietes) {
           </label>
           <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-encre px-6 text-[15px] font-semibold text-white hover:bg-encre/90">
             <Picto icone={ICONES.recherche} />Filtrer</button>
-        </form>
+        </FormulaireRecherche>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-medium text-encre-70">
             <strong className="text-encre">{prestations.length}</strong> prestation{prestations.length > 1 ? "s" : ""}

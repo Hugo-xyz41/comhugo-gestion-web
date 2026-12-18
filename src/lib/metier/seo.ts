@@ -248,7 +248,21 @@ async function realiserAudit(base: Pool, id: string, depart: string, limite: num
 }
 
 /** Tâche planifiée : campagne de la période si elle n'a pas eu lieu, puis traitement de la file. */
+/** Durée de conservation du rapport complet et de ses cases cochées (décision de Hugo du 18/12/2026 : un an au plus). */
+export const CONSERVATION_RAPPORT_MOIS = 12;
+
+/** Efface le rapport complet et ses cases cochées des audits terminés depuis plus d'un an (notes et constats SEO conservés). */
+export async function purgerRapports(base: Requetable, maintenant = new Date()): Promise<number> {
+  const r = await executer(
+    base,
+    "UPDATE seo_audits SET report = NULL, report_done = NULL WHERE (report IS NOT NULL OR report_done IS NOT NULL) AND finished_at < ? - INTERVAL ? MONTH",
+    [maintenant, CONSERVATION_RAPPORT_MOIS],
+  );
+  return r.affectedRows;
+}
+
 export async function lancerTachesSeo(base: Pool, options: { outils?: Outils; maintenant?: Date } = {}): Promise<{ campagne: number | null; bilan: BilanFile | null }> {
+  await purgerRapports(base, options.maintenant);
   let campagne: number | null = null;
   if (await campagneAFaire(base, options.maintenant)) {
     campagne = await demanderCampagne(base, null);
@@ -422,14 +436,6 @@ export async function lireAudit(base: Requetable, id: string): Promise<AuditComp
     precedent: prec ? versResume(prec) : null,
     niveauxPrecedents,
   };
-}
-
-export async function compterAudits(base: Requetable): Promise<{ termines30j: number; enFile: number }> {
-  const [l] = await lignes<{ t: number; f: number }>(
-    base,
-    `SELECT SUM(status = 'termine' AND finished_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY) AS t, SUM(status IN ('en_attente', 'en_cours')) AS f FROM seo_audits`,
-  );
-  return { termines30j: Number(l?.t ?? 0), enFile: Number(l?.f ?? 0) };
 }
 
 // ── Rapport complet interactif ────────────────────────────────────────────────

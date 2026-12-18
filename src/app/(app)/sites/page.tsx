@@ -19,6 +19,7 @@ import { echeancesParSite, tonEcheance } from "@/lib/metier/tableau";
 import { formaterDate } from "@/lib/metier/validation";
 import { ancienneteMiseAJour, dernieresMisesAJour, estFiltreFraicheur, FILTRES_FRAICHEUR, fraicheur, type FiltreFraicheur } from "@/lib/metier/mises-a-jour";
 import { TEINTES_MAJ } from "@/components/fraicheur-maj";
+import { FormulaireRecherche } from "@/components/recherche-dynamique";
 
 export const metadata: Metadata = { title: "Sites — COM'HUGO GESTION WEB" };
 
@@ -89,7 +90,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
         <div className="mb-4"><FaviconsAutomatiques sites={sansVignette.map((x) => x.id)} chercher={actionChercherFavicon} enregistrer={actionLogo} /></div>
       )}
 
-      <form className="mb-4 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-2 sm:items-center xl:grid-cols-[1fr_11rem_15rem_15rem_auto_auto]" role="search">
+      <FormulaireRecherche className="mb-4 grid gap-3 rounded-2xl border border-filet bg-surface p-4 sm:grid-cols-2 sm:items-center xl:grid-cols-[1fr_11rem_15rem_15rem_auto_auto]">
         <input name="q" defaultValue={recherche} placeholder="Rechercher un site, une adresse, un client…" aria-label="Rechercher"
           className="h-11 rounded-lg border border-filet bg-surface px-3.5 text-[15px] outline-none focus:border-encre" />
         <select name="type" defaultValue={type ?? ""} aria-label="Type de site"
@@ -118,7 +119,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
         </label>
         <button type="submit" className="h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white hover:bg-encre/90">
           <Picto icone={ICONES.recherche} />Filtrer</button>
-      </form>
+      </FormulaireRecherche>
       <div className="mb-4"><LegendeEcheances /></div>
 
       <div className="mb-5 flex flex-wrap gap-2 text-sm font-semibold">
