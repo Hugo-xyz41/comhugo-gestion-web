@@ -111,6 +111,26 @@ function Technique(d: DonneesRapport) {
   return [H2("État technique"), V(s.encadre, ...lignes, T([s.discret, { marginTop: 3, fontSize: 8.5 }], "État relevé à la date du rapport."))];
 }
 
+function Securite(d: DonneesRapport) {
+  const x = d.securite;
+  if (!x) return [];
+  const couleur = x.note.startsWith("A") ? VERT : /^[BC]/.test(x.note) ? ORANGE : SIGNAL;
+  return [
+    H2("Sécurité de la configuration"),
+    V([s.encadre, { flexDirection: "row", alignItems: "center" }],
+      V({ width: 58, height: 58, borderRadius: 8, backgroundColor: couleur, alignItems: "center", justifyContent: "center", marginRight: 12 },
+        T({ fontFamily: "Helvetica-Bold", fontSize: 24, color: "#ffffff", lineHeight: 1.1 }, x.note)),
+      V({ flex: 1 },
+        T(undefined, T(s.gras, `Note ${x.note} - score ${x.score}/100 : `), `${x.reussis} point${x.reussis > 1 ? "s" : ""} de sécurité réussi${x.reussis > 1 ? "s" : ""} sur ${x.total}.`),
+        T(s.discret, `Analyse du ${date(x.analyseLe)} par Mozilla Observatory, l'outil gratuit de la fondation Mozilla (Firefox) : protections envoyées par le serveur aux navigateurs, HTTPS et cookies.`),
+      ),
+    ),
+    x.points.length
+      ? V({ marginBottom: 4 }, T(s.gras, "Protections pouvant être renforcées"), ...x.points.map((p) => Puce(p)))
+      : T(undefined, "Toutes les protections contrôlées sont en place."),
+  ];
+}
+
 function Seo(d: DonneesRapport) {
   const a = d.seo.audit;
   if (!a) return [H2("Référencement (SEO)"), T(s.discret, "Aucun audit SEO n'a encore été réalisé pour ce site.")];
@@ -175,6 +195,7 @@ export function documentMaintenance(d: DonneesRapport, c: Coordonnees = COORDONN
       ...MisesAJour(d),
       ...Surveillance(d),
       ...Technique(d),
+      ...Securite(d),
       ...Seo(d),
       ...Recherches(d),
       d.contrat

@@ -173,5 +173,9 @@ describe("rapport de maintenance", () => {
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     const vide = await genererRapportMaintenance({ ...complet, misesAJour: [], surveillance: null, technique: null, seo: { audit: null, precedent: null, auditsPeriode: 0 }, contrat: null });
     expect(vide.subarray(0, 5).toString()).toBe("%PDF-");
+    // Note de sécurité Mozilla Observatory cochée par Hugo : section ajoutée.
+    const avecSecurite = await genererRapportMaintenance({ ...complet, securite: { note: "B", score: 70, reussis: 9, total: 12, points: ["HTTPS imposé (HSTS)"], analyseLe: "2026-12-18" } });
+    expect(avecSecurite.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(avecSecurite.length).toBeGreaterThan(pdf.length);
   }, 30_000);
 });

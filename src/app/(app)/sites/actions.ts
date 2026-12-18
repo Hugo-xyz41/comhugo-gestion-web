@@ -10,6 +10,7 @@ import { lireSite } from "@/lib/metier/sites";
 import { chercherFavicon } from "@/lib/sites/favicon";
 import { adresseEssai } from "@/lib/surveillance/lecture";
 import { CHAMPS_HEBERGEMENT, modifierHebergement } from "@/lib/metier/hebergement";
+import { analyserObservatoryManuel } from "@/lib/metier/observatory";
 import { enregistrerMiseAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
 import { cocherRelance } from "@/lib/metier/fil-contrat";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
@@ -62,6 +63,15 @@ export async function actionHebergement(siteId: string, _: EtatFormulaire, donne
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   rafraichir(siteId);
   return { message: "Hébergement et nom de domaine enregistrés.", tentative: Date.now() };
+}
+
+/** « Analyser maintenant » : note de sécurité Mozilla Observatory (environ 10 à 30 secondes). */
+export async function actionObservatory(siteId: string, _: EtatFormulaire): Promise<EtatFormulaire> {
+  const a = await auteur();
+  const r = await analyserObservatoryManuel(db(), siteId, a);
+  rafraichir(siteId);
+  if (!r.ok) return { erreur: r.erreur, tentative: Date.now() };
+  return { message: `Analyse terminée : note ${r.note}.`, tentative: Date.now() };
 }
 
 export async function actionVerifiee(siteId: string, _: EtatFormulaire): Promise<EtatFormulaire> {

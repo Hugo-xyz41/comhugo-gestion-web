@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, FileText, Globe, Mail, Pencil, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAlert, Wrench } from "lucide-react";
+import { CalendarDays, FileText, Globe, Mail, Pencil, ShieldCheck, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAlert, Wrench } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BoutonTechnique, BoutonViderExtensions, FormulaireSante } from "@/components/fiches/formulaire-technique";
 import { FormulaireMiseAJour } from "@/components/fiches/mise-a-jour";
 import { BoutonMiseAJourEmail } from "@/components/fiches/bouton-mise-a-jour";
 import { CarteHebergement } from "@/components/fiches/hebergement";
 import { estO2switch, serveursConnus } from "@/lib/metier/hebergement";
+import { lireObservatory, type Observatory } from "@/lib/metier/observatory";
+import { hoteDe, libellePoint, niveauNote, POINTS } from "@/lib/securite/observatory";
 import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { ChoixLogo, FaviconsAutomatiques } from "@/components/fiches/choix-logo";
 import { LogoSite } from "@/components/logo-site";
@@ -17,7 +19,7 @@ import { lireSite } from "@/lib/metier/sites";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
-import { actionCocherRelance, actionChercherFavicon, actionControler, actionHebergement, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee, actionViderExtensions } from "../actions";
+import { actionCocherRelance, actionChercherFavicon, actionControler, actionHebergement, actionLogo, actionObservatory, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee, actionViderExtensions } from "../actions";
 import { faviconsAChercher } from "@/lib/metier/logos";
 import { ancienneteMiseAJour, apercuEmailMiseAJour, fraicheur, listerMisesAJour, SEUIL_A_JOUR, SEUIL_RETARD, type MiseAJour } from "@/lib/metier/mises-a-jour";
 import { TEINTES_MAJ as TEINTES } from "@/components/fraicheur-maj";
@@ -70,6 +72,7 @@ const SOMMAIRE = [
   { ancre: "maintenance", libelle: "Maintenance", Icone: Wrench },
   { ancre: "hebergement", libelle: "Hébergement", Icone: Globe },
   { ancre: "alertes", libelle: "Alertes", Icone: TriangleAlert },
+  { ancre: "securite", libelle: "Sécurité", Icone: ShieldCheck },
   { ancre: "mises-a-jour", libelle: "Mises à jour", Icone: RefreshCw },
   { ancre: "rapport", libelle: "Rapport client", Icone: FileText },
   { ancre: "technique", libelle: "Technique", Icone: Server },
@@ -77,6 +80,45 @@ const SOMMAIRE = [
   { ancre: "seo", libelle: "SEO", Icone: ScanSearch },
   { ancre: "search-console", libelle: "Search Console", Icone: TrendingUp },
 ];
+
+const TEINTES_NOTE = { bon: "bg-emerald-600", moyen: "bg-amber-500", mauvais: "bg-signal" } as const;
+
+/** Note Mozilla Observatory : lettre, score, points à corriger expliqués. */
+function SecuriteObservatory({ o, url }: { o: Observatory | null; url: string }) {
+  if (!o || (!o.note && !o.erreur))
+    return <p className="text-sm text-encre-70">Pas encore analysé : l&apos;analyse se fait automatiquement chaque semaine, ou tout de suite avec le bouton ci-dessous.</p>;
+  const niveau = niveauNote(o.note);
+  return (
+    <div className="space-y-4">
+      {o.note && (
+        <div className="flex flex-wrap items-center gap-4">
+          <span className={`grid size-16 place-items-center rounded-2xl text-2xl font-black text-white ${niveau ? TEINTES_NOTE[niveau] : "bg-encre-45"}`}>{o.note}</span>
+          <div className="text-sm">
+            <p className="text-[16px] font-bold">Score {o.score}/100 · {o.reussis} point{(o.reussis ?? 0) > 1 ? "s" : ""} réussi{(o.reussis ?? 0) > 1 ? "s" : ""} sur {o.total}</p>
+            <p className="text-encre-70">
+              Analyse du {o.analyseLe ? formaterHorodatage(o.analyseLe) : "?"} par Mozilla (gratuit) : en-têtes de sécurité, HTTPS, cookies.{" "}
+              <a href={`https://developer.mozilla.org/fr/observatory/analyze?host=${encodeURIComponent(hoteDe(url) ?? "")}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Détail chez Mozilla</a>
+            </p>
+          </div>
+        </div>
+      )}
+      {o.erreur && <p className="rounded-lg border border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-950">Dernière analyse impossible : {o.erreur}{o.note ? " (la note affichée est la précédente)." : ""}</p>}
+      {o.points.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-semibold">À corriger (réglages du serveur ou extension de sécurité) :</p>
+          <ul className="space-y-2">
+            {o.points.map((p) => (
+              <li key={p.cle} className="rounded-xl border border-filet px-3 py-2 text-sm">
+                <span className="font-semibold">{libellePoint(p.cle)}</span>{p.malus < 0 && <span className="ml-2 text-[12px] font-bold text-signal">{p.malus} points</span>}
+                {POINTS[p.cle] && <span className="block text-encre-70">{POINTS[p.cle].conseil}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Fraîcheur de la dernière mise à jour complète : à jour (30 jours), à revoir (90 jours), en retard. */
 function PastilleMiseAJour({ derniere, aujourdhui }: { derniere: MiseAJour | null; aujourdhui: string }) {
@@ -132,11 +174,12 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   // Prochaine échéance à suivre (prestation active, renouvellement non réglé).
   const prochaine = prestations.filter((x) => !x.archiveLe && x.statut === "actif" && x.etat && !x.etat.regle).sort((a, b) => a.etat!.joursAvantEcheance - b.etat!.joursAvantEcheance)[0] ?? null;
   const enCours = prestations.filter((x) => !x.archiveLe);
-  const [fils, reglages, generations, connus] = await Promise.all([
+  const [fils, reglages, generations, connus, observatory] = await Promise.all([
     filsDesPrestations(db(), enCours.map((x) => ({ id: x.id, type: x.type, statut: x.statut, inactive: !actif })), aujourdhui),
     lireReglages(db()),
     generationsDuSite(db(), id),
     serveursConnus(db()),
+    lireObservatory(db(), id),
   ]);
   const p = fiche.profil;
   const heb = {
@@ -221,6 +264,15 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         {fiche.alertes.length ? <ListeAlertes alertes={fiche.alertes} /> : <p className="text-sm text-emerald-700">Aucune alerte : tout est à jour.</p>}
       </Carte>
 
+      <Carte titre="Sécurité de la configuration (Mozilla Observatory)" id="securite">
+        <SecuriteObservatory o={observatory} url={site.url} />
+        {actif && (
+          <div className="mt-4">
+            <BoutonRapport action={actionObservatory.bind(null, id)} enCours="Analyse en cours (jusqu'à 1 minute)…" variante="discret">Analyser maintenant</BoutonRapport>
+          </div>
+        )}
+      </Carte>
+
       <Carte titre="Mises à jour du site" id="mises-a-jour">
         <EtatMiseAJour derniere={derniereMaj} aujourdhui={aujourdhui} />
         {actif ? <FormulaireMiseAJour action={actionMiseAJour.bind(null, id)} aujourdhui={aujourdhui} /> : <p className="text-sm text-encre-45">Site archivé : plus de mise à jour à enregistrer.</p>}
@@ -244,9 +296,9 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           <div className="space-y-3">
             <p className="text-sm text-encre-70">
               Un PDF aux couleurs de Com&apos;Hugo, à envoyer vous-même au client : mises à jour faites sur la période (et nombre sur les
-              3 derniers mois), disponibilité et sécurité du site, état technique, audit SEO et visibilité sur Google.
+              3 derniers mois), disponibilité et sécurité du site, état technique, audit SEO et visibilité sur Google ; la note de sécurité Mozilla Observatory si vous cochez la case.
             </p>
-            <ChoixRapportMaintenance siteId={id} periodes={periodesProposees(aujourdhui)} />
+            <ChoixRapportMaintenance siteId={id} periodes={periodesProposees(aujourdhui)} securite={observatory?.note ?? null} />
           </div>
           <div className="min-w-64 rounded-xl bg-fond px-4 py-3 text-sm">
             <p className="font-semibold">Dernier rapport généré</p>
