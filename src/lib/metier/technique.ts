@@ -14,6 +14,7 @@ import { aujourdhuiParis } from "./dates";
 import { lireReglages } from "./reglages";
 import { heureParis } from "./rappels";
 import { analyser, dateFacultative, echec, estUuid, texteLibre, type Auteur, type ResultatMetier } from "./validation";
+import type { Titulaire } from "./libelles";
 
 /**
  * Étape 5 : fiche technique de chaque site, extensions WordPress, contrôles automatiques de nuit et alertes internes.
@@ -36,6 +37,11 @@ export type Profil = {
   typeHebergement: string | null;
   domaine: string | null;
   registrar: string | null;
+  /** Carte « Hébergement et nom de domaine » (voir hebergement.ts). */
+  registrarTitulaire: Titulaire | null;
+  hebergeurTitulaire: Titulaire | null;
+  serveurO2switch: string | null;
+  lune: string | null;
   sslActif: boolean | null;
   sslExpireLe: string | null;
   parefeu: string | null;
@@ -56,7 +62,8 @@ export type Profil = {
 type LigneProfil = {
   cms: string | null; wp_version: string | null; theme: string | null; theme_version: string | null; builder: string | null;
   php_version: string | null; db_version: string | null; host: string | null; server: string | null; hosting_type: string | null;
-  domain: string | null; registrar: string | null; ssl_active: number | null; ssl_expires_on: string | null; firewall: string | null;
+  domain: string | null; registrar: string | null; registrar_holder: Titulaire | null; host_holder: Titulaire | null;
+  host_server: string | null; host_lune: string | null; ssl_active: number | null; ssl_expires_on: string | null; firewall: string | null;
   antispam: string | null; security_plugin: string | null; auto_backups: number | null; backup_frequency: string | null;
   last_backup_checked_on: string | null; admin_protection: string | null; two_factor: number | null; other_security: string | null;
   password_ref: string | null; notes: string | null; checked_on: string | null; updated_at: Date;
@@ -67,7 +74,8 @@ const booleen = (v: number | null) => (v === null ? null : Boolean(v));
 const versProfil = (l: LigneProfil): Profil => ({
   cms: l.cms, wpVersion: l.wp_version, theme: l.theme, themeVersion: l.theme_version, constructeur: l.builder,
   phpVersion: l.php_version, baseVersion: l.db_version, hebergeur: l.host, serveur: l.server, typeHebergement: l.hosting_type,
-  domaine: l.domain, registrar: l.registrar, sslActif: booleen(l.ssl_active), sslExpireLe: l.ssl_expires_on, parefeu: l.firewall,
+  domaine: l.domain, registrar: l.registrar, registrarTitulaire: l.registrar_holder, hebergeurTitulaire: l.host_holder,
+  serveurO2switch: l.host_server, lune: l.host_lune, sslActif: booleen(l.ssl_active), sslExpireLe: l.ssl_expires_on, parefeu: l.firewall,
   antispam: l.antispam, extensionSecurite: l.security_plugin, sauvegardesAuto: booleen(l.auto_backups), frequenceSauvegardes: l.backup_frequency,
   derniereSauvegardeVerifiee: l.last_backup_checked_on, protectionAdmin: l.admin_protection, doubleAuthentification: booleen(l.two_factor),
   autresSecurite: l.other_security, referenceAcces: l.password_ref, notes: l.notes, verifieLe: l.checked_on, modifieLe: l.updated_at,
@@ -76,7 +84,7 @@ const versProfil = (l: LigneProfil): Profil => ({
 /** Champs du formulaire → colonnes. */
 const COLONNES = {
   cms: "cms", wp_version: "wp_version", theme: "theme", theme_version: "theme_version", constructeur: "builder", php_version: "php_version",
-  base_version: "db_version", hebergeur: "host", serveur: "server", type_hebergement: "hosting_type", domaine: "domain", registrar: "registrar",
+  base_version: "db_version", serveur: "server", type_hebergement: "hosting_type", domaine: "domain",
   ssl_actif: "ssl_active", ssl_expire_le: "ssl_expires_on", parefeu: "firewall", antispam: "antispam", extension_securite: "security_plugin",
   sauvegardes_auto: "auto_backups", frequence_sauvegardes: "backup_frequency", derniere_sauvegarde: "last_backup_checked_on",
   protection_admin: "admin_protection", double_authentification: "two_factor", autres_securite: "other_security", reference_acces: "password_ref",
@@ -91,7 +99,7 @@ const SEMBLE_SECRET = /(mot\s*de\s*passe|password|passwd|mdp|pwd|identifiant|log
 
 const schemaProfil = z.object({
   cms: court(60), wp_version: court(30), theme: court(150), theme_version: court(30), constructeur: court(100), php_version: court(30),
-  base_version: court(60), hebergeur: court(150), serveur: court(150), type_hebergement: court(100), domaine: court(253), registrar: court(150),
+  base_version: court(60), serveur: court(150), type_hebergement: court(100), domaine: court(253),
   ssl_actif: ouiNon, ssl_expire_le: dateFacultative, parefeu: court(200), antispam: court(200), extension_securite: court(200),
   sauvegardes_auto: ouiNon, frequence_sauvegardes: court(100), derniere_sauvegarde: dateFacultative, protection_admin: court(300),
   double_authentification: ouiNon, autres_securite: texteLibre(3000),
@@ -317,7 +325,7 @@ const LIBELLES_SANTE: [keyof SanteSite, keyof Profil, string][] = [
   ["constructeur", "constructeur", "Constructeur de pages"],
   ["phpVersion", "phpVersion", "Version PHP"],
   ["dbVersion", "baseVersion", "Base de données"],
-  ["serveur", "serveur", "Serveur"],
+  ["serveur", "serveur", "Serveur web"],
 ];
 
 const etatExtension = (e: { version: string | null; active: boolean }) => `${e.version ?? "version inconnue"}${e.active ? "" : " (inactive)"}`;

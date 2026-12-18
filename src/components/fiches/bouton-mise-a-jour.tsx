@@ -8,15 +8,18 @@ import { useState, useTransition } from "react";
  * Gros bouton du haut de la fiche d'un site : « Site entièrement mis à jour ».
  * Un clic ouvre une confirmation (destinataire, copie) ; « Oui, valider et envoyer » note la mise à jour d'aujourd'hui
  * et envoie l'e-mail HTML « Votre site web a été mis à jour » au client, avec Hugo en copie.
+ * Les autres adresses du client (adresse secondaire, autres contacts) peuvent être cochées pour recevoir l'e-mail aussi.
  */
 
 type Apercu =
-  | { pret: true; destinataire: string; nom: string; copie: string | null; dejaAujourdhui: boolean }
+  | { pret: true; destinataire: string; nom: string; copie: string | null; autres: { email: string; libelle: string }[]; dejaAujourdhui: boolean }
   | { pret: false; raison: string; dejaAujourdhui: boolean };
 type Retour = { erreur?: string; message?: string; emailId?: string };
 
-export function BoutonMiseAJourEmail({ apercu, action }: { apercu: Apercu; action: () => Promise<Retour> }) {
+export function BoutonMiseAJourEmail({ apercu, action }: { apercu: Apercu; action: (autres: string[]) => Promise<Retour> }) {
   const [ouvert, setOuvert] = useState(false);
+  const [autres, setAutres] = useState<string[]>([]);
+  const basculer = (email: string, oui: boolean) => setAutres((l) => (oui ? [...l, email] : l.filter((x) => x !== email)));
   const [retour, setRetour] = useState<Retour | null>(null);
   const [enCours, demarrer] = useTransition();
   const fait = apercu.dejaAujourdhui || Boolean(retour?.message);
@@ -24,7 +27,7 @@ export function BoutonMiseAJourEmail({ apercu, action }: { apercu: Apercu; actio
   const valider = () =>
     demarrer(async () => {
       try {
-        setRetour(await action());
+        setRetour(await action(autres));
       } catch {
         setRetour({ erreur: "La connexion a échoué : rien n'a été confirmé. Rechargez la page pour vérifier avant de réessayer." });
       }
@@ -61,9 +64,24 @@ export function BoutonMiseAJourEmail({ apercu, action }: { apercu: Apercu; actio
           <p className="flex items-center gap-2 text-[16px] font-bold"><Mail aria-hidden="true" className="size-5 text-emerald-700" />Confirmer la mise à jour et l&apos;envoi ?</p>
           <ul className="mt-2 space-y-1 text-sm text-encre-70">
             <li>✓ Le site est noté <strong className="text-encre">entièrement mis à jour aujourd&apos;hui</strong>.</li>
-            <li>✓ L&apos;e-mail HTML part à <strong className="text-encre">{apercu.destinataire}</strong>{apercu.nom ? ` (${apercu.nom})` : ""}.</li>
+            <li>✓ L&apos;e-mail HTML part à <strong className="text-encre">{apercu.destinataire}</strong>{apercu.nom ? ` (${apercu.nom})` : ""}{autres.length ? <>, et en copie à <strong className="text-encre">{autres.join(", ")}</strong></> : null}.</li>
             <li>✓ Copie à <strong className="text-encre">{apercu.copie ?? "personne (votre adresse est déjà la destinataire, ou aucune adresse de copie n'est réglée)"}</strong>.</li>
           </ul>
+          {apercu.autres.length > 0 && (
+            <fieldset className="mt-3 rounded-xl border border-filet px-4 py-3">
+              <legend className="px-1 text-sm font-semibold">Envoyer aussi à (même client) :</legend>
+              <ul className="space-y-1.5">
+                {apercu.autres.map((a) => (
+                  <li key={a.email}>
+                    <label className="flex cursor-pointer items-center gap-2 text-sm">
+                      <input type="checkbox" className="size-4 accent-emerald-600" checked={autres.includes(a.email)} onChange={(e) => basculer(a.email, e.target.checked)} disabled={enCours} />
+                      <span><strong>{a.email}</strong> <span className="text-encre-70">· {a.libelle}</span></span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={valider} disabled={enCours}
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60">

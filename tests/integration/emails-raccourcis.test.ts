@@ -108,4 +108,22 @@ describe.skipIf(!URL_TEST)("e-mails depuis la fiche du site et les modèles", ()
     expect(contratsDuClient(a)).toMatchObject([{ periodeId: periode, libelle: "Hébergement", echeance, joursAvantEcheance: 50, siteNom: "Garage Durand", ttc: 14400 }]);
     expect(await apercuClient(pool, randomUUID())).toBeNull();
   });
+
+  it("modèle « llms.txt et Schema.org » (texte simple, tutoiement) ; depuis la fiche d'un site : ce site seulement", async () => {
+    const llms = (await listerModeles(pool)).find((m) => m.code === "llms_schema")!;
+    expect(llms).toMatchObject({ format: "texte", nom: "llms.txt et Schema.org — site mis à jour" });
+    const m = (await appliquerModele(pool, llms.id, client))!;
+    expect(m.message).toMatch(/^Salut Luc, j'espère que tu vas bien \?/);
+    expect(m.message).toContain("ajout du fichier llms.txt et la mise à jour de son Schema.org");
+    expect(m.message).toMatch(/À bientôt, je reste à dispo au besoin !$/);
+    const second = idDe(await creerSite(pool, client, { nom: "Garage Durand Pièces", url: "pieces.example", type_site: "vitrine", contact_principal: "", date_debut: "", type_debut: "", notes: "" }, auteur));
+    const antirouille = (await listerModeles(pool)).find((x) => x.code === "antirouille_webmaster")!;
+    expect((await appliquerModele(pool, antirouille.id, client))!.message).toContain("Garage Durand et Garage Durand Pièces");
+    const s = (await appliquerModele(pool, antirouille.id, client, null, null, second))!;
+    expect(s.message).toContain("votre site internet Garage Durand Pièces.");
+    // Site d'un autre client : ignoré (les sites du client).
+    const autre = idDe(await creerClient(pool, { nom: "Autre bis", statut: "actif", notes: "" }, auteur));
+    const etranger = idDe(await creerSite(pool, autre, { nom: "Étranger", url: "etranger.example", type_site: "vitrine", contact_principal: "", date_debut: "", type_debut: "", notes: "" }, auteur));
+    expect((await appliquerModele(pool, antirouille.id, client, null, null, etranger))!.message).not.toContain("Étranger");
+  });
 });

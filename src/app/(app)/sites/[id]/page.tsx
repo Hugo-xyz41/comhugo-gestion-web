@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, FileText, Pencil, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAlert, Wrench } from "lucide-react";
+import { CalendarDays, FileText, Globe, Mail, Pencil, Puzzle, RefreshCw, ScanSearch, Server, TrendingUp, TriangleAlert, Wrench } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BoutonTechnique, BoutonViderExtensions, FormulaireSante } from "@/components/fiches/formulaire-technique";
 import { FormulaireMiseAJour } from "@/components/fiches/mise-a-jour";
 import { BoutonMiseAJourEmail } from "@/components/fiches/bouton-mise-a-jour";
+import { CarteHebergement } from "@/components/fiches/hebergement";
+import { estO2switch, serveursConnus } from "@/lib/metier/hebergement";
 import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { ChoixLogo, FaviconsAutomatiques } from "@/components/fiches/choix-logo";
 import { LogoSite } from "@/components/logo-site";
@@ -15,7 +17,7 @@ import { lireSite } from "@/lib/metier/sites";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
-import { actionCocherRelance, actionChercherFavicon, actionControler, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee, actionViderExtensions } from "../actions";
+import { actionCocherRelance, actionChercherFavicon, actionControler, actionHebergement, actionLogo, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee, actionViderExtensions } from "../actions";
 import { faviconsAChercher } from "@/lib/metier/logos";
 import { ancienneteMiseAJour, apercuEmailMiseAJour, fraicheur, listerMisesAJour, SEUIL_A_JOUR, SEUIL_RETARD, type MiseAJour } from "@/lib/metier/mises-a-jour";
 import { TEINTES_MAJ as TEINTES } from "@/components/fraicheur-maj";
@@ -66,6 +68,7 @@ function EtatExtension({ e }: { e: Extension }) {
 /** Raccourcis vers les parties de la fiche (barre qui reste visible en haut). */
 const SOMMAIRE = [
   { ancre: "maintenance", libelle: "Maintenance", Icone: Wrench },
+  { ancre: "hebergement", libelle: "Hébergement", Icone: Globe },
   { ancre: "alertes", libelle: "Alertes", Icone: TriangleAlert },
   { ancre: "mises-a-jour", libelle: "Mises à jour", Icone: RefreshCw },
   { ancre: "rapport", libelle: "Rapport client", Icone: FileText },
@@ -129,12 +132,17 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   // Prochaine échéance à suivre (prestation active, renouvellement non réglé).
   const prochaine = prestations.filter((x) => !x.archiveLe && x.statut === "actif" && x.etat && !x.etat.regle).sort((a, b) => a.etat!.joursAvantEcheance - b.etat!.joursAvantEcheance)[0] ?? null;
   const enCours = prestations.filter((x) => !x.archiveLe);
-  const [fils, reglages, generations] = await Promise.all([
+  const [fils, reglages, generations, connus] = await Promise.all([
     filsDesPrestations(db(), enCours.map((x) => ({ id: x.id, type: x.type, statut: x.statut, inactive: !actif })), aujourdhui),
     lireReglages(db()),
     generationsDuSite(db(), id),
+    serveursConnus(db()),
   ]);
   const p = fiche.profil;
+  const heb = {
+    registrar: p?.registrar ?? null, registrarTitulaire: p?.registrarTitulaire ?? null, hebergeur: p?.hebergeur ?? null,
+    hebergeurTitulaire: p?.hebergeurTitulaire ?? null, serveur: p?.serveurO2switch ?? null, lune: p?.lune ?? null,
+  };
   const ssl = fiche.controle?.sslExpireLe ?? p?.sslExpireLe ?? null;
   return (
     <div className="space-y-6">
@@ -164,6 +172,12 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           {site.heberge && <RepereHeberge />}
           {site.archiveLe && <BadgeArchive />}
           <PastilleMiseAJour derniere={derniereMaj} aujourdhui={aujourdhui} />
+          {(heb.hebergeur || heb.registrar) && (
+            <a href="#hebergement" className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-[13px] font-semibold text-sky-900 ring-1 ring-sky-600/30 hover:underline">
+              <Globe aria-hidden="true" className="size-3.5" />
+              {[heb.registrar && `Domaine : ${heb.registrar}`, heb.hebergeur && `Hébergé : ${heb.hebergeur}${estO2switch(heb.hebergeur) && (heb.serveur || heb.lune) ? ` (${[heb.serveur, heb.lune].filter(Boolean).join(" · ")})` : ""}`].filter(Boolean).join(" · ")}
+            </a>
+          )}
           {prochaine?.periode && prochaine.etat && (
             <a href="#maintenance" className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[13px] font-semibold text-amber-900 ring-1 ring-amber-600/30 hover:underline">
               <span aria-hidden="true">🛠</span>Échéance {formaterDate(prochaine.periode.echeance)} · {delaiTexte(prochaine.etat.joursAvantEcheance)}
@@ -184,6 +198,11 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
           </a>
         ))}
         {actif && (
+          <Link href={`/emails/nouveau?client=${site.clientId}&site=${site.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-signal px-3.5 text-sm font-semibold text-white hover:bg-signal/90">
+            <Mail aria-hidden="true" className="size-4" />Envoyer un e-mail au client
+          </Link>
+        )}
+        {actif && (
           <Link href={`/clients/${site.clientId}/sites/${site.id}`} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-encre px-3.5 text-sm font-semibold text-white hover:bg-encre/90">
             <Pencil aria-hidden="true" className="size-4" />Modifier le site
           </Link>
@@ -193,6 +212,10 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
       <MaintenanceSite prestations={enCours} archivees={prestations.filter((x) => x.archiveLe)} modifiable={actif}
         ajout={actif ? `/prestations/nouvelle?site=${id}&depuis=site` : null}
         suivi={{ fils, effets: effetsEtapes(reglages.arret), cocher: actionCocherRelance.bind(null, id), aujourdhui }} />
+
+      <Carte titre="Hébergement et nom de domaine" id="hebergement">
+        <CarteHebergement valeurs={heb} serveurs={connus.serveurs} lunes={connus.lunes} action={actionHebergement.bind(null, id)} modifiable={actif} />
+      </Carte>
 
       <Carte titre="Alertes techniques" id="alertes">
         {fiche.alertes.length ? <ListeAlertes alertes={fiche.alertes} /> : <p className="text-sm text-emerald-700">Aucune alerte : tout est à jour.</p>}
@@ -264,11 +287,9 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
                   <Info libelle="Constructeur">{p.constructeur}</Info>
                   <Info libelle="PHP">{p.phpVersion}</Info>
                   <Info libelle="Base de données">{p.baseVersion}</Info>
-                  <Info libelle="Hébergeur">{p.hebergeur}</Info>
-                  <Info libelle="Serveur">{p.serveur}</Info>
+                  <Info libelle="Serveur web">{p.serveur}</Info>
                   <Info libelle="Type d'hébergement">{p.typeHebergement}</Info>
                   <Info libelle="Nom de domaine">{p.domaine}</Info>
-                  <Info libelle="Registrar">{p.registrar}</Info>
                 </dl>
               </div>
               <div>

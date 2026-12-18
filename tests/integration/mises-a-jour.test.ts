@@ -91,7 +91,7 @@ describe.skipIf(!URL_TEST)("mises à jour des sites sur base réelle", () => {
   });
 
   it("bouton du haut : mise à jour notée + e-mail HTML au contact du site, Hugo en copie, une fois par jour", async () => {
-    const envois: { subject: string; html: string; to: unknown; cc?: unknown }[] = [];
+    const envois: { subject: string; html: string; to: unknown; cc?: unknown; bcc?: unknown }[] = [];
     const transport: Transporter = nodemailer.createTransport({
       name: "simule", version: "1",
       send(c: { data: (typeof envois)[number] }, rappel: (e: Error | null, i?: unknown) => void) {
@@ -112,7 +112,7 @@ describe.skipIf(!URL_TEST)("mises à jour des sites sur base réelle", () => {
     expect(await listerMisesAJour(pool, autreSite)).toEqual([]);
 
     idDe(await creerContact(pool, client, { ...vide, prenom: "Luc", nom: "Petit", email: "luc@garage.example" }, auteur));
-    expect(await apercuEmailMiseAJour(pool, autreSite)).toEqual({ pret: true, destinataire: "luc@garage.example", nom: "Luc Petit", copie: "copie@comhugo.xyz", dejaAujourdhui: false });
+    expect(await apercuEmailMiseAJour(pool, autreSite)).toEqual({ pret: true, destinataire: "luc@garage.example", nom: "Luc Petit", copie: "copie@comhugo.xyz", autres: [], dejaAujourdhui: false });
     const r = await miseAJourAvecEmail(pool, autreSite, auteur, { environnement: "production", transport });
     expect(r).toMatchObject({ ok: true, envoye: true, destinataire: "luc@garage.example", copie: "copie@comhugo.xyz" });
     expect(envois).toHaveLength(1);
@@ -127,5 +127,24 @@ describe.skipIf(!URL_TEST)("mises à jour des sites sur base réelle", () => {
     expect((await apercuEmailMiseAJour(pool, autreSite)).dejaAujourdhui).toBe(true);
     expect(await miseAJourAvecEmail(pool, autreSite, auteur, { environnement: "production", transport })).toMatchObject({ ok: false, erreur: expect.stringMatching(/déjà parti/) });
     expect(envois).toHaveLength(1);
+
+    // Autres adresses du même client (adresse secondaire, autre contact) : cochées par Hugo, ajoutées en copie visible.
+    const fleuriste = idDe(await creerClient(pool, { nom: "Fleurs Roux", statut: "actif", notes: "" }, auteur));
+    const marie = idDe(await creerContact(pool, fleuriste, { ...vide, prenom: "Marie", nom: "Roux", email: "marie@fleurs.example", email_secondaire: "boutique@fleurs.example" }, auteur));
+    idDe(await creerContact(pool, fleuriste, { ...vide, prenom: "Paul", nom: "Roux", email: "paul@fleurs.example" }, auteur));
+    const siteFleurs = idDe(await creerSite(pool, fleuriste, { nom: "Fleurs", url: "fleurs.example", type_site: "vitrine", contact_principal: marie, date_debut: "", type_debut: "", notes: "" }, auteur));
+    expect(await apercuEmailMiseAJour(pool, siteFleurs)).toMatchObject({
+      pret: true, destinataire: "marie@fleurs.example",
+      autres: [{ email: "boutique@fleurs.example", libelle: "Marie Roux (adresse secondaire)" }, { email: "paul@fleurs.example", libelle: "Paul Roux" }],
+    });
+    // Adresse d'un autre client : refusée, rien n'est noté ni envoyé.
+    expect(await miseAJourAvecEmail(pool, siteFleurs, auteur, { environnement: "production", transport, autres: ["luc@garage.example"] })).toMatchObject({ ok: false, erreur: expect.stringMatching(/n'appartient pas/) });
+    expect(await listerMisesAJour(pool, siteFleurs)).toEqual([]);
+    const f = await miseAJourAvecEmail(pool, siteFleurs, auteur, { environnement: "production", transport, autres: ["Boutique@fleurs.example", "paul@fleurs.example"] });
+    expect(f).toMatchObject({ ok: true, envoye: true, destinataire: "marie@fleurs.example", autres: ["boutique@fleurs.example", "paul@fleurs.example"], copie: "copie@comhugo.xyz" });
+    expect(envois).toHaveLength(2);
+    expect(envois[1].to).toMatchObject({ address: "marie@fleurs.example" });
+    expect(envois[1].cc).toBe("boutique@fleurs.example, paul@fleurs.example, copie@comhugo.xyz");
+    expect(envois[1].bcc).toBeUndefined();
   });
 });

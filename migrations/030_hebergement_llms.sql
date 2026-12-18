@@ -1,0 +1,17 @@
+-- 19/12/2026, demandes de Hugo :
+-- 1) carte « Hébergement et nom de domaine » de la fiche d'un site : titulaire de chaque contrat (Hugo ou le client), serveur et lune o2switch
+--    (hébergeur et registrar existaient déjà dans la fiche technique) ;
+-- 2) e-mail « site mis à jour » à plusieurs adresses du client : la copie visible peut contenir plusieurs adresses ;
+-- 3) modèle texte « llms.txt et Schema.org » (texte de Hugo, légèrement développé). Texte encodé en base64 (accents, apostrophes).
+
+ALTER TABLE tech_profiles
+  ADD COLUMN registrar_holder ENUM('hugo', 'client') NULL AFTER registrar,
+  ADD COLUMN host_holder ENUM('hugo', 'client') NULL AFTER host,
+  ADD COLUMN host_server VARCHAR(100) NULL AFTER host_holder,
+  ADD COLUMN host_lune VARCHAR(100) NULL AFTER host_server;
+
+ALTER TABLE outbound_emails MODIFY cc_email VARCHAR(1000) NULL;
+
+INSERT INTO email_templates (id, code, name, format, service_kind, subject, body, created_at, updated_at)
+SELECT UUID(), 'llms_schema', CONVERT(FROM_BASE64('bGxtcy50eHQgZXQgU2NoZW1hLm9yZyDigJQgc2l0ZSBtaXMgw6Agam91cg==') USING utf8mb4) COLLATE utf8mb4_unicode_ci, 'texte', NULL, CONVERT(FROM_BASE64('TWlzZSDDoCBqb3VyIGRlIHRvbiBzaXRlIDogbGxtcy50eHQgZXQgU2NoZW1hLm9yZw==') USING utf8mb4) COLLATE utf8mb4_unicode_ci, CONVERT(FROM_BASE64('U2FsdXQge3twcmVub219fSwgaidlc3DDqHJlIHF1ZSB0dSB2YXMgYmllbiA/CgpVbiBwZXRpdCBtYWlsIHBvdXIgdGUgc2lnbmFsZXIgcXVlIGplIHZpZW5zIGQnZWZmZWN0dWVyIHVuZSBtaXNlIMOgIGpvdXIgZGUgdG9uIHNpdGUgYXZlYyBsJ2Fqb3V0IGR1IGZpY2hpZXIgbGxtcy50eHQgZXQgbGEgbWlzZSDDoCBqb3VyIGRlIHNvbiBTY2hlbWEub3JnLgoKRW4gZGV1eCBtb3RzIDoKLSBsZSBmaWNoaWVyIGxsbXMudHh0IGVzdCB1bmUgc29ydGUgZGUgZmljaGUgZGUgcHLDqXNlbnRhdGlvbiBkZSB0b24gc2l0ZSwgw6ljcml0ZSBwb3VyIGxlcyBpbnRlbGxpZ2VuY2VzIGFydGlmaWNpZWxsZXMgOiBpbCBsZXVyIHLDqXN1bWUgcXVpIHR1IGVzLCBjZSBxdWUgdHUgcHJvcG9zZXMgZXQgcXVlbGxlcyBwYWdlcyBsaXJlIGVuIHByaW9yaXTDqSA7Ci0gbGUgU2NoZW1hLm9yZywgY2Ugc29udCBkZXMgaW5mb3JtYXRpb25zIGludmlzaWJsZXMgcG91ciB0ZXMgdmlzaXRldXJzLCBham91dMOpZXMgZGFucyBsZSBjb2RlIGRlIHRlcyBwYWdlcyAobm9tLCBhY3Rpdml0w6ksIGFkcmVzc2UsIGhvcmFpcmVzLCBjb29yZG9ubsOpZXPigKYpLCBxdWUgR29vZ2xlIGV0IGxlcyBJQSBsaXNlbnQgcG91ciBjb21wcmVuZHJlIHByw6ljaXPDqW1lbnQgdG9uIGFjdGl2aXTDqS4KCkNlcyBvcHRpbWlzYXRpb25zIHBlcm1ldHRlbnQgZGUgZmFjaWxpdGVyIGxhIGNvbXByw6loZW5zaW9uIGRlIHRvbiBzaXRlIHBhciBsZXMgaW50ZWxsaWdlbmNlcyBhcnRpZmljaWVsbGVzIChDaGF0R1BULCBHZW1pbmksIGV0Yy4pLCBlbiBsZXVyIGRvbm5hbnQgZGVzIGluZm9ybWF0aW9ucyBtaWV1eCBzdHJ1Y3R1csOpZXMgc3VyIHRvbiBhY3Rpdml0w6kgZXQgdGVzIGNvbnRlbnVzLiBFbGxlcyBhdWdtZW50ZW50IGFpbnNpIHRlcyBjaGFuY2VzIGQnw6p0cmUgY2l0w6kgcXVhbmQgcXVlbHF1J3VuIGxldXIgcG9zZSB1bmUgcXVlc3Rpb24gc3VyIHRvbiBkb21haW5lLgoKRWxsZXMgY29udHJpYnVlbnQgw6lnYWxlbWVudCDDoCBhbcOpbGlvcmVyIGxlcyBiYXNlcyB0ZWNobmlxdWVzIGRlIHRvbiByw6lmw6lyZW5jZW1lbnQgbmF0dXJlbCAoR29vZ2xlIHBldXQgcGFyIGV4ZW1wbGUgbWlldXggcHLDqXNlbnRlciB0b24gYWN0aXZpdMOpIGRhbnMgc2VzIHLDqXN1bHRhdHMpIGV0IMOgIHByw6lwYXJlciB0b24gc2l0ZSBhdXggbm91dmVsbGVzIHByYXRpcXVlcyBkZSByZWNoZXJjaGUgZW4gbGlnbmUuCgpUdSBuJ2FzIHJpZW4gw6AgZmFpcmUgZGUgdG9uIGPDtHTDqSA6IHRvdXQgZXN0IGTDqWrDoCBlbiBwbGFjZS4KCsOAIGJpZW50w7R0LCBqZSByZXN0ZSDDoCBkaXNwbyBhdSBiZXNvaW4gIQ==') USING utf8mb4) COLLATE utf8mb4_unicode_ci, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)
+  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM email_templates WHERE code = 'llms_schema');

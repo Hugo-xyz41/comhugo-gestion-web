@@ -806,6 +806,8 @@ export async function appliquerModele(
   clientId: string | null,
   prospectId: string | null = null,
   periodeId: string | null = null,
+  /** Site précis (onglet « Envoyer un e-mail au client » de la fiche du site) : son contact principal, son nom, son adresse. */
+  siteId: string | null = null,
 ): Promise<{ objet: string; message: string } | null> {
   const modele = await lireModele(base, modeleId);
   // Les modèles HTML servent aux rappels ; un e-mail libre part d'un modèle texte.
@@ -822,15 +824,19 @@ export async function appliquerModele(
   } else if (clientId && estUuid(clientId)) {
     const [c] = await lignes<{ name: string }>(base, "SELECT name FROM clients WHERE id = ?", [clientId]);
     variables.client = c?.name;
+    const [site] = siteId && estUuid(siteId)
+      ? await lignes<{ name: string; url: string; main_contact_id: string | null }>(base, "SELECT name, url, main_contact_id FROM sites WHERE id = ? AND client_id = ?", [siteId, clientId])
+      : [];
+    // Contact principal du site s'il a une adresse, sinon le premier contact du client qui en a une.
     const [contact] = await lignes<{ first_name: string | null; last_name: string }>(
       base,
-      "SELECT first_name, last_name FROM contacts WHERE client_id = ? AND archived_at IS NULL AND email IS NOT NULL ORDER BY created_at LIMIT 1",
-      [clientId],
+      "SELECT first_name, last_name FROM contacts WHERE client_id = ? AND archived_at IS NULL AND email IS NOT NULL ORDER BY id = ? DESC, created_at LIMIT 1",
+      [clientId, site?.main_contact_id ?? ""],
     );
     variables.prenom = contact?.first_name;
     variables.nom_contact = contact ? [contact.first_name, contact.last_name].filter(Boolean).join(" ") : null;
     // Sites du client : leurs noms (« Site A et Site B ») ; l'adresse seulement s'il n'y en a qu'un.
-    const sites = await lignes<{ name: string; url: string }>(base, "SELECT name, url FROM sites WHERE client_id = ? AND archived_at IS NULL ORDER BY name", [clientId]);
+    const sites = site ? [site] : await lignes<{ name: string; url: string }>(base, "SELECT name, url FROM sites WHERE client_id = ? AND archived_at IS NULL ORDER BY name", [clientId]);
     if (sites.length) {
       const noms = sites.map((x) => x.name);
       variables.site = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
@@ -922,7 +928,7 @@ export async function envoyerEmail(base: Requetable, id: string, auteur: Auteur,
       to: destination.redirige ? destination.a : { name: email.nomDestinataire ?? "", address: destination.a },
       // Copie visible (Hugo) seulement en production : en préproduction, tout part à l'adresse de test et à elle seule.
       cc: !destination.redirige && email.copie && email.copie !== destination.a ? email.copie : undefined,
-      bcc: destination.cci && destination.cci !== email.copie ? destination.cci : undefined,
+      bcc: destination.cci && !(email.copie ?? "").split(/,\s*/).includes(destination.cci) ? destination.cci : undefined,
       replyTo: smtp.reply_to ?? undefined,
       subject: destination.prefixeObjet + email.objet,
       html: message.html,
