@@ -7,6 +7,7 @@ import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { estStatutClient, LIMITE_LISTE, listerClients, STATUTS_CLIENT } from "@/lib/metier/clients";
 import { formaterHorodatage } from "@/lib/metier/validation";
+import { FormulaireRecherche } from "@/components/recherche-dynamique";
 
 export const metadata: Metadata = { title: "Clients — COM'HUGO GESTION WEB" };
 
@@ -56,7 +57,7 @@ export default async function PageClients({ searchParams }: Proprietes) {
       />
 
       <Bandeau ton="teinte" className="-mt-8 mb-8 py-5 sm:-mt-10 sm:py-6">
-        <form className="grid gap-3 sm:grid-cols-[1fr_14rem_auto_auto] sm:items-center" role="search">
+        <FormulaireRecherche className="grid gap-3 sm:grid-cols-[1fr_14rem_auto_auto] sm:items-center">
           <input
             name="q"
             defaultValue={recherche}
@@ -79,7 +80,7 @@ export default async function PageClients({ searchParams }: Proprietes) {
             <Picto icone={ICONES.recherche} />
             Filtrer
           </button>
-        </form>
+        </FormulaireRecherche>
         <p className="mt-3 text-sm font-medium text-encre-70">
           <strong className="text-encre">{clients.length}</strong> client{clients.length > 1 ? "s" : ""}
           {filtre && " correspondant aux critères"}

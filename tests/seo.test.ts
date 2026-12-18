@@ -226,7 +226,7 @@ describe("réglages et rapport", () => {
     const constats = evaluer(e, { mesures: lirePagespeed(REPONSE_PAGESPEED, `${ORIGINE}/`)! });
     const audit: AuditComplet = {
       id: "a", siteId: "s", statut: "termine", declenchement: "manuel", pages: e.pages.length, notes: noter(constats), erreur: null,
-      demandeLe: new Date(), debut: new Date(), fin: new Date(), adresse: `${ORIGINE}/`,
+      demandeLe: new Date(), debut: new Date(), fin: new Date(), adresse: `${ORIGINE}/`, rapport: false,
       site: { id: "s", nom: "Boulangerie Martin", url: `${ORIGINE}/`, clientId: "c", clientNom: "Martin SARL", logo: null, typeSite: "vitrine" },
       pagespeed: lirePagespeed(REPONSE_PAGESPEED, `${ORIGINE}/`), constructeur: "Divi", constats,
       pagesLues: e.pages.map((p) => ({ url: p.adresse, statut: p.statut, redirection: p.redirection, dureeMs: p.duree, octets: p.octets, titre: p.analyse?.titre ?? null,

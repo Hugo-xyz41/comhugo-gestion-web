@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, FileText, Gauge, History, ListChecks, LoaderCircle, ScrollText, Wrench } from "lucide-react";
+import { ChevronRight, ClipboardCheck, FileText, Gauge, History, ListChecks, LoaderCircle, ScrollText, Wrench } from "lucide-react";
 import { BoutonSeo } from "@/components/fiches/formulaire-seo";
 import { LogoSite } from "@/components/logo-site";
 import { Bandeau, Carte, TitrePage } from "@/components/page";
@@ -137,6 +137,11 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
         fil={[{ href: "/seo", libelle: "Audits SEO" }, { href: `/sites/${a.site.id}#seo`, libelle: a.site.nom }]}
         actions={
           <>
+            {fini && a.rapport && (
+              <a href={`/seo/${a.id}/rapport`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-signal px-5 text-[15px] font-semibold text-white hover:bg-signal/90">
+                <ClipboardCheck aria-hidden="true" className="size-4" />Rapport complet à cocher
+              </a>
+            )}
             {fini && (
               <a href={`/seo/${a.id}/pdf`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-encre px-5 text-[15px] font-semibold text-white hover:bg-encre/90">
                 <FileText aria-hidden="true" className="size-4" />Télécharger le rapport PDF
@@ -158,7 +163,20 @@ export default async function PageAudit({ params }: { params: Promise<{ id: stri
       {(a.statut === "en_attente" || a.statut === "en_cours") && (
         <p className="flex items-center gap-2 rounded-xl bg-encre px-4 py-3 text-sm font-medium text-white">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-          {a.statut === "en_cours" ? "Audit en cours : une à deux minutes." : "Audit en attente de son tour."} Rechargez la page pour voir le résultat.
+          {a.statut === "en_cours" ? "Audit en cours : deux à cinq minutes (lecture des pages, orthographe, cohérence)." : "Audit en attente de son tour."} Rechargez la page pour voir le résultat.
+        </p>
+      )}
+      {fini && a.statut === "termine" && !a.rapport && (
+        <p className="rounded-xl border border-filet bg-surface px-4 py-3 text-sm">
+          Pas de rapport complet pour cet audit : il date d&apos;avant cette fonction, ou il a plus d&apos;un an (le rapport et ses cases cochées sont alors effacés).
+          Relancez l&apos;audit pour en obtenir un nouveau.
+        </p>
+      )}
+      {fini && a.rapport && (
+        <p className="rounded-xl border border-filet bg-surface px-4 py-3 text-sm">
+          <a href={`/seo/${a.id}/rapport`} className="font-semibold underline decoration-signal underline-offset-4">Ouvrir le rapport complet</a> : fautes d&apos;orthographe,
+          coordonnées et liens incohérents, RGPD, mentions légales, propositions de titres et de données structurées, avec cases à cocher (enregistrées un an).{" "}
+          <a href={`/seo/${a.id}/rapport?fichier=1`} className="text-encre-70 underline decoration-filet underline-offset-4 hover:text-encre">Télécharger en fichier HTML</a>
         </p>
       )}
       {a.erreur && <p className={`rounded-xl px-4 py-3 text-sm ${a.statut === "echec" ? "bg-signal text-white" : "border border-amber-500 bg-amber-50 text-amber-950"}`}>{a.erreur}</p>}

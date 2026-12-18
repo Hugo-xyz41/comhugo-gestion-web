@@ -16,7 +16,7 @@ async function auteur(): Promise<Auteur> {
   return { userId: session.userId, contexte: await contexteRequete() };
 }
 
-/** Lance le traitement de la file en arrière-plan (sans attendre la fin : un audit dure une à deux minutes). */
+/** Lance le traitement de la file en arrière-plan (sans attendre la fin : un audit dure deux à cinq minutes). */
 function demarrer() {
   void traiterFile(db()).catch((erreur) => console.error("Audits SEO :", erreur));
 }
@@ -33,7 +33,7 @@ export async function actionAuditer(siteId: string, _: EtatFormulaire): Promise<
   if (!r.ok) return { erreur: r.erreur, tentative: Date.now() };
   demarrer();
   rafraichir(siteId);
-  return { message: "Audit lancé : il prend une à deux minutes. Rechargez la page pour voir le résultat.", tentative: Date.now() };
+  return { message: "Audit lancé : il prend deux à cinq minutes (pages, orthographe, cohérence). Rechargez la page pour voir le résultat.", tentative: Date.now() };
 }
 
 export async function actionCampagne(_: EtatFormulaire): Promise<EtatFormulaire> {
@@ -42,7 +42,7 @@ export async function actionCampagne(_: EtatFormulaire): Promise<EtatFormulaire>
   if (n === 0) return { message: "Tous les sites actifs sont déjà en attente ou en cours d'audit.", tentative: Date.now() };
   demarrer();
   rafraichir();
-  return { message: `${n} site${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""} à la file : un audit après l'autre, une à deux minutes chacun.`, tentative: Date.now() };
+  return { message: `${n} site${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""} à la file : un audit après l'autre, deux à cinq minutes chacun.`, tentative: Date.now() };
 }
 
 export async function actionClePagespeed(_: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {

@@ -376,7 +376,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
 
       <Carte titre="Audit SEO" id="seo"
         actions={actif && !auditEnFile && <BoutonSeo action={actionAuditer.bind(null, id)} enCours="Ajout…" variante="discret">{dernierAudit ? "Relancer l'audit" : "Lancer l'audit"}</BoutonSeo>}>
-        {auditEnFile && <p className="mb-3 text-sm font-medium">Audit {auditEnFile.statut === "en_cours" ? "en cours" : "en attente"} : rechargez la page dans une à deux minutes.</p>}
+        {auditEnFile && <p className="mb-3 text-sm font-medium">Audit {auditEnFile.statut === "en_cours" ? "en cours" : "en attente"} : rechargez la page dans deux à cinq minutes.</p>}
         {dernierAudit ? (
           <div className="flex flex-wrap items-center gap-4">
             <span className="flex items-center gap-1.5 text-sm">Globale <PastilleNote valeur={dernierAudit.notes.globale} titre="Note globale" /><Evolution avant={termines[1]?.notes.globale} apres={dernierAudit.notes.globale} /></span>
@@ -386,6 +386,9 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
             <Link href={`/seo/${dernierAudit.id}`} className="text-sm font-medium underline decoration-signal underline-offset-4">
               Voir l&apos;audit du {formaterHorodatage(dernierAudit.fin ?? dernierAudit.demandeLe)}{termines.length > 1 ? ` (${termines.length} audits)` : ""}
             </Link>
+            {dernierAudit.rapport && (
+              <a href={`/seo/${dernierAudit.id}/rapport`} className="text-sm font-semibold underline decoration-signal underline-offset-4">Rapport complet à cocher</a>
+            )}
           </div>
         ) : (
           !auditEnFile && <p className="text-sm text-encre-45">{actif ? "Jamais audité." : "Site archivé : il n'est pas audité."}</p>

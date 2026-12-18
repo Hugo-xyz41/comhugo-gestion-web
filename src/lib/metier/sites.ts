@@ -21,7 +21,7 @@ import {
 
 import { TYPES_SITE, type TypeDebut, type TypeSite } from "./libelles";
 
-export { TYPES_DEBUT, TYPES_SITE, type TypeDebut, type TypeSite } from "./libelles";
+export { TYPES_SITE, type TypeDebut, type TypeSite } from "./libelles";
 const LISTE_TYPES_SITE = Object.keys(TYPES_SITE) as [TypeSite, ...TypeSite[]];
 
 const schemaSite = z.object({

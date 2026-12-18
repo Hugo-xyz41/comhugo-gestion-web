@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Contexte } from "@/lib/auth/commun";
+import { sansAccents } from "@/lib/texte";
 
 /** Outils communs aux fiches métier : contrôle des saisies, doublons, dates, adresses de sites. */
 
@@ -98,10 +99,7 @@ export function analyser<S extends z.ZodTypeAny>(
 
 /** « Boulangerie   Martin & Fils » et « boulangerie martin et fils » donnent la même clé. */
 export function cleNom(nom: string): string {
-  return nom
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
+  return sansAccents(nom)
     .replace(/&/g, " et ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()

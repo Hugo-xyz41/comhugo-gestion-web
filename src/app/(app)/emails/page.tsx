@@ -8,6 +8,7 @@ import { Bandeau, LienBouton, TitrePage } from "@/components/page";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { compterEmails, LIMITE_EMAILS, lireReglagesSmtp, listerEmails, VUES_EMAILS, type VueEmails } from "@/lib/metier/emails";
+import { FormulaireRecherche } from "@/components/recherche-dynamique";
 
 export const metadata: Metadata = { title: "E-mails — COM'HUGO GESTION WEB" };
 
@@ -55,13 +56,13 @@ export default async function PageEmails({ searchParams }: Proprietes) {
               );
             })}
           </nav>
-          <form role="search" className="flex w-full gap-2 sm:w-auto">
+          <FormulaireRecherche className="flex w-full gap-2 sm:w-auto">
             {vue !== "tous" && <input type="hidden" name="vue" value={vue} />}
             <input name="q" defaultValue={recherche} placeholder="Destinataire, objet, client…" aria-label="Rechercher un e-mail"
               className="h-12 w-full rounded-xl border border-filet bg-surface px-4 text-[15px] shadow-sm outline-none focus:border-encre sm:w-96" />
             <button className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-encre px-5 text-sm font-semibold text-white hover:bg-encre/90">
               <Picto icone={ICONES.recherche} />Rechercher</button>
-          </form>
+          </FormulaireRecherche>
         </div>
       </Bandeau>
 

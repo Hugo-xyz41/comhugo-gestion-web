@@ -8,6 +8,10 @@ import { evaluer, noter, pageAccueil, type Categorie, type Constat, type Niveau,
 import type { Element } from "@/lib/seo/suggestions";
 import { pagespeedReel, type OutilPagespeed, type Pagespeed } from "@/lib/seo/pagespeed";
 import { explorer, OUTILS_AUDIT_REELS, type OutilsAudit } from "@/lib/seo/robot";
+import { collecterPage, type PageCollectee } from "@/lib/audit/collecte";
+import { schemaContenu, type ContenuAudit } from "@/lib/audit/contenu";
+import { orthographeReelle, type OutilOrthographe } from "@/lib/audit/orthographe";
+import { construireRapport } from "@/lib/audit/rapport";
 import { aujourdhuiParis } from "./dates";
 import { lireReglages, type CampagneSeo } from "./reglages";
 import { echec, estUuid, type Auteur, type ResultatMetier } from "./validation";
@@ -25,8 +29,9 @@ const CLE_PAGESPEED = "seo.pagespeed_cle";
 export type StatutAudit = "en_attente" | "en_cours" | "termine" | "echec";
 export const STATUTS_AUDIT: Record<StatutAudit, string> = { en_attente: "En attente", en_cours: "En cours", termine: "Terminé", echec: "Échec" };
 
-export type Outils = { robot: OutilsAudit; pagespeed: OutilPagespeed };
-export const OUTILS_REELS: Outils = { robot: OUTILS_AUDIT_REELS, pagespeed: pagespeedReel };
+/** orthographe : correcteur gratuit LanguageTool ; absent, l'orthographe n'est pas vérifiée (le rapport le dit). */
+export type Outils = { robot: OutilsAudit; pagespeed: OutilPagespeed; orthographe?: OutilOrthographe };
+export const OUTILS_REELS: Outils = { robot: OUTILS_AUDIT_REELS, pagespeed: pagespeedReel, orthographe: orthographeReelle };
 
 // ── Clé Google PageSpeed (chiffrée, jamais réaffichée) ──────────────────────
 
@@ -172,7 +177,10 @@ export async function traiterFile(base: Pool, options: { outils?: Outils } = {})
 }
 
 async function realiserAudit(base: Pool, id: string, depart: string, limite: number, outils: Outils): Promise<void> {
-  const exploration = await explorer(depart, outils.robot, limite);
+  const codes = new Map<string, string>();
+  const exploration = await explorer(depart, outils.robot, limite, (adresse, html) => codes.set(adresse, html));
+  const collectees: PageCollectee[] = [...codes].map(([adresse, html]) => collecterPage(html, adresse));
+  codes.clear();
   const cle = await lireClePagespeed(base);
   const accueil = pageAccueil(exploration);
   const adressePs = accueil?.statut === 200 ? accueil.adresse : depart;
@@ -181,12 +189,24 @@ async function realiserAudit(base: Pool, id: string, depart: string, limite: num
   const constats = evaluer(exploration, resultatPs);
   const notes = noter(constats);
   // Constructeur de pages : fiche technique du site, sinon repéré dans le code de la page d'accueil.
-  const [fiche] = await lignes<{ builder: string | null }>(
+  const [fiche] = await lignes<{ builder: string | null; name: string | null; url: string | null }>(
     base,
-    "SELECT tp.builder FROM seo_audits a JOIN tech_profiles tp ON tp.site_id = a.site_id WHERE a.id = ?",
+    "SELECT tp.builder, s.name, s.url FROM seo_audits a LEFT JOIN sites s ON s.id = a.site_id LEFT JOIN tech_profiles tp ON tp.site_id = a.site_id WHERE a.id = ?",
     [id],
   );
   const constructeur = reconnaitreConstructeur(fiche?.builder) ?? accueil?.analyse?.constructeur ?? exploration.pages.find((p) => p.analyse?.constructeur)?.analyse?.constructeur ?? null;
+
+  // Rapport complet (orthographe, cohérence, contenu, propositions) : s'il échoue, l'audit SEO reste valable.
+  let rapport: ContenuAudit | null = null;
+  if (collectees.length)
+    try {
+      rapport = await construireRapport({
+        site: { nom: fiche?.name ?? depart, url: fiche?.url ?? depart }, exploration, collectees, constats, notes, constructeur,
+        outils: { robot: outils.robot, orthographe: outils.orthographe }, aujourdhui: aujourdhuiParis(),
+      });
+    } catch (erreur) {
+      console.error("Rapport complet de l'audit SEO :", erreur);
+    }
 
   await transaction(base, async (t) => {
     for (const p of exploration.pages) {
@@ -214,12 +234,13 @@ async function realiserAudit(base: Pool, id: string, depart: string, limite: num
     await executer(
       t,
       `UPDATE seo_audits SET status = 'termine', pages_crawled = ?, score_global = ?, score_technical = ?, score_editorial = ?, score_performance = ?,
-              pagespeed = ?, builder = ?, error = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?`,
+              pagespeed = ?, builder = ?, error = ?, report = ?, report_done = NULL, finished_at = UTC_TIMESTAMP(3) WHERE id = ?`,
       [
         exploration.pages.length, notes.globale, notes.technique, notes.editorial, notes.performance,
         resultatPs && "mesures" in resultatPs ? JSON.stringify(resultatPs.mesures) : null,
         constructeur,
         resultatPs && "erreur" in resultatPs ? `Google PageSpeed : ${resultatPs.erreur}` : null,
+        rapport ? JSON.stringify(rapport) : null,
         id,
       ],
     );
@@ -227,7 +248,21 @@ async function realiserAudit(base: Pool, id: string, depart: string, limite: num
 }
 
 /** Tâche planifiée : campagne de la période si elle n'a pas eu lieu, puis traitement de la file. */
+/** Durée de conservation du rapport complet et de ses cases cochées (décision de Hugo du 18/12/2026 : un an au plus). */
+export const CONSERVATION_RAPPORT_MOIS = 12;
+
+/** Efface le rapport complet et ses cases cochées des audits terminés depuis plus d'un an (notes et constats SEO conservés). */
+export async function purgerRapports(base: Requetable, maintenant = new Date()): Promise<number> {
+  const r = await executer(
+    base,
+    "UPDATE seo_audits SET report = NULL, report_done = NULL WHERE (report IS NOT NULL OR report_done IS NOT NULL) AND finished_at < ? - INTERVAL ? MONTH",
+    [maintenant, CONSERVATION_RAPPORT_MOIS],
+  );
+  return r.affectedRows;
+}
+
 export async function lancerTachesSeo(base: Pool, options: { outils?: Outils; maintenant?: Date } = {}): Promise<{ campagne: number | null; bilan: BilanFile | null }> {
+  await purgerRapports(base, options.maintenant);
   let campagne: number | null = null;
   if (await campagneAFaire(base, options.maintenant)) {
     campagne = await demanderCampagne(base, null);
@@ -256,13 +291,19 @@ export type ResumeAudit = {
   demandeLe: Date;
   debut: Date | null;
   fin: Date | null;
+  /** Rapport complet interactif disponible (audits faits depuis la version 0.18). */
+  rapport: boolean;
 };
+
+/** Colonnes lues pour les listes (sans le rapport complet, volumineux). */
+const COLONNES = `id, site_id, status, trigger_kind, pages_crawled, score_global, score_technical, score_editorial, score_performance, error,
+  requested_at, started_at, finished_at, start_url, pagespeed, builder, (report IS NOT NULL) AS has_report`;
 
 type LigneAudit = {
   id: string; site_id: string; status: StatutAudit; trigger_kind: "manuel" | "campagne"; pages_crawled: number;
   score_global: number | null; score_technical: number | null; score_editorial: number | null; score_performance: number | null;
   error: string | null; requested_at: Date; started_at: Date | null; finished_at: Date | null; start_url: string; pagespeed: unknown;
-  builder: string | null;
+  builder: string | null; has_report: number | null;
 };
 
 const versResume = (l: LigneAudit): ResumeAudit => ({
@@ -281,6 +322,7 @@ const versResume = (l: LigneAudit): ResumeAudit => ({
   demandeLe: l.requested_at,
   debut: l.started_at,
   fin: l.finished_at,
+  rapport: Number(l.has_report) === 1,
 });
 
 export type LigneSiteSeo = {
@@ -297,7 +339,7 @@ export async function listerSitesSeo(base: Requetable): Promise<LigneSiteSeo[]> 
        FROM sites s JOIN clients c ON c.id = s.client_id
       WHERE s.archived_at IS NULL AND c.archived_at IS NULL ORDER BY s.name`,
   );
-  const audits = (await lignes<LigneAudit>(base, "SELECT * FROM seo_audits ORDER BY requested_at DESC")).map((l) => ({ l, r: versResume(l) }));
+  const audits = (await lignes<LigneAudit>(base, `SELECT ${COLONNES} FROM seo_audits ORDER BY requested_at DESC`)).map((l) => ({ l, r: versResume(l) }));
   return sites.map((s) => {
     const siens = audits.filter((a) => a.r.siteId === s.id);
     const termines = siens.filter((a) => a.r.statut === "termine");
@@ -313,7 +355,7 @@ export async function listerSitesSeo(base: Requetable): Promise<LigneSiteSeo[]> 
 
 export async function auditsDuSite(base: Requetable, siteId: string): Promise<ResumeAudit[]> {
   if (!estUuid(siteId)) return [];
-  return (await lignes<LigneAudit>(base, "SELECT * FROM seo_audits WHERE site_id = ? ORDER BY requested_at DESC LIMIT 100", [siteId])).map(versResume);
+  return (await lignes<LigneAudit>(base, `SELECT ${COLONNES} FROM seo_audits WHERE site_id = ? ORDER BY requested_at DESC LIMIT 100`, [siteId])).map(versResume);
 }
 
 export async function etatFile(base: Requetable): Promise<{ enAttente: number; enCours: number }> {
@@ -345,7 +387,7 @@ export type AuditComplet = ResumeAudit & {
 
 export async function lireAudit(base: Requetable, id: string): Promise<AuditComplet | null> {
   if (!estUuid(id)) return null;
-  const [l] = await lignes<LigneAudit>(base, "SELECT * FROM seo_audits WHERE id = ?", [id]);
+  const [l] = await lignes<LigneAudit>(base, `SELECT ${COLONNES} FROM seo_audits WHERE id = ?`, [id]);
   if (!l) return null;
   const [s] = await lignes<{ id: string; name: string; url: string; client_id: string; client_name: string; site_type: string | null; logo_version: string | null }>(
     base,
@@ -374,7 +416,7 @@ export async function lireAudit(base: Requetable, id: string): Promise<AuditComp
   });
   const [prec] = await lignes<LigneAudit>(
     base,
-    "SELECT * FROM seo_audits WHERE site_id = ? AND status = 'termine' AND requested_at < ? ORDER BY requested_at DESC LIMIT 1",
+    `SELECT ${COLONNES} FROM seo_audits WHERE site_id = ? AND status = 'termine' AND requested_at < ? ORDER BY requested_at DESC LIMIT 1`,
     [l.site_id, l.requested_at],
   );
   const niveauxPrecedents: Record<string, Niveau> = {};
@@ -396,10 +438,37 @@ export async function lireAudit(base: Requetable, id: string): Promise<AuditComp
   };
 }
 
-export async function compterAudits(base: Requetable): Promise<{ termines30j: number; enFile: number }> {
-  const [l] = await lignes<{ t: number; f: number }>(
-    base,
-    `SELECT SUM(status = 'termine' AND finished_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY) AS t, SUM(status IN ('en_attente', 'en_cours')) AS f FROM seo_audits`,
-  );
-  return { termines30j: Number(l?.t ?? 0), enFile: Number(l?.f ?? 0) };
+// ── Rapport complet interactif ────────────────────────────────────────────────
+
+const json = <T>(v: unknown, defaut: T): T => (v === null || v === undefined ? defaut : typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+
+export type RapportAudit = { id: string; siteId: string; contenu: ContenuAudit; coches: string[] };
+
+export async function lireRapport(base: Requetable, id: string): Promise<RapportAudit | null> {
+  if (!estUuid(id)) return null;
+  const [l] = await lignes<{ id: string; site_id: string; report: unknown; report_done: unknown }>(base, "SELECT id, site_id, report, report_done FROM seo_audits WHERE id = ?", [id]);
+  const lu = l ? schemaContenu.safeParse(json<unknown>(l.report, null)) : null;
+  if (!l || !lu?.success) return null;
+  return { id: l.id, siteId: l.site_id, contenu: lu.data, coches: json<string[]>(l.report_done, []) };
+}
+
+/** Coche ou décoche un élément du rapport (seulement un élément qui existe dans ce rapport). */
+export async function cocherRapport(base: Requetable, id: string, element: unknown, fait: unknown): Promise<boolean> {
+  if (typeof element !== "string" || typeof fait !== "boolean") return false;
+  const r = await lireRapport(base, id);
+  if (!r || ![...r.contenu.items, ...r.contenu.seo].some((x) => x.id === element)) return false;
+  // Modification faite par la base elle-même : deux clics rapprochés ne s'écrasent pas.
+  if (fait)
+    await executer(
+      base,
+      "UPDATE seo_audits SET report_done = JSON_ARRAY_APPEND(COALESCE(report_done, JSON_ARRAY()), '$', ?) WHERE id = ? AND NOT JSON_CONTAINS(COALESCE(report_done, JSON_ARRAY()), JSON_QUOTE(?))",
+      [element, id, element],
+    );
+  else
+    await executer(
+      base,
+      "UPDATE seo_audits SET report_done = JSON_REMOVE(report_done, JSON_UNQUOTE(JSON_SEARCH(report_done, 'one', ?))) WHERE id = ? AND JSON_SEARCH(report_done, 'one', ?) IS NOT NULL",
+      [element, id, element],
+    );
+  return true;
 }
