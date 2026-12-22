@@ -86,7 +86,7 @@ function Surveillance(d: DonneesRapport) {
   return [
     H2("Disponibilité et sécurité"),
     V(s.encadre,
-      T(undefined, T(s.gras, "Surveillance : "), `le site est contrôlé automatiquement toutes les 15 minutes${sv.depuis > d.periode.debut ? ` (depuis le ${date(sv.depuis)})` : ""}.`),
+      T(undefined, T(s.gras, "Surveillance : "), `le site est contrôlé automatiquement toutes les 30 minutes${sv.depuis > d.periode.debut ? ` (depuis le ${date(sv.depuis)})` : ""}.`),
       Puce(T(s.gras, "Disponibilité : "), sv.disponibilite === null ? "non mesurée" : `${virgule(sv.disponibilite)} %`,
         sv.pannes ? ` - ${pluriel(sv.pannes, "interruption")} détectée${sv.pannes > 1 ? "s" : ""}, ${duree(sv.minutesPanne)} au total.` : " - aucune interruption détectée."),
       Puce(T(s.gras, "Sécurité : "), sv.securite

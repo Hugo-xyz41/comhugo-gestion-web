@@ -27,9 +27,9 @@ describe("lecture de la réponse de Mozilla Observatory", () => {
   it("note, score, points non réussis triés du plus pénalisant au moins pénalisant", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("/scan")
       ? { error: null, grade: "D", score: 30, scanned_at: "2026-12-18T23:25:12.006Z", tests_failed: 3, tests_passed: 9, tests_quantity: 12 }
-      : { tests: { redirection: { pass: false, score_modifier: -5 }, "content-security-policy": { pass: false, score_modifier: -25 }, cookies: { pass: null, score_modifier: 0 }, "x-frame-options": { pass: true, score_modifier: 0 } } }))));
+      : { tests: { redirection: { pass: false, score_modifier: -5, result: "redirection-off-host-from-http" }, "content-security-policy": { pass: false, score_modifier: -25 }, cookies: { pass: null, score_modifier: 0 }, "x-frame-options": { pass: true, score_modifier: 0 } } }))));
     const r = await observatoryReel("boulangerie.fr");
-    expect(r).toEqual({ ok: true, resultat: { note: "D", score: 30, reussis: 9, rates: 3, total: 12, points: [{ cle: "content-security-policy", malus: -25 }, { cle: "redirection", malus: -5 }], analyseLe: new Date("2026-12-18T23:25:12.006Z") } });
+    expect(r).toEqual({ ok: true, resultat: { note: "D", score: 30, reussis: 9, rates: 3, total: 12, points: [{ cle: "content-security-policy", malus: -25 }, { cle: "redirection", malus: -5, resultat: "redirection-off-host-from-http" }], analyseLe: new Date("2026-12-18T23:25:12.006Z") } });
   });
 
   it("erreur du service ou site injoignable : message clair", async () => {

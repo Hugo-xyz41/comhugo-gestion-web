@@ -20,6 +20,8 @@ export const AGENTS = {
 } as const;
 
 const DELAI_MS = 15_000;
+/** Page d'accueil : 30 secondes, pour ne pas compter un site lent comme hors ligne. */
+const DELAI_PAGE_MS = 30_000;
 const POIDS_MAX = 1_500_000;
 const REDIRECTIONS_MAX = 5;
 
@@ -60,7 +62,8 @@ type Lecture =
   | { ok: false; erreur: string; duree: number; urlFinale: string; redirections: string[] };
 
 /** Lecture d'une adresse publique (jamais une adresse interne), redirections suivies, poids limité. */
-async function lire(adresse: string, options: { agent: keyof typeof AGENTS; accept: string; poidsMax: number }): Promise<Lecture> {
+async function lire(adresse: string, options: { agent: keyof typeof AGENTS; accept: string; poidsMax: number; delaiMs?: number }): Promise<Lecture> {
+  const delai = options.delaiMs ?? DELAI_MS;
   const debut = performance.now();
   const duree = () => Math.round(performance.now() - debut);
   const redirections: string[] = [];
@@ -77,7 +80,7 @@ async function lire(adresse: string, options: { agent: keyof typeof AGENTS; acce
     try {
       const reponse = await fetch(url, {
         redirect: "manual",
-        signal: AbortSignal.timeout(DELAI_MS),
+        signal: AbortSignal.timeout(delai),
         headers: { "User-Agent": AGENTS[options.agent], Accept: options.accept, "Accept-Language": "fr-FR,fr;q=0.9" },
       });
       const emplacement = reponse.headers.get("location");
@@ -108,7 +111,7 @@ async function lire(adresse: string, options: { agent: keyof typeof AGENTS; acce
     } catch (erreur) {
       const e = erreur as { name?: string; cause?: { code?: string } };
       const code = e.cause?.code;
-      const raison = e.name === "TimeoutError" ? "pas de réponse en 15 secondes" : (code && ERREURS[code]) || (code ? `connexion impossible (${code})` : "connexion impossible");
+      const raison = e.name === "TimeoutError" ? `pas de réponse en ${delai / 1000} secondes` : (code && ERREURS[code]) || (code ? `connexion impossible (${code})` : "connexion impossible");
       return { ok: false, erreur: raison, duree: duree(), urlFinale: courante, redirections };
     }
   }
@@ -116,7 +119,7 @@ async function lire(adresse: string, options: { agent: keyof typeof AGENTS; acce
 }
 
 async function visiteReelle(adresse: string, options: { agent: "surveillance" | "google" }): Promise<Visite> {
-  const r = await lire(adresse, { agent: options.agent, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", poidsMax: POIDS_MAX });
+  const r = await lire(adresse, { agent: options.agent, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", poidsMax: POIDS_MAX, delaiMs: DELAI_PAGE_MS });
   if (!r.ok) return r;
   return { ok: true, statut: r.statut, urlFinale: r.urlFinale, redirections: r.redirections, duree: r.duree, corps: r.octets.toString("utf8") };
 }

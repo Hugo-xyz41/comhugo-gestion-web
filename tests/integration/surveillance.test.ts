@@ -61,6 +61,12 @@ describe.skipIf(!URL_TEST)("surveillance des sites sur base réelle", () => {
   const sim = lecteurSimule();
   let serveur = serveurSimule();
   const opts = () => ({ ...prod, lecteur: sim.lecteur, transport: serveur.transport });
+  /** Panne installée : 4 vérifications en échec étalées sur 45 minutes, la dernière maintenant. */
+  const panneInstallee = async (plus: object = {}) => {
+    let r;
+    for (const minutes of [45, 30, 15, 0]) r = await lancerSurveillance(pool, { declenchement: "manuel", ...opts(), ...plus, maintenant: new Date(Date.now() - minutes * 60_000) });
+    return r;
+  };
   const emailsAlerte = async () => lignes<{ subject: string; to_email: string; status: string }>(pool, "SELECT subject, to_email, status FROM outbound_emails WHERE kind = 'alerte' ORDER BY created_at");
 
   beforeAll(async () => {
@@ -105,13 +111,39 @@ describe.skipIf(!URL_TEST)("surveillance des sites sur base réelle", () => {
     expect((await lancerSurveillance(pool, { declenchement: "planifie", maintenant: new Date("2030-05-20T08:15:00Z"), ...opts() })).lance).toBe(true);
   });
 
-  it("une panne : rien au premier échec ; incident et UNE alerte à Hugo au deuxième ; rien de plus ensuite", async () => {
+  it("passages planifiés : un site qui répond est revu toutes les 30 minutes, un site en échec à chaque passage", async () => {
+    const passage = async (heure: string) => {
+      const avant = sim.visites.length;
+      await lancerSurveillance(pool, { declenchement: "planifie", maintenant: new Date(`2030-05-21T${heure}:00Z`), ...opts() });
+      return sim.visites.slice(avant).map((v) => v.replace("surveillance:", "")).sort();
+    };
+    expect(await passage("08:00")).toEqual([A, B]);
+    expect(await passage("08:15")).toEqual([]);
     sim.enPanne(A);
-    let r = await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
-    expect(r).toMatchObject({ bilan: { horsLigne: 1, nouveauxIncidents: 0 } });
+    expect(await passage("08:30")).toEqual([A, B]);
+    expect(await passage("08:45")).toEqual([A]);
+    sim.enLigne(A);
+    expect(await passage("09:00")).toEqual([A, B]);
     expect(serveur.envois).toHaveLength(0);
-    r = await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
-    expect(r).toMatchObject({ bilan: { horsLigne: 1, nouveauxIncidents: 1 } });
+    await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
+  });
+
+  it("coupures passagères : ni incident, ni e-mail (3 échecs puis retour ; clics répétés sur « Vérifier »)", async () => {
+    sim.enPanne(A);
+    for (const minutes of [180, 165, 150]) await lancerSurveillance(pool, { declenchement: "manuel", ...opts(), maintenant: new Date(Date.now() - minutes * 60_000) });
+    sim.enLigne(A);
+    await lancerSurveillance(pool, { declenchement: "manuel", ...opts(), maintenant: new Date(Date.now() - 135 * 60_000) });
+    sim.enPanne(A);
+    for (let n = 0; n < 6; n++) await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
+    sim.enLigne(A);
+    await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
+    expect(await listerIncidents(pool)).toEqual([]);
+    expect(serveur.envois).toHaveLength(0);
+  });
+
+  it("panne durable : incident et UNE alerte à Hugo après 4 échecs sur 45 minutes, comptée depuis le premier échec ; rien de plus ensuite", async () => {
+    sim.enPanne(A);
+    expect(await panneInstallee()).toMatchObject({ bilan: { horsLigne: 1, nouveauxIncidents: 1 } });
     await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
     expect(serveur.envois).toHaveLength(1);
     expect(serveur.envois[0]).toMatchObject({ to: { address: "copie@comhugo.xyz", name: "Hugo Leroy" }, subject: "Alerte : Boulangerie est hors ligne" });
@@ -120,6 +152,8 @@ describe.skipIf(!URL_TEST)("surveillance des sites sur base réelle", () => {
     expect(serveur.envois[0].text).toMatch(/votre client n'a reçu aucun e-mail/);
     const [incident] = await listerIncidents(pool, { ouverts: true });
     expect(incident).toMatchObject({ siteId: siteA, type: "panne", alerte: true, fin: null });
+    expect(Math.round((Date.now() - incident.debut.getTime()) / 60_000)).toBe(45);
+    expect(serveur.envois[0].text).toMatch(/depuis 45 min, malgré plusieurs vérifications/);
     expect(await compterSurveillance(pool)).toMatchObject({ surveilles: 2, horsLigne: 1 });
     // L'alerte n'est jamais comptée parmi les e-mails aux clients.
     expect((await compterEmails(pool)).envoyes30j ?? 0).toBe(0);
@@ -183,16 +217,14 @@ describe.skipIf(!URL_TEST)("surveillance des sites sur base réelle", () => {
   it("préproduction : l'alerte part seulement à l'adresse de test ; développement : rien ne part, la raison est notée", async () => {
     serveur = serveurSimule();
     sim.enPanne(B);
-    await lancerSurveillance(pool, { declenchement: "manuel", ...opts(), environnement: "preproduction", redirection: "test@comhugo.xyz" });
-    await lancerSurveillance(pool, { declenchement: "manuel", ...opts(), environnement: "preproduction", redirection: "test@comhugo.xyz" });
+    await panneInstallee({ environnement: "preproduction", redirection: "test@comhugo.xyz" });
     expect(serveur.envois).toHaveLength(1);
     expect(serveur.envois[0]).toMatchObject({ to: "test@comhugo.xyz", subject: "[PRÉPROD] Alerte : Garage est hors ligne" });
 
     sim.enLigne(B);
     await lancerSurveillance(pool, { declenchement: "manuel", ...opts(), environnement: "development" });
     sim.enPanne(A);
-    await lancerSurveillance(pool, { declenchement: "manuel", ...opts(), environnement: "development" });
-    await lancerSurveillance(pool, { declenchement: "manuel", ...opts(), environnement: "development" });
+    await panneInstallee({ environnement: "development" });
     expect(serveur.envois).toHaveLength(1);
     const [ouvert] = await listerIncidents(pool, { ouverts: true });
     expect(ouvert).toMatchObject({ siteNom: "Boulangerie", alerte: false, noteAlerte: expect.stringMatching(/^Alerte non envoyée/) });
@@ -206,8 +238,7 @@ describe.skipIf(!URL_TEST)("surveillance des sites sur base réelle", () => {
     await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
     expect(await modifierReglagesSurveillance(pool, { alertes: "non" }, auteur)).toMatchObject({ ok: true });
     sim.enPanne(A);
-    await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
-    await lancerSurveillance(pool, { declenchement: "manuel", ...opts() });
+    await panneInstallee();
     expect(serveur.envois).toHaveLength(0);
     expect((await listerIncidents(pool, { ouverts: true }))[0]).toMatchObject({ siteNom: "Boulangerie", noteAlerte: "Alertes par e-mail désactivées dans Règles." });
   });

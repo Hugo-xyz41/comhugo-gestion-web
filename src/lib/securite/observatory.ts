@@ -9,7 +9,8 @@ import { z } from "zod";
 const API = "https://observatory-api.mdn.mozilla.net/api/v2";
 const DELAI_MS = 60_000;
 
-export type PointObservatory = { cle: string; malus: number };
+/** `resultat` : motif précis donné par Mozilla (ex. « hsts-not-implemented ») ; absent des analyses faites avant le 22/12/2026. */
+export type PointObservatory = { cle: string; malus: number; resultat?: string };
 export type ResultatObservatory = {
   note: string;
   score: number;
@@ -31,7 +32,7 @@ const schemaScan = z.object({
   tests_quantity: z.number().nullable(),
 });
 const schemaTests = z.object({
-  tests: z.record(z.object({ pass: z.boolean().nullable(), score_modifier: z.number().nullable().optional() })).default({}),
+  tests: z.record(z.object({ pass: z.boolean().nullable(), score_modifier: z.number().nullable().optional(), result: z.string().nullable().optional() })).default({}),
 });
 
 /** Points contrôlés, expliqués simplement (pour Hugo et pour le client), avec ce qu'il faut faire. */
@@ -77,7 +78,7 @@ export const observatoryReel: OutilObservatory = async (hote) => {
     let points: PointObservatory[] = [];
     try {
       const { tests } = schemaTests.parse(await appel(`${API}/analyze?host=${encodeURIComponent(hote)}`, "GET"));
-      points = Object.entries(tests).filter(([, t]) => t.pass === false).map(([cle, t]) => ({ cle, malus: t.score_modifier ?? 0 })).sort((a, b) => a.malus - b.malus);
+      points = Object.entries(tests).filter(([, t]) => t.pass === false).map(([cle, t]) => ({ cle, malus: t.score_modifier ?? 0, ...(t.result ? { resultat: t.result } : {}) })).sort((a, b) => a.malus - b.malus);
     } catch {
       // Détail indisponible : la note reste valable.
     }

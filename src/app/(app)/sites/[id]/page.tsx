@@ -9,6 +9,8 @@ import { CarteHebergement } from "@/components/fiches/hebergement";
 import { estO2switch, serveursConnus } from "@/lib/metier/hebergement";
 import { lireObservatory, type Observatory } from "@/lib/metier/observatory";
 import { hoteDe, libellePoint, niveauNote, POINTS } from "@/lib/securite/observatory";
+import { solutionsObservatory, type Solutions } from "@/lib/securite/solutions-observatory";
+import { BlocCode } from "@/components/bloc-code";
 import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { ChoixLogo, FaviconsAutomatiques } from "@/components/fiches/choix-logo";
 import { LogoSite } from "@/components/logo-site";
@@ -83,8 +85,8 @@ const SOMMAIRE = [
 
 const TEINTES_NOTE = { bon: "bg-emerald-600", moyen: "bg-amber-500", mauvais: "bg-signal" } as const;
 
-/** Note Mozilla Observatory : lettre, score, points à corriger expliqués. */
-function SecuriteObservatory({ o, url }: { o: Observatory | null; url: string }) {
+/** Note Mozilla Observatory : lettre, score, points à corriger expliqués, avec les pistes WordPress adaptées aux extensions du site. */
+function SecuriteObservatory({ o, url, solutions }: { o: Observatory | null; url: string; solutions: Solutions | null }) {
   if (!o || (!o.note && !o.erreur))
     return <p className="text-sm text-encre-70">Pas encore analysé : l&apos;analyse se fait automatiquement chaque semaine, ou tout de suite avec le bouton ci-dessous.</p>;
   const niveau = niveauNote(o.note);
@@ -105,15 +107,39 @@ function SecuriteObservatory({ o, url }: { o: Observatory | null; url: string })
       {o.erreur && <p className="rounded-lg border border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-950">Dernière analyse impossible : {o.erreur}{o.note ? " (la note affichée est la précédente)." : ""}</p>}
       {o.points.length > 0 && (
         <div>
-          <p className="mb-2 text-sm font-semibold">À corriger (réglages du serveur ou extension de sécurité) :</p>
+          <p className="mb-2 text-sm font-semibold">À corriger, du plus pénalisant au moins pénalisant :</p>
           <ul className="space-y-2">
             {o.points.map((p) => (
               <li key={p.cle} className="rounded-xl border border-filet px-3 py-2 text-sm">
                 <span className="font-semibold">{libellePoint(p.cle)}</span>{p.malus < 0 && <span className="ml-2 text-[12px] font-bold text-signal">{p.malus} points</span>}
                 {POINTS[p.cle] && <span className="block text-encre-70">{POINTS[p.cle].conseil}</span>}
+                {solutions?.parPoint[p.cle] && (
+                  <div className="mt-1.5 flex gap-2 rounded-lg bg-fond px-3 py-2">
+                    <Wrench aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-encre-45" />
+                    <div className="min-w-0 space-y-1 break-words">
+                      <strong className="font-semibold">Sur WordPress</strong>
+                      {solutions.parPoint[p.cle].map((t) => <p key={t}>{t}</p>)}
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {solutions && (
+        <div className="space-y-3 rounded-xl border border-filet bg-fond px-4 py-3 text-sm">
+          <p className="text-[15px] font-bold">Comment corriger sur ce site</p>
+          {!solutions.extensionsConnues && (
+            <p className="rounded-lg border border-amber-500 bg-amber-50 px-3 py-2 text-amber-950">
+              Extensions inconnues : collez les infos « Santé du site » dans <a href="#technique" className="underline underline-offset-4">Informations techniques</a> pour des pistes adaptées à ce site.
+            </p>
+          )}
+          {solutions.methode.map((t) => <p key={t}>{t}</p>)}
+          {solutions.bloc && <BlocCode code={solutions.bloc} />}
+          <ol className="list-decimal space-y-1 pl-5">
+            {solutions.ensuite.map((t) => <li key={t}>{t}</li>)}
+          </ol>
         </div>
       )}
     </div>
@@ -265,7 +291,11 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
       </Carte>
 
       <Carte titre="Sécurité de la configuration (Mozilla Observatory)" id="securite">
-        <SecuriteObservatory o={observatory} url={site.url} />
+        <SecuriteObservatory
+          o={observatory}
+          url={site.url}
+          solutions={solutionsObservatory({ points: observatory?.points ?? [], extensions: fiche.extensions, cms: p?.cms ?? null, theme: p?.theme ?? null, constructeur: p?.constructeur ?? null, serveur: p?.serveur ?? null })}
+        />
         {actif && (
           <div className="mt-4">
             <BoutonRapport action={actionObservatory.bind(null, id)} enCours="Analyse en cours (jusqu'à 1 minute)…" variante="discret">Analyser maintenant</BoutonRapport>

@@ -15,8 +15,14 @@ export const ETATS_DISPONIBILITE: Record<EtatDisponibilite, string> = { en_ligne
 
 /** Au-delà, le site est signalé « lent » (sans incident). */
 export const SEUIL_LENT_MS = 5_000;
-/** Échecs consécutifs avant d'ouvrir un incident (évite les fausses alertes d'une coupure de quelques secondes). */
-export const ECHECS_AVANT_INCIDENT = 2;
+/** Un site qui répond est revu toutes les 30 minutes ; un site en échec est revu à chaque passage (15 minutes). */
+export const MINUTES_ENTRE_VISITES = 30;
+/**
+ * Un incident (et l'alerte à Hugo) seulement après 4 échecs de suite ET environ 45 minutes sans réponse : une lenteur ou une
+ * coupure passagère ne déclenche rien (demande de Hugo du 22/12/2026). 40 minutes en pratique : les passages ne tombent pas à la seconde près.
+ */
+export const ECHECS_AVANT_INCIDENT = 4;
+export const MINUTES_AVANT_INCIDENT = 40;
 
 const ERREUR_AFFICHEE =
   /Error establishing a database connection|Erreur lors de la connexion à la base de données|Il y a eu une erreur critique sur ce site|There has been a critical error on (this|your) website|<b>(Fatal|Parse) error<\/b>|^\s*(Fatal|Parse) error: /im;

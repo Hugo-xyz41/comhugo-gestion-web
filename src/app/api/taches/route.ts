@@ -26,7 +26,7 @@ function secretValide(recu: string, attendu: string): boolean {
  * - contrôles techniques des sites (versions WordPress, extensions, PHP, certificats SSL), une fois par jour également ;
  * - audits SEO : campagne automatique (une fois par mois ou par trimestre, selon les Règles) et traitement de la file d'attente ;
  * - rapport quotidien (une fois par jour, à partir de l'heure réglée, 9 h par défaut), après le calcul des rappels.
- * - surveillance des sites : disponibilité à chaque passage (toutes les 15 minutes), signes de piratage une fois par nuit (à partir de 3 h).
+ * - surveillance des sites : disponibilité toutes les 30 minutes (à chaque passage, 15 minutes, pour un site en échec), signes de piratage une fois par nuit (à partir de 3 h).
  * - Google Search Console (si reliée) : recherches et sitemaps de chaque site, une fois par jour à partir de 6 h.
  *   Contrôles, audits, surveillance et Search Console peuvent durer plusieurs minutes : ils sont lancés en arrière-plan et la réponse n'attend pas leur fin.
  * - e-mails de fin de contrat aux clients (J-90… J-7, Hugo en copie) : SEULEMENT si Hugo a activé l'envoi automatique dans Règles.
