@@ -8,6 +8,8 @@ import {
   evaluerDisponibilite,
   hotesScripts,
   marquerVerifies,
+  MINUTES_AVANT_INCIDENT,
+  MINUTES_ENTRE_VISITES,
   NIVEAUX_SECURITE,
   type Constat,
   type Controle,
@@ -26,9 +28,9 @@ import { echec, estUuid, formaterHorodatage, type Auteur, type ResultatMetier } 
 
 /**
  * Surveillance des sites actifs :
- *  - disponibilité à chaque passage de la tâche planifiée (toutes les 15 minutes) : une visite légère de la page d'accueil ;
+ *  - disponibilité toutes les 30 minutes : une visite légère de la page d'accueil ; un site en échec est revu toutes les 15 minutes ;
  *  - signes de piratage une fois par jour (la nuit) : page d'accueil vue par un visiteur et par Google, comparée à la référence.
- * Un incident s'ouvre après 2 échecs consécutifs (ou dès un signe de piratage) ; Hugo reçoit UNE alerte par incident,
+ * Un incident s'ouvre après 4 échecs de suite étalés sur environ 45 minutes (ou dès un signe de piratage) ; Hugo reçoit UNE alerte par incident,
  * puis un message quand le site revient. Jamais aucun e-mail à un client.
  */
 
@@ -70,17 +72,17 @@ async function alerter(base: Requetable, incident: Incident, texte: { objet: str
 }
 
 /** Ouvre un incident s'il n'y en a pas déjà un du même type pour ce site (la base l'interdit). Renvoie l'incident créé, sinon null. */
-async function ouvrirIncident(base: Requetable, site: SiteSuivi, type: "panne" | "securite", resume: string, details: unknown): Promise<Incident | null> {
+async function ouvrirIncident(base: Requetable, site: SiteSuivi, type: "panne" | "securite", resume: string, details: unknown, debut = new Date()): Promise<Incident | null> {
   const id = randomUUID();
   const r = await executer(
     base,
     `INSERT IGNORE INTO monitoring_incidents (id, site_id, kind, summary, details, started_at, open_key, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3), ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
-    [id, site.id, type, resume.slice(0, 500), details === undefined ? null : JSON.stringify(details), `${site.id}:${type}`],
+     VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+    [id, site.id, type, resume.slice(0, 500), details === undefined ? null : JSON.stringify(details), debut, `${site.id}:${type}`],
   );
   if (r.affectedRows !== 1) return null;
   await journaliser(base, { action: type === "panne" ? "site_hors_ligne" : "site_suspect", entite: { type: "site", id: site.id }, details: { libelle: `${site.nom} : ${resume}`.slice(0, 300), client_id: site.clientId } });
-  return { id, siteId: site.id, type, resume, debut: new Date(), alerteEnvoyee: false };
+  return { id, siteId: site.id, type, resume, debut, alerteEnvoyee: false };
 }
 
 async function fermerIncident(base: Requetable, siteId: string, type: "panne" | "securite", parUtilisateur: string | null = null): Promise<(Incident & { fin: Date }) | null> {
@@ -112,23 +114,26 @@ export function dureeLisible(ms: number): string {
 
 export type BilanSurveillance = { sites: number; enLigne: number; lents: number; horsLigne: number; nouveauxIncidents: number; retablis: number };
 
-async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur, options: OptionsMessage): Promise<{ controle: Controle; nouveau: boolean; retabli: boolean }> {
+async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur, options: OptionsMessage, maintenant: Date): Promise<{ controle: Controle; nouveau: boolean; retabli: boolean }> {
   const controle = evaluerDisponibilite(await lecteur(site.url, { agent: "surveillance" }));
   await executer(
     base,
-    `INSERT INTO site_monitoring (site_id, status, failures, http_status, response_ms, error, final_url, checked_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))
-     ON DUPLICATE KEY UPDATE status = VALUES(status), failures = IF(VALUES(failures) = 0, 0, failures + 1), http_status = VALUES(http_status),
+    `INSERT INTO site_monitoring (site_id, status, failures, failing_since, http_status, response_ms, error, final_url, checked_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))
+     ON DUPLICATE KEY UPDATE status = VALUES(status), failures = IF(VALUES(failures) = 0, 0, failures + 1),
+       failing_since = IF(VALUES(failing_since) IS NULL, NULL, COALESCE(failing_since, VALUES(failing_since))), http_status = VALUES(http_status),
        response_ms = VALUES(response_ms), error = VALUES(error), final_url = VALUES(final_url), checked_at = VALUES(checked_at), updated_at = VALUES(updated_at)`,
-    [site.id, controle.etat, controle.ok ? 0 : 1, controle.statut, controle.duree, controle.erreur?.slice(0, 300) ?? null, controle.urlFinale.slice(0, 2048)],
+    [site.id, controle.etat, controle.ok ? 0 : 1, controle.ok ? null : maintenant, controle.statut, controle.duree, controle.erreur?.slice(0, 300) ?? null, controle.urlFinale.slice(0, 2048), maintenant],
   );
-  await executer(base, "INSERT INTO monitoring_checks (site_id, checked_at, ok, http_status, response_ms) VALUES (?, UTC_TIMESTAMP(3), ?, ?, ?)", [
-    site.id, controle.ok ? 1 : 0, controle.statut, controle.duree,
+  await executer(base, "INSERT INTO monitoring_checks (site_id, checked_at, ok, http_status, response_ms) VALUES (?, ?, ?, ?, ?)", [
+    site.id, maintenant, controle.ok ? 1 : 0, controle.statut, controle.duree,
   ]);
   if (!controle.ok) {
-    const [etat] = await lignes<{ failures: number }>(base, "SELECT failures FROM site_monitoring WHERE site_id = ?", [site.id]);
-    if (Number(etat?.failures ?? 0) < ECHECS_AVANT_INCIDENT) return { controle, nouveau: false, retabli: false };
-    const incident = await ouvrirIncident(base, site, "panne", controle.erreur ?? "site injoignable", { statut: controle.statut, erreur: controle.erreur });
+    const [etat] = await lignes<{ failures: number; failing_since: Date | null }>(base, "SELECT failures, failing_since FROM site_monitoring WHERE site_id = ?", [site.id]);
+    const depuis = etat?.failing_since ?? maintenant;
+    if (Number(etat?.failures ?? 0) < ECHECS_AVANT_INCIDENT || maintenant.getTime() - depuis.getTime() < MINUTES_AVANT_INCIDENT * 60_000) return { controle, nouveau: false, retabli: false };
+    const incident = await ouvrirIncident(base, site, "panne", controle.erreur ?? "site injoignable", { statut: controle.statut, erreur: controle.erreur }, depuis);
+    const duree = dureeLisible(maintenant.getTime() - depuis.getTime());
     if (!incident) return { controle, nouveau: false, retabli: false };
     const objet = `Alerte : ${site.nom} est hors ligne`;
     await alerter(base, incident, {
@@ -136,9 +141,9 @@ async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur
       html: gabaritInterne({
         objet,
         apercu: `Problème constaté : ${controle.erreur ?? "site injoignable"}.`,
-        bandeau: { emoji: "🚨", surtitre: "Alerte surveillance", titre: `${site.nom} est hors ligne`, soustitre: "Le site ne répond plus normalement depuis au moins deux vérifications.", ton: "rouge" },
+        bandeau: { emoji: "🚨", surtitre: "Alerte surveillance", titre: `${site.nom} est hors ligne`, soustitre: `Le site ne répond plus normalement depuis ${duree}, malgré plusieurs vérifications.`, ton: "rouge" },
         blocs: [
-          { type: "faits", lignes: [["Site", `**${site.nom}**\n${site.url}`], ["Client", site.clientNom], ["Problème constaté", controle.erreur ?? "site injoignable"], ["Constaté le", formaterHorodatage(incident.debut)]] },
+          { type: "faits", lignes: [["Site", `**${site.nom}**\n${site.url}`], ["Client", site.clientNom], ["Problème constaté", controle.erreur ?? "site injoignable"], ["Hors ligne depuis le", formaterHorodatage(incident.debut)]] },
           { type: "texte", html: "🔔 Vous recevrez un message dès qu'il sera de nouveau en ligne." },
           ...(lien(options) ? [{ type: "bouton" as const, libelle: "Voir la surveillance", lien: lien(options), ton: "rouge" as const }] : []),
         ],
@@ -147,7 +152,7 @@ async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur
       corps: [
         "Bonjour Hugo,",
         "",
-        `Le site **${site.nom}** (${site.url}) ne répond plus normalement depuis au moins deux vérifications.`,
+        `Le site **${site.nom}** (${site.url}) ne répond plus normalement depuis ${duree}, malgré plusieurs vérifications.`,
         "",
         `Problème constaté : ${controle.erreur ?? "site injoignable"}.`,
         `Client : ${site.clientNom}.`,
@@ -210,7 +215,21 @@ async function avecVerrou<T>(base: Pool, verrou: string, travail: () => Promise<
 
 export type ResultatSurveillance = { lance: true; bilan: BilanSurveillance } | { lance: false; raison: string };
 
-/** Vérifie la disponibilité de tous les sites suivis (ou d'un seul). Tâche planifiée : au plus une fois toutes les 10 minutes. */
+/** Sites à revoir à ce passage : jamais vus, en échec, ou vus il y a environ 30 minutes (5 minutes de marge : les passages ne sont pas à la seconde près). */
+async function sitesAVoir(base: Requetable, maintenant: Date): Promise<SiteSuivi[]> {
+  const recents = await lignes<{ site_id: string }>(
+    base,
+    "SELECT site_id FROM site_monitoring WHERE failures = 0 AND checked_at > ? - INTERVAL ? MINUTE",
+    [maintenant, MINUTES_ENTRE_VISITES - 5],
+  );
+  const vus = new Set(recents.map((l) => l.site_id));
+  return (await sitesSuivis(base)).filter((s) => !vus.has(s.id));
+}
+
+/**
+ * Vérifie la disponibilité des sites suivis (ou d'un seul). Bouton : tous les sites. Tâche planifiée : seulement ceux à revoir,
+ * au plus une fois toutes les 10 minutes.
+ */
 export async function lancerSurveillance(
   base: Pool,
   options: OptionsSurveillance & { declenchement: "planifie" | "manuel"; siteId?: string } = { declenchement: "planifie" },
@@ -232,10 +251,10 @@ export async function lancerSurveillance(
     );
     const bilan: BilanSurveillance = { sites: 0, enLigne: 0, lents: 0, horsLigne: 0, nouveauxIncidents: 0, retablis: 0 };
     try {
-      const sites = await sitesSuivis(base, options.siteId);
+      const sites = options.declenchement === "planifie" ? await sitesAVoir(base, maintenant) : await sitesSuivis(base, options.siteId);
       const lecteur = options.lecteur ?? LECTEUR_REEL;
       for (let i = 0; i < sites.length; i += PARALLELE) {
-        const lot = await Promise.all(sites.slice(i, i + PARALLELE).map((s) => controlerSite(base, s, lecteur, options)));
+        const lot = await Promise.all(sites.slice(i, i + PARALLELE).map((s) => controlerSite(base, s, lecteur, options, maintenant)));
         for (const r of lot) {
           bilan.sites++;
           bilan[({ en_ligne: "enLigne", lent: "lents", hors_ligne: "horsLigne" } as const)[r.controle.etat]]++;

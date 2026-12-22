@@ -420,9 +420,9 @@ export default async function PageRegles() {
 
       <Carte titre="Surveillance des sites — réglable" id="surveillance">
         <div className="mb-5 rounded-lg bg-fond px-4 py-3 text-sm leading-relaxed text-encre-70">
-          Aujourd&apos;hui : disponibilité vérifiée toutes les 15 minutes, analyse des signes de piratage chaque nuit ; alerte par e-mail{" "}
-          {fort(r.alertesSurveillance ? `envoyée à ${r.destinataireRapport || adresseRapport || "votre adresse"}` : "désactivée")}. Un incident s&apos;ouvre après deux
-          vérifications en échec de suite (une coupure de quelques secondes ne déclenche rien). Jamais aucun message à un client.
+          Aujourd&apos;hui : disponibilité vérifiée toutes les 30 minutes (15 si le site ne répond pas), analyse des signes de piratage chaque nuit ; alerte par e-mail{" "}
+          {fort(r.alertesSurveillance ? `envoyée à ${r.destinataireRapport || adresseRapport || "votre adresse"}` : "désactivée")}. Un incident s&apos;ouvre après quatre
+          vérifications en échec de suite, soit environ 45 minutes (une lenteur ou une coupure passagère ne déclenche rien). Jamais aucun message à un client.
         </div>
         <FormulaireReglagesSurveillance action={actionReglagesSurveillance} initial={r.alertesSurveillance ? "oui" : "non"} />
       </Carte>

@@ -100,7 +100,7 @@ export default async function PageSurveillance() {
         titre="Surveillance des sites"
         actions={<BoutonRapport action={actionVerifierDisponibilite.bind(null, null)} enCours="Vérification…" variante="principal">Vérifier tous les sites maintenant</BoutonRapport>}
       >
-        Toutes les 15 minutes, l&apos;application vérifie que chaque site actif répond normalement. Chaque nuit (à partir de {HEURE_ANALYSE} h), elle analyse sa page
+        Toutes les 30 minutes, l&apos;application vérifie que chaque site actif répond normalement ; un site qui ne répond pas est revu toutes les 15 minutes, et l&apos;alerte part après environ 45 minutes sans réponse. Chaque nuit (à partir de {HEURE_ANALYSE} h), elle analyse sa page
         d&apos;accueil, vue par un visiteur et par Google, à la recherche de signes connus de piratage.{" "}
         {reglages.alertesSurveillance ? "Vous êtes prévenu par e-mail (une seule fois par incident), puis quand le site revient." : "Alertes par e-mail désactivées (Règles)."}{" "}
         Vos clients ne reçoivent jamais rien.

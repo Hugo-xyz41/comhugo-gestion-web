@@ -419,7 +419,13 @@ Décision de Hugo du 14/12/2026 : **nouvelle règle** — le modèle HTML de fin
   - Fiche du site : carte « Sécurité de la configuration » (raccourci « Sécurité ») avec la note, les points à corriger expliqués en français et le lien vers le détail chez Mozilla.
   - Rapport de maintenance : case « Ajouter la note de sécurité Mozilla Observatory » (décochée par défaut) ; section « Sécurité de la configuration » dans le PDF.
   - Migration 031 (`site_observatory`, dernière analyse par site).
-- [ ] Essai par Hugo en préproduction, puis fusion et publication (v0.19.0) par Hugo
+- [x] v0.18.0 et v0.19.0 publiées par Hugo (v0.19.0 vérifiée en production)
+- [x] Fausses alertes « hors ligne » (branche `correctif/alertes-hors-ligne`, 22/12/2026), demande de Hugo : trop d'e-mails « hors ligne » puis « de nouveau en ligne » 10 minutes après. Avant : 2 échecs à 15 minutes d'écart, 15 secondes d'attente.
+  - Site qui répond : visité toutes les 30 minutes au lieu de 15 ; site en échec : revu toutes les 15 minutes. La page d'accueil a 30 secondes pour répondre.
+  - Incident et alerte seulement après 4 échecs de suite sur environ 45 minutes (une vraie panne est donc signalée 45 minutes à 1 h 15 après son début) ; durée comptée depuis le premier échec. Le bouton « Vérifier » ne raccourcit pas ce délai.
+  - Une coupure courte n'est plus un incident, donc plus comptée comme interruption dans le rapport client. Les anciens incidents restent dans l'historique.
+  - Migration 032 (`site_monitoring.failing_since`).
+- [ ] Fusion et publication (v0.19.1) par Hugo
 - [x] Pleine largeur (branche `fonction/pleine-largeur`) : contenu sur tout l'écran avec marges qui grandissent avec l'écran, titres de page en bandeau d'un bord à l'autre (formes décoratives), bandeaux `Bandeau` (sombre, teinté, clair), cartes plus aérées ; accueil (bandeau sombre + maintenances sur fond teinté), Clients (cartes en grille), Prestations (bloc date coloré selon l'urgence, emblème de formule, 2 colonnes), E-mails (filtres et recherche en bandeau), Rappels (« Comment ça marche » en bandeau sombre) ; formulaires centrés
 - [x] Prospection : entonnoir cliquable par étape (bandeau teinté) avec recherche, relances à faire en bandeau sombre, prospects en cartes ; SEO : bandeau sombre de chiffres (note moyenne, sites audités, répartition, file, connexions Google), sites en cartes avec note en anneau, connexions Google côte à côte
 - [x] Règles : bandeau sombre « En un coup d'œil » (6 réglages clés cliquables), barre de raccourcis collante, cartes deux par deux sur grand écran ; Formules : bandeau bleu (vitrines) et violet (boutiques), cartes de tarif par niveau (en-tête coloré, emblème, prix, prestations incluses cochées)
