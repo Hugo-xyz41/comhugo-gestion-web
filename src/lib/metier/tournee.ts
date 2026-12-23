@@ -20,6 +20,8 @@ export type SiteTournee = {
   clientId: string;
   clientNom: string;
   formule: string | null;
+  /** Autres sites du réseau multisite, mis à jour en même temps. */
+  rattaches: string[];
   derniereMaj: string | null;
   jours: number | null;
   niveau: NiveauFraicheur;
@@ -39,7 +41,7 @@ const CODES_A_MASQUER = new Set(["fiche_vide", "extensions_retard"]);
 
 export async function tourneeMaintenance(base: Requetable, aujourdhui = aujourdhuiParis()): Promise<Tournee> {
   const debutMois = `${aujourdhui.slice(0, 7)}-01`;
-  const [sites, majs, interventions, extensions, failles] = await Promise.all([
+  const [sites, majs, interventions, extensions, failles, rattaches] = await Promise.all([
     lignes<{ id: string; name: string; url: string; client_id: string; client_name: string; plan_name: string | null }>(
       base,
       `SELECT s.id, s.name, s.url, c.id AS client_id, c.name AS client_name,
@@ -58,6 +60,7 @@ export async function tourneeMaintenance(base: Requetable, aujourdhui = aujourdh
       "SELECT site_id, name, version, latest_version, directory_status, wporg_slug FROM site_plugins ORDER BY name",
     ),
     lireFailles(base),
+    lignes<{ network_id: string; name: string }>(base, "SELECT network_id, name FROM sites WHERE network_id IS NOT NULL AND archived_at IS NULL ORDER BY name"),
   ]);
   const alertesParSite = new Map(interventions.map((i) => [i.siteId, i.alertes]));
   const emails = await Promise.all(sites.map((s) => apercuEmailMiseAJour(base, s.id, aujourdhui)));
@@ -82,6 +85,7 @@ export async function tourneeMaintenance(base: Requetable, aujourdhui = aujourdh
       clientId: s.client_id,
       clientNom: s.client_name,
       formule: s.plan_name,
+      rattaches: rattaches.filter((r) => r.network_id === s.id).map((r) => r.name),
       derniereMaj: derniere,
       jours: f.jours,
       niveau: f.niveau,

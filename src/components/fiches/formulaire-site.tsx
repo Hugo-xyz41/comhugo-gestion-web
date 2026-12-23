@@ -13,8 +13,12 @@ export function FormulaireSite(props: {
   annuler: string;
   bouton: string;
   contacts: { valeur: string; libelle: string }[];
+  /** Sites principaux possibles (même client) ; vide : rien à proposer. */
+  reseaux: { valeur: string; libelle: string }[];
+  /** Ce site est déjà le site principal d'un réseau : il ne peut pas être rattaché à un autre. */
+  principal?: boolean;
 }) {
-  const { contacts, ...cadre } = props;
+  const { contacts, reseaux, principal = false, ...cadre } = props;
   return (
     <CadreFormulaire {...cadre}>
       {(valeur, erreur) => (
@@ -38,6 +42,13 @@ export function FormulaireSite(props: {
             <Champ libelle="Date de création ou de reprise" name="date_debut" type="date" min="1990-01-01" max="2100-12-31"
               defaultValue={valeur("date_debut")} erreur={erreur("date_debut")} />
           </Grille>
+          {principal ? (
+            <p className="rounded-xl bg-fond px-4 py-3 text-sm text-encre-70">Ce site est le site principal d&apos;un réseau WordPress multisite : il porte la maintenance de tous les sites du réseau.</p>
+          ) : reseaux.length > 0 && (
+            <Liste libelle="Réseau WordPress multisite" name="reseau" defaultValue={valeur("reseau")} erreur={erreur("reseau")}
+              options={[{ valeur: "", libelle: "Non : site indépendant, ou site principal du réseau" }, ...reseaux]}
+              aide="Site rattaché : la maintenance (contrat, échéance, mises à jour) est celle du site principal. Sécurité, SEO et surveillance restent propres à ce site." />
+          )}
           <ZoneTexte libelle="Notes" name="notes" defaultValue={valeur("notes")} erreur={erreur("notes")} maxLength={5000} />
         </>
       )}

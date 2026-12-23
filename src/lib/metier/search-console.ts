@@ -8,6 +8,7 @@ import { chiffrer, dechiffrer } from "@/lib/securite/chiffrement";
 import { adresseEssai } from "@/lib/surveillance/lecture";
 import { aujourdhuiParis } from "./dates";
 import { heureParis } from "./rappels";
+import { perimetreDuSite } from "./reseau";
 import { echec, estUuid, type Auteur, type ResultatMetier } from "./validation";
 
 /**
@@ -130,7 +131,7 @@ export async function actualiserSearchConsole(
             await enregistrer(base, s.id, null, null, "Aucune propriété Search Console accessible pour ce site : ajoutez le compte de service comme utilisateur de la propriété.");
             continue;
           }
-          const r = await client.donnees(propriete.adresse, jour);
+          const r = await client.donnees(propriete.adresse, jour, await perimetreDuSite(base, s.id));
           if (r.ok) bilan.avecDonnees++;
           else bilan.erreurs++;
           await enregistrer(base, s.id, propriete.adresse, r.ok ? r.donnees : null, r.ok ? null : r.erreur);

@@ -31,6 +31,8 @@ export type SiteApercu = {
   derniereMaj: string | null;
   surveillance: "en_ligne" | "lent" | "hors_ligne" | null;
   contrats: ContratApercu[];
+  /** Réseau multisite : nom du site principal, qui porte la maintenance. */
+  reseauNom: string | null;
 };
 
 export type ApercuClient = {
@@ -49,10 +51,11 @@ export async function apercuClient(base: Requetable, clientId: string, aujourdhu
   const [contacts, sites, contrats] = await Promise.all([
     lignes<{ first_name: string | null; last_name: string; email: string | null; phone: string | null }>(
       base, "SELECT first_name, last_name, email, phone FROM contacts WHERE client_id = ? AND archived_at IS NULL ORDER BY created_at LIMIT 6", [clientId]),
-    lignes<{ id: string; name: string; url: string; site_type: string | null; started_on: string | Date | null; start_kind: "creation" | "reprise" | null; maj: string | Date | null; status: SiteApercu["surveillance"] }>(
+    lignes<{ id: string; name: string; url: string; site_type: string | null; started_on: string | Date | null; start_kind: "creation" | "reprise" | null; maj: string | Date | null; status: SiteApercu["surveillance"]; network_name: string | null }>(
       base,
       `SELECT s.id, s.name, s.url, s.site_type, s.started_on, s.start_kind,
-              (SELECT MAX(u.done_on) FROM site_updates u WHERE u.site_id = s.id) AS maj,
+              (SELECT MAX(u.done_on) FROM site_updates u WHERE u.site_id IN (s.id, s.network_id)) AS maj,
+              (SELECT n.name FROM sites n WHERE n.id = s.network_id) AS network_name,
               (SELECT m.status FROM site_monitoring m WHERE m.site_id = s.id) AS status
          FROM sites s WHERE s.client_id = ? AND s.archived_at IS NULL ORDER BY s.name`,
       [clientId],
@@ -75,7 +78,7 @@ export async function apercuClient(base: Requetable, clientId: string, aujourdhu
     nom: client.name,
     contacts: contacts.map((c) => ({ nom: [c.first_name, c.last_name].filter(Boolean).join(" "), email: c.email, telephone: c.phone })),
     sites: sites.map((s) => ({
-      id: s.id, nom: s.name, url: s.url, type: s.site_type, debut: iso(s.started_on), typeDebut: s.start_kind, derniereMaj: iso(s.maj), surveillance: s.status,
+      id: s.id, nom: s.name, url: s.url, type: s.site_type, debut: iso(s.started_on), typeDebut: s.start_kind, derniereMaj: iso(s.maj), surveillance: s.status, reseauNom: s.network_name,
       contrats: contrats.filter((c) => c.site_id === s.id).map((c) => {
         const etat = etatPeriode({ etape: c.stage, echeance: iso(c.ends_on)!, limiteDevis: iso(c.quote_deadline)! }, aujourdhui);
         return {

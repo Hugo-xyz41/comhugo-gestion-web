@@ -180,6 +180,16 @@ export function BadgeTypeSite({ type }: { type: TypeSite | null }) {
   );
 }
 
+/** Site d'un réseau WordPress multisite : le site principal porte la maintenance, les autres la partagent. */
+export function BadgeReseau({ reseauNom, nbRattaches }: { reseauNom: string | null; nbRattaches: number }) {
+  if (!reseauNom && !nbRattaches) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-900 ring-1 ring-indigo-600/25">
+      {reseauNom ? `Multisite de ${reseauNom}` : `Multisite · ${nbRattaches + 1} sites`}
+    </span>
+  );
+}
+
 /** Légende du code couleur. */
 export function LegendeSites() {
   return (

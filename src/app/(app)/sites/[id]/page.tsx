@@ -11,13 +11,15 @@ import { lireObservatory, type Observatory } from "@/lib/metier/observatory";
 import { hoteDe, libellePoint, niveauNote, POINTS } from "@/lib/securite/observatory";
 import { solutionsObservatory, type Solutions } from "@/lib/securite/solutions-observatory";
 import { MarcheASuivre, Precautions } from "@/components/guide-securite";
-import { BadgeArchive, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
+import { BadgeArchive, BadgeReseau, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { ChoixLogo, FaviconsAutomatiques } from "@/components/fiches/choix-logo";
 import { LogoSite } from "@/components/logo-site";
 import { ListeAlertes } from "@/components/technique";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
 import { lireSite } from "@/lib/metier/sites";
+import { lireReseau } from "@/lib/metier/reseau";
+import { TableauReseau } from "@/components/reseau-site";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
@@ -190,7 +192,10 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const site = await lireSite(db(), id);
   if (!site) notFound();
-  const [fiche, audits, misesAJour, gsc, gscEtat, prestations, apercuMaj] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db()), listerPrestationsSite(db(), id), apercuEmailMiseAJour(db(), id)]);
+  // Site rattaché à un multisite : la maintenance affichée est celle du site principal, plus ses éventuelles prestations propres.
+  const principalId = site.reseau ?? id;
+  const [fiche, audits, misesAJour, gsc, gscEtat, propres, apercuMaj, reseau, communes] = await Promise.all([lireFicheTechnique(db(), id), auditsDuSite(db(), id), listerMisesAJour(db(), id), searchConsoleDuSite(db(), id), etatSearchConsole(db()), listerPrestationsSite(db(), id), apercuEmailMiseAJour(db(), id), lireReseau(db(), id), site.reseau ? listerPrestationsSite(db(), site.reseau) : []]);
+  const prestations = [...communes.filter((x) => !x.archiveLe), ...propres];
   const faviconAuto = !site.logo && !site.archiveLe && !site.clientArchive ? (await faviconsAChercher(db(), id)).map((x) => x.id) : [];
   const aujourdhui = aujourdhuiParis();
   const derniereMaj = misesAJour[0] ?? null;
@@ -239,6 +244,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         </span>
         <span className="mt-2 flex flex-wrap items-center gap-2">
           <BadgeTypeSite type={site.type_site} />
+          {reseau && <a href="#reseau"><BadgeReseau reseauNom={site.reseauNom} nbRattaches={site.nbRattaches} /></a>}
           {site.heberge && <RepereHeberge />}
           {site.archiveLe && <BadgeArchive />}
           <PastilleMiseAJour derniere={derniereMaj} aujourdhui={aujourdhui} />
@@ -257,6 +263,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
       </TitrePage>
 
       {actif && <BoutonMiseAJourEmail apercu={apercuMaj} action={actionMiseAJourAvecEmail.bind(null, id)} />}
+      {actif && reseau && <p className="-mt-3 px-2 text-sm text-encre-70">Multisite : une seule mise à jour vaut pour les {reseau.sites.length} sites du réseau, et un seul e-mail part au client (au nom de {reseau.principal.nom}).</p>}
 
       <FaviconsAutomatiques sites={faviconAuto} chercher={actionChercherFavicon} enregistrer={actionLogo} />
 
@@ -279,8 +286,23 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         )}
       </nav>
 
+      {reseau && (
+        <Carte titre={`Réseau WordPress multisite (${reseau.sites.length} sites)`} id="reseau"
+          actions={actif && <LienBouton href={`/clients/${site.clientId}/sites/nouveau?reseau=${principalId}`} variante="discret">Ajouter un site au réseau</LienBouton>}>
+          <TableauReseau reseau={reseau} siteId={id} />
+        </Carte>
+      )}
+      {!reseau && actif && (
+        <p id="reseau" className="px-2 text-sm text-encre-70">
+          Ce WordPress est un multisite ?{" "}
+          <Link href={`/clients/${site.clientId}/sites/nouveau?reseau=${id}`} className="font-semibold text-encre underline underline-offset-4">Ajouter un autre site du réseau</Link>{" "}
+          : la maintenance de ce site vaudra pour tous.
+        </p>
+      )}
+
+      {site.reseau && <p className="px-2 text-sm text-encre-70">La maintenance ci-dessous est celle du réseau : elle est portée par <Link href={`/sites/${site.reseau}#maintenance`} className="font-semibold text-encre underline underline-offset-4">{site.reseauNom}</Link> et se renouvelle à la même date pour tous les sites.</p>}
       <MaintenanceSite prestations={enCours} archivees={prestations.filter((x) => x.archiveLe)} modifiable={actif}
-        ajout={actif ? `/prestations/nouvelle?site=${id}&depuis=site` : null}
+        ajout={actif ? `/prestations/nouvelle?site=${principalId}&depuis=site` : null}
         suivi={{ fils, effets: effetsEtapes(reglages.arret), cocher: actionCocherRelance.bind(null, id), aujourdhui }} />
 
       <Carte titre="Hébergement et nom de domaine" id="hebergement">
@@ -292,6 +314,13 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
       </Carte>
 
       <Carte titre="Sécurité de la configuration (Mozilla Observatory)" id="securite">
+        {reseau && (
+          <p className="mb-4 rounded-lg border border-indigo-600/25 bg-indigo-50 px-3 py-2 text-sm text-indigo-950">
+            Multisite : la note est propre à ce site, mais le fichier .htaccess est commun à tout le réseau. Faites chaque correction une seule fois, dans le
+            dossier du site principal ({reseau.principal.nom}), puis relancez l&apos;analyse de chaque site. Avant d&apos;ajouter « Strict-Transport-Security »,
+            vérifiez que tous les sites du réseau s&apos;ouvrent bien en https. Certains réglages d&apos;extensions se trouvent dans « Mes sites › Admin du réseau ».
+          </p>
+        )}
         <SecuriteObservatory
           o={observatory}
           url={site.url}
@@ -357,6 +386,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
       >
         {p ? (
           <div className="space-y-6">
+            {fiche.heriteDe?.profil && <p className="text-sm text-encre-70">Multisite : ce qui n&apos;est pas rempli pour ce site vient de la fiche de <Link href={`/sites/${principalId}#technique`} className="font-semibold text-encre underline underline-offset-4">{site.reseauNom}</Link>.</p>}
             <p className="text-sm text-encre-45">
               {p.verifieLe ? `Dernière vérification complète : ${formaterDate(p.verifieLe)}` : "Jamais vérifiée entièrement."} · Modifiée le {formaterHorodatage(p.modifieLe)}
             </p>
@@ -397,7 +427,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
                 <Info libelle="Notes">{p.notes && <span className="whitespace-pre-line">{p.notes}</span>}</Info>
               </dl>
             )}
-            <BoutonTechnique action={actionVerifiee.bind(null, id)} enCours="Enregistrement…">J&apos;ai tout vérifié aujourd&apos;hui</BoutonTechnique>
+            {!site.reseau && <BoutonTechnique action={actionVerifiee.bind(null, id)} enCours="Enregistrement…">J&apos;ai tout vérifié aujourd&apos;hui</BoutonTechnique>}
           </div>
         ) : (
           <Vide>Fiche technique vide. Remplissez-la à la main ou collez les infos « Santé du site » ci-dessous.</Vide>
@@ -413,6 +443,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
         titre={`Extensions WordPress (${fiche.extensions.length})`}
         actions={<LienBouton href={`/sites/${id}/extensions/nouvelle`} variante="discret">Ajouter une extension</LienBouton>}
       >
+        {fiche.heriteDe?.extensions && <p className="mb-3 text-sm text-encre-70">Multisite : les extensions sont celles du réseau, enregistrées sur <Link href={`/sites/${principalId}#extensions`} className="font-semibold text-encre underline underline-offset-4">{site.reseauNom}</Link>. Collez la « Santé du site » de ce site ci-dessus pour garder ici sa propre liste d&apos;extensions actives.</p>}
         {fiche.extensions.length === 0 ? (
           <Vide>Aucune extension enregistrée.</Vide>
         ) : (
@@ -431,7 +462,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
                 {fiche.extensions.map((e) => (
                   <tr key={e.id} className="border-b border-filet/60 align-top">
                     <td className="py-2.5 pr-4">
-                      <Link href={`/sites/${id}/extensions/${e.id}`} className="font-medium hover:underline">{e.nom}</Link>
+                      <Link href={`/sites/${e.siteId}/extensions/${e.id}`} className="font-medium hover:underline">{e.nom}</Link>
                       {e.commentaires && <p className="text-[13px] text-encre-45">{e.commentaires}</p>}
                     </td>
                     <td className="py-2.5 pr-4">{e.version ?? "—"}</td>
@@ -451,7 +482,7 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
             </table>
           </div>
         )}
-        {(fiche.extensions.length > 0 || fiche.profil?.wpVersion || fiche.profil?.theme) && (
+        {!fiche.heriteDe?.extensions && (fiche.extensions.length > 0 || fiche.profil?.wpVersion || fiche.profil?.theme) && (
           <div className="mt-4 border-t border-filet pt-4">
             <BoutonViderExtensions action={actionViderExtensions.bind(null, id)} nombre={fiche.extensions.length} />
           </div>

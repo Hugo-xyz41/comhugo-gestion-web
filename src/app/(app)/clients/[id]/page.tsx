@@ -7,7 +7,7 @@ import { dateCourte } from "@/components/echeances";
 import { delaiCourt, tonEcheance } from "@/lib/metier/tableau";
 import { formaterMontant } from "@/lib/metier/montants";
 import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
-import { BadgeArchive, BadgeEtat, BadgeStatut, BadgeTypeSite, Carte, COULEURS_SITE, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
+import { BadgeArchive, BadgeEtat, BadgeReseau, BadgeStatut, BadgeTypeSite, Carte, COULEURS_SITE, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { LogoSite } from "@/components/logo-site";
 import { exigerSession } from "@/lib/auth/requete";
 import { db } from "@/lib/db";
@@ -158,6 +158,7 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
                   <p className="flex flex-wrap items-center gap-2">
                     <Link href={`/sites/${s.id}`} className={`text-[18px] font-bold tracking-tight hover:underline ${s.archiveLe ? "text-encre-45" : ""}`}>{s.nom}</Link>
                     <BadgeTypeSite type={s.type_site} />
+                    <BadgeReseau reseauNom={s.reseauNom} nbRattaches={s.nbRattaches} />
                     {s.heberge && <RepereHeberge />}
                     {s.archiveLe && <BadgeArchive />}
                   </p>
@@ -187,8 +188,13 @@ export default async function PageClient({ params }: { params: Promise<{ id: str
                   </div>
                 )}
                </div>
+                {s.reseau && (
+                  <p className="mt-3 rounded-xl bg-fond px-3 py-2 text-sm text-encre-70">
+                    Maintenance commune au réseau : elle est suivie sur <Link href={`/sites/${s.reseau}#maintenance`} className="font-semibold text-encre underline underline-offset-4">{s.reseauNom}</Link>.
+                  </p>
+                )}
                 <PrestationsSite prestations={prestations.filter((p) => p.siteId === s.id)}
-                  ajout={modifiable && !s.archiveLe ? `/prestations/nouvelle?site=${s.id}` : null} />
+                  ajout={modifiable && !s.archiveLe && !s.reseau ? `/prestations/nouvelle?site=${s.id}` : null} />
               </li>
             ))}
           </ul>

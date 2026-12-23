@@ -357,6 +357,9 @@ async function controlerPrestation(
   if (site.clientArchive) return { erreur: "Ce client est archivé : restaurez-le pour modifier ses prestations.", champs, siteType: null, prixFormule: null };
   if (site.archiveLe) return { erreur: "Ce site est archivé : restaurez-le pour modifier ses prestations.", champs, siteType: null, prixFormule: null };
 
+  if (site.reseau && inclutMaintenance(v.type) && v.statut !== "resilie")
+    champs.type = `Dans un réseau multisite, la maintenance est commune : ajoutez-la sur le site principal (« ${site.reseauNom} »).`;
+
   let prixFormule: number | null = null;
   if (v.formule) {
     const formule = await lireFormule(base, v.formule);

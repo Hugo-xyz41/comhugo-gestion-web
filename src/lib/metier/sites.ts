@@ -50,6 +50,13 @@ const schemaSite = z.object({
     .enum(["", "creation", "reprise"], { message: "Choix invalide." })
     .transform((v) => (v === "" ? null : (v as TypeDebut))),
   notes: texteLibre(5000),
+  /** Site principal du réseau WordPress multisite (vide : site indépendant, ou site principal). */
+  reseau: z
+    .string()
+    .trim()
+    .default("")
+    .refine((v) => v === "" || estUuid(v), "Réseau invalide.")
+    .transform((v) => (v === "" ? null : v)),
 }).superRefine((v, ctx) => {
   if (v.date_debut && !v.type_debut)
     ctx.addIssue({ code: "custom", path: ["type_debut"], message: "Précisez s'il s'agit d'une création ou d'une reprise." });
@@ -66,6 +73,10 @@ export type Site = Omit<ValeursSite, "type_site"> & {
   clientArchive: boolean;
   contactNom: string | null;
   contactArchive: boolean;
+  /** Nom du site principal, si ce site est rattaché à un réseau multisite. */
+  reseauNom: string | null;
+  /** Sites rattachés (non archivés) quand ce site est le site principal d'un réseau. */
+  nbRattaches: number;
   /** Version du logo (null : pas de logo), pour construire son adresse. */
   logo: string | null;
   /** Une prestation active comprend l'hébergement ou le nom de domaine (repère vert). */
@@ -77,6 +88,9 @@ export type Site = Omit<ValeursSite, "type_site"> & {
 
 type LigneSite = {
   id: string;
+  network_id: string | null;
+  network_name: string | null;
+  attached: number;
   client_id: string;
   client_name: string;
   client_archived: number;
@@ -101,7 +115,9 @@ const SELECTION = `
   SELECT s.*, c.name AS client_name, c.archived_at IS NOT NULL AS client_archived,
          k.first_name AS contact_first_name, k.last_name AS contact_last_name,
          k.archived_at IS NOT NULL AS contact_archived,
-         EXISTS (SELECT 1 FROM services sv WHERE sv.site_id = s.id AND sv.archived_at IS NULL
+         (SELECT n.name FROM sites n WHERE n.id = s.network_id) AS network_name,
+         (SELECT COUNT(*) FROM sites n WHERE n.network_id = s.id AND n.archived_at IS NULL) AS attached,
+         EXISTS (SELECT 1 FROM services sv WHERE sv.site_id IN (s.id, s.network_id) AND sv.archived_at IS NULL
                     AND sv.status <> 'resilie' AND sv.kind LIKE 'hebergement%') AS hosted,
          ${SQL_VERSION_LOGO} AS logo_version
     FROM sites s
@@ -120,6 +136,9 @@ const versSite = (l: LigneSite): Site => ({
   contactNom: l.contact_last_name ? nomComplet({ prenom: l.contact_first_name, nom: l.contact_last_name }) : null,
   contactArchive: Boolean(l.contact_archived),
   heberge: Boolean(l.hosted),
+  reseau: l.network_id,
+  reseauNom: l.network_name,
+  nbRattaches: Number(l.attached),
   logo: l.logo_version,
   date_debut: l.started_on,
   type_debut: l.start_kind,
@@ -164,6 +183,31 @@ export async function listerSites(
   return resultat.map(versSite);
 }
 
+/** Pourquoi ce site ne peut pas rejoindre ce réseau (null : il le peut). */
+async function refusReseau(base: Requetable, clientId: string, principalId: string, siteId: string | null): Promise<string | null> {
+  if (principalId === siteId) return "Un site ne peut pas être rattaché à lui-même.";
+  const [principal] = await lignes<{ client_id: string; network_id: string | null; archived_at: Date | null }>(
+    base,
+    "SELECT client_id, network_id, archived_at FROM sites WHERE id = ?",
+    [principalId],
+  );
+  if (!principal || principal.client_id !== clientId) return "Ce site principal n'appartient pas à ce client.";
+  if (principal.archived_at) return "Ce site principal est archivé.";
+  if (principal.network_id) return "Choisissez le site principal du réseau, pas un site rattaché.";
+  if (!siteId) return null;
+  const [rattache] = await lignes<{ name: string }>(base, "SELECT name FROM sites WHERE network_id = ? LIMIT 1", [siteId]);
+  if (rattache) return `Ce site est lui-même le site principal d'un réseau (« ${rattache.name} » y est rattaché).`;
+  const [contrat] = await lignes<{ id: string }>(
+    base,
+    `SELECT id FROM services WHERE site_id = ? AND archived_at IS NULL AND status <> 'resilie'
+        AND kind IN ('maintenance', 'hebergement_domaine_maintenance') LIMIT 1`,
+    [siteId],
+  );
+  return contrat
+    ? "Ce site a son propre contrat de maintenance. Dans un réseau, il n'y en a qu'un, sur le site principal : archivez d'abord celui-ci, ou choisissez ce site comme site principal."
+    : null;
+}
+
 /** Contrôles communs à la création et à la modification. */
 async function controler(base: Requetable, clientId: string, v: ValeursSite, saufId: string | null) {
   const champs: Record<string, string> = {};
@@ -175,6 +219,10 @@ async function controler(base: Requetable, clientId: string, v: ValeursSite, sau
     );
     if (!contact || contact.client_id !== clientId) champs.contact_principal = "Ce contact n'appartient pas à ce client.";
     else if (contact.archived_at && saufId === null) champs.contact_principal = "Ce contact est archivé.";
+  }
+  if (v.reseau) {
+    const erreur = await refusReseau(base, clientId, v.reseau, saufId);
+    if (erreur) champs.reseau = erreur;
   }
   const [doublon] = await lignes<{ name: string; client_name: string; archived: number }>(
     base,
@@ -196,6 +244,7 @@ const colonnes = (v: ValeursSite) => [
   v.date_debut,
   v.type_debut,
   v.notes,
+  v.reseau,
 ];
 
 export function estTypeSite(valeur: unknown): valeur is TypeSite {
@@ -219,9 +268,9 @@ export async function creerSite(
   const id = randomUUID();
   await executer(
     base,
-    `INSERT INTO sites (id, client_id, name, url, url_key, site_type, main_contact_id, started_on, start_kind, notes,
+    `INSERT INTO sites (id, client_id, name, url, url_key, site_type, main_contact_id, started_on, start_kind, notes, network_id,
                         created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
     [id, clientId, ...colonnes(v)],
   );
   await executer(base, "UPDATE clients SET updated_at = UTC_TIMESTAMP(3) WHERE id = ?", [clientId]);
@@ -245,7 +294,8 @@ export async function modifierSite(
   if (site.archiveLe) return echec("Ce site est archivé : restaurez-le pour le modifier.");
   const erreur = await clientNonModifiable(base, site.clientId);
   if (erreur) return echec(erreur);
-  const analyse = analyser(schemaSite, donnees);
+  // Sans indication de réseau, le rattachement actuel est gardé.
+  const analyse = analyser(schemaSite, { ...donnees, reseau: donnees.reseau ?? site.reseau ?? "" });
   if (!analyse.ok) return analyse;
   const v = analyse.valeurs;
   const champs = await controler(base, site.clientId, v, id);
@@ -262,7 +312,7 @@ export async function modifierSite(
   if (modifies.length === 0) return { ok: true };
   await executer(
     base,
-    `UPDATE sites SET name = ?, url = ?, url_key = ?, site_type = ?, main_contact_id = ?, started_on = ?, start_kind = ?, notes = ?,
+    `UPDATE sites SET name = ?, url = ?, url_key = ?, site_type = ?, main_contact_id = ?, started_on = ?, start_kind = ?, notes = ?, network_id = ?,
             updated_at = UTC_TIMESTAMP(3)
       WHERE id = ?`,
     [...colonnes(v), id],
@@ -281,6 +331,12 @@ async function changerArchivage(base: Requetable, id: string, archiver: boolean,
   if (!site) return echec("Site introuvable.");
   const erreur = await clientNonModifiable(base, site.clientId);
   if (erreur) return echec(erreur);
+  if (archiver && site.nbRattaches > 0)
+    return echec("Ce site porte la maintenance d'un réseau multisite : archivez ou détachez d'abord les sites qui y sont rattachés.");
+  if (!archiver && site.reseau) {
+    const [principal] = await lignes<{ archived_at: Date | null }>(base, "SELECT archived_at FROM sites WHERE id = ?", [site.reseau]);
+    if (principal?.archived_at) return echec(`Restaurez d'abord le site principal du réseau (« ${site.reseauNom} »).`);
+  }
   const maj = await executer(
     base,
     archiver

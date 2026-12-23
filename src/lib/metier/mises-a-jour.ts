@@ -5,9 +5,13 @@ import { executer, lignes, type Requetable } from "@/lib/db";
 import { aujourdhuiParis, joursEntre } from "./dates";
 import { adressesClient, CODE_MODELE_MAJ, creerBrouillon, envoyerEmail, listerModeles, remplirModele, type OptionsEnvoi } from "./emails";
 import { adresseHugo } from "./messages-hugo";
+import { sitePrincipal } from "./reseau";
 import { analyser, dateValide, echec, estUuid, texteLibre, type Auteur, type ResultatMetier } from "./validation";
 
 /**
+ * Réseau multisite : WordPress, thèmes et extensions sont communs, donc une mise à jour se note une seule fois, sur le site
+ * principal, et vaut pour tous les sites du réseau (un seul e-mail au client).
+ *
  * Mises à jour complètes d'un site, cochées à la main par Hugo (« Site entièrement mis à jour »).
  * Chaque mise à jour est conservée (date et note) : la fiche du site affiche la dernière et l'historique.
  */
@@ -29,12 +33,13 @@ const schema = (aujourdhui: string) =>
 
 export async function enregistrerMiseAJour(
   base: Requetable,
-  siteId: string,
+  siteDemande: string,
   donnees: Record<string, unknown>,
   auteur: Auteur,
   aujourdhui = aujourdhuiParis(),
 ): Promise<ResultatMetier<{ id: string }>> {
-  if (!estUuid(siteId)) return echec("Site introuvable.");
+  if (!estUuid(siteDemande)) return echec("Site introuvable.");
+  const siteId = await sitePrincipal(base, siteDemande);
   const [site] = await lignes<{ name: string; client_id: string; archived_at: Date | null }>(base, "SELECT name, client_id, archived_at FROM sites WHERE id = ?", [siteId]);
   if (!site) return echec("Site introuvable.");
   if (site.archived_at) return echec("Ce site est archivé.");
@@ -53,9 +58,10 @@ export async function listerMisesAJour(base: Requetable, siteId: string, limite 
   if (!estUuid(siteId)) return [];
   const resultat = await lignes<{ id: string; done_on: string; note: string | null; created_at: Date }>(
     base,
-    `SELECT id, DATE_FORMAT(done_on, '%Y-%m-%d') AS done_on, note, created_at FROM site_updates WHERE site_id = ?
+    `SELECT id, DATE_FORMAT(done_on, '%Y-%m-%d') AS done_on, note, created_at FROM site_updates
+      WHERE site_id = ? OR site_id = (SELECT network_id FROM sites WHERE id = ?)
       ORDER BY done_on DESC, created_at DESC LIMIT ${Math.max(1, Math.min(200, limite))}`,
-    [siteId],
+    [siteId, siteId],
   );
   return resultat.map((l) => ({ id: l.id, faiteLe: l.done_on, note: l.note, enregistreeLe: l.created_at }));
 }
@@ -80,11 +86,12 @@ export function fraicheur(faiteLe: string | null, aujourdhui = aujourdhuiParis()
   return { jours, niveau: "retard", filtre: "retard", libelle: "Mise à jour en retard" };
 }
 
-/** Date (AAAA-MM-JJ) de la dernière mise à jour complète de chaque site qui en a une. */
+/** Date (AAAA-MM-JJ) de la dernière mise à jour complète de chaque site qui en a une (celles du réseau comprises). */
 export async function dernieresMisesAJour(base: Requetable): Promise<Map<string, string>> {
   const resultat = await lignes<{ site_id: string; derniere: string }>(
     base,
-    "SELECT site_id, DATE_FORMAT(MAX(done_on), '%Y-%m-%d') AS derniere FROM site_updates GROUP BY site_id",
+    `SELECT s.id AS site_id, DATE_FORMAT(MAX(u.done_on), '%Y-%m-%d') AS derniere
+       FROM sites s JOIN site_updates u ON u.site_id IN (s.id, s.network_id) GROUP BY s.id`,
   );
   return new Map(resultat.map((l) => [l.site_id, l.derniere]));
 }
@@ -140,8 +147,9 @@ async function emailDuJour(base: Requetable, siteId: string, aujourdhui: string)
 }
 
 /** Ce que fera le bouton : à qui part l'e-mail, avec quelle copie (affiché avant de confirmer). */
-export async function apercuEmailMiseAJour(base: Requetable, siteId: string, aujourdhui = aujourdhuiParis()): Promise<ApercuEmailMaj> {
-  if (!estUuid(siteId)) return { pret: false, raison: "Site introuvable.", dejaAujourdhui: false };
+export async function apercuEmailMiseAJour(base: Requetable, siteDemande: string, aujourdhui = aujourdhuiParis()): Promise<ApercuEmailMaj> {
+  if (!estUuid(siteDemande)) return { pret: false, raison: "Site introuvable.", dejaAujourdhui: false };
+  const siteId = await sitePrincipal(base, siteDemande);
   const [infos, deja, modeles, copie] = await Promise.all([destinataireSite(base, siteId), emailDuJour(base, siteId, aujourdhui), listerModeles(base), adresseHugo(base)]);
   const dejaAujourdhui = deja !== null;
   if (!infos) return { pret: false, raison: "Site introuvable.", dejaAujourdhui };
@@ -162,12 +170,13 @@ export type BilanMiseAJour = { envoye: boolean; destinataire: string; autres: st
  */
 export async function miseAJourAvecEmail(
   base: Requetable,
-  siteId: string,
+  siteDemande: string,
   auteur: Auteur,
   options: OptionsEnvoi & { aujourdhui?: string; autres?: string[] } = {},
 ): Promise<ResultatMetier<BilanMiseAJour>> {
   const aujourdhui = options.aujourdhui ?? aujourdhuiParis();
-  if (!estUuid(siteId)) return echec("Site introuvable.");
+  if (!estUuid(siteDemande)) return echec("Site introuvable.");
+  const siteId = await sitePrincipal(base, siteDemande);
   const infos = await destinataireSite(base, siteId);
   if (!infos) return echec("Site introuvable.");
   if (infos.site.archived_at || infos.site.client_archived) return echec("Ce site est archivé.");

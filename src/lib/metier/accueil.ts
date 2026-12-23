@@ -41,7 +41,7 @@ export async function compterAccueil(base: Requetable, aujourdhui = aujourdhuiPa
       base,
       `SELECT COUNT(*) AS n FROM sites s JOIN clients c ON c.id = s.client_id
         WHERE s.archived_at IS NULL AND c.archived_at IS NULL
-          AND NOT EXISTS (SELECT 1 FROM services sv WHERE sv.site_id = s.id AND sv.status = 'actif' AND sv.archived_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM services sv WHERE sv.site_id IN (s.id, s.network_id) AND sv.status = 'actif' AND sv.archived_at IS NULL
                             AND sv.kind IN ('maintenance', 'hebergement_domaine_maintenance'))`,
     ),
     lignes<{ n: number }>(

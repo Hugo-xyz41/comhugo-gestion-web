@@ -2,6 +2,7 @@ import { z } from "zod";
 import { journaliser } from "@/lib/auth/commun";
 import { executer, lignes, type Requetable } from "@/lib/db";
 import { AUTRE, estO2switch, FOURNISSEURS, type Hebergement } from "./libelles";
+import { sitePrincipal } from "./reseau";
 import { analyser, echec, estUuid, texteLibre, type Auteur, type ResultatMetier } from "./validation";
 
 export { AUTRE, choixFournisseur, estO2switch, FOURNISSEURS, TITULAIRES, type Hebergement, type Titulaire } from "./libelles";
@@ -52,6 +53,17 @@ export async function modifierHebergement(base: Requetable, siteId: string, donn
   const analyse = analyser(schema, Object.fromEntries(CHAMPS_HEBERGEMENT.map((c) => [c, donnees[c] ?? ""])));
   if (!analyse.ok) return analyse;
   const h = analyse.valeurs;
+  // Site rattaché à un multisite : ce qui est identique au site principal n'est pas recopié, pour suivre ses changements d'hébergement.
+  const principal = await sitePrincipal(base, siteId);
+  if (principal !== siteId) {
+    const [p] = await lignes<{ host: string | null; host_holder: string | null; host_server: string | null; host_lune: string | null }>(
+      base,
+      "SELECT host, host_holder, host_server, host_lune FROM tech_profiles WHERE site_id = ?",
+      [principal],
+    );
+    if (p && h.hebergeur === p.host && h.hebergeurTitulaire === p.host_holder && h.serveur === p.host_server && h.lune === p.host_lune)
+      Object.assign(h, { hebergeur: null, hebergeurTitulaire: null, serveur: null, lune: null });
+  }
   await executer(
     base,
     `INSERT INTO tech_profiles (site_id, registrar, registrar_holder, host, host_holder, host_server, host_lune, updated_by, created_at, updated_at)

@@ -14,6 +14,7 @@ import { orthographeReelle, type OutilOrthographe } from "@/lib/audit/orthograph
 import { construireRapport } from "@/lib/audit/rapport";
 import { aujourdhuiParis } from "./dates";
 import { lireReglages, type CampagneSeo } from "./reglages";
+import { perimetreDuSite } from "./reseau";
 import { echec, estUuid, type Auteur, type ResultatMetier } from "./validation";
 
 /**
@@ -178,7 +179,9 @@ export async function traiterFile(base: Pool, options: { outils?: Outils } = {})
 
 async function realiserAudit(base: Pool, id: string, depart: string, limite: number, outils: Outils): Promise<void> {
   const codes = new Map<string, string>();
-  const exploration = await explorer(depart, outils.robot, limite, (adresse, html) => codes.set(adresse, html));
+  const [audit] = await lignes<{ site_id: string }>(base, "SELECT site_id FROM seo_audits WHERE id = ?", [id]);
+  const perimetre = audit ? await perimetreDuSite(base, audit.site_id) : null;
+  const exploration = await explorer(depart, outils.robot, limite, (adresse, html) => codes.set(adresse, html), perimetre);
   const collectees: PageCollectee[] = [...codes].map(([adresse, html]) => collecterPage(html, adresse));
   codes.clear();
   const cle = await lireClePagespeed(base);

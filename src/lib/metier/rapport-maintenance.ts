@@ -8,6 +8,7 @@ import { TYPES_PRESTATION, type TypePrestation } from "./libelles";
 import { comparerVersions } from "@/lib/technique/alertes";
 import { lireAudit, type ResumeAudit } from "./seo";
 import { searchConsoleDuSite } from "./search-console";
+import { sitePrincipal } from "./reseau";
 import { lireFicheTechnique } from "./technique";
 import { echec, estUuid, type Auteur, type ResultatMetier } from "./validation";
 
@@ -75,7 +76,7 @@ export type DonneesRapport = {
     auditsPeriode: number;
   };
   searchConsole: DonneesSearchConsole | null;
-  contrat: { libelle: string; formule: string | null; debut: string; echeance: string } | null;
+  contrat: { libelle: string; formule: string | null; debut: string; echeance: string; /** Plus de 1 : contrat commun à un réseau multisite. */ sitesCouverts?: number } | null;
   /** Note de sécurité Mozilla Observatory : seulement si Hugo coche « Ajouter la note de sécurité » (absent sinon). */
   securite?: { note: string; score: number; reussis: number; total: number; points: string[]; analyseLe: string } | null;
 };
@@ -94,6 +95,8 @@ export async function donneesRapport(base: Requetable, siteId: string, periode: 
   const [site] = await lignes<{ id: string; name: string; url: string; client_name: string; created_at: Date }>(
     base, "SELECT s.id, s.name, s.url, c.name AS client_name, s.created_at FROM sites s JOIN clients c ON c.id = s.client_id WHERE s.id = ?", [siteId]);
   if (!site) return null;
+  // Réseau multisite : mises à jour et contrat sont ceux du site principal ; le reste du rapport est propre au site.
+  const principal = await sitePrincipal(base, siteId);
   const aujourdhui = aujourdhuiParis(maintenant);
   const arrete = periode.fin < aujourdhui ? periode.fin : aujourdhui;
   const finInstant = debutJourParis(ajouterJours(arrete, 1));
@@ -102,7 +105,7 @@ export async function donneesRapport(base: Requetable, siteId: string, periode: 
   // Mises à jour : celles de la période, et le nombre sur les 3 mois qui se terminent à la fin du rapport.
   const debut3 = ajouterJours(ajouterMois(arrete, -3), 1);
   const majs = await lignes<{ done_on: string | Date }>(
-    base, "SELECT done_on FROM site_updates WHERE site_id = ? AND done_on BETWEEN ? AND ? ORDER BY done_on", [siteId, periode.debut < debut3 ? periode.debut : debut3, arrete]);
+    base, "SELECT done_on FROM site_updates WHERE site_id IN (?, ?) AND done_on BETWEEN ? AND ? ORDER BY done_on", [siteId, principal, periode.debut < debut3 ? periode.debut : debut3, arrete]);
   const dates = majs.map((m) => iso(m.done_on));
   const misesAJour = dates.filter((d) => d >= periode.debut && d <= arrete);
   const misesAJour3Mois = { debut: debut3, fin: arrete, nombre: dates.filter((d) => d >= debut3).length };
@@ -184,11 +187,12 @@ export async function donneesRapport(base: Requetable, siteId: string, periode: 
        FROM services sv
        JOIN service_periods p ON p.service_id = sv.id
        LEFT JOIN maintenance_plans mp ON mp.id = sv.plan_id
-      WHERE sv.site_id = ? AND sv.archived_at IS NULL AND sv.kind IN ('maintenance', 'hebergement_domaine_maintenance')
+      WHERE sv.site_id IN (?, ?) AND sv.archived_at IS NULL AND sv.kind IN ('maintenance', 'hebergement_domaine_maintenance')
         AND p.starts_on <= ? AND p.stage <> 'resilie'
       ORDER BY p.starts_on DESC LIMIT 1`,
-    [siteId, arrete],
+    [siteId, principal, arrete],
   );
+  const [reseau] = await lignes<{ n: number }>(base, "SELECT COUNT(*) AS n FROM sites WHERE (id = ? OR network_id = ?) AND archived_at IS NULL", [principal, principal]);
 
   return {
     site: { id: site.id, nom: site.name, url: site.url, clientNom: site.client_name },
@@ -201,7 +205,7 @@ export async function donneesRapport(base: Requetable, siteId: string, periode: 
     seo,
     searchConsole: gsc?.donnees ?? null,
     contrat: contrat
-      ? { libelle: contrat.label || TYPES_PRESTATION[contrat.kind as TypePrestation], formule: contrat.plan_name, debut: iso(contrat.starts_on), echeance: iso(contrat.ends_on) }
+      ? { libelle: contrat.label || TYPES_PRESTATION[contrat.kind as TypePrestation], formule: contrat.plan_name, debut: iso(contrat.starts_on), echeance: iso(contrat.ends_on), sitesCouverts: Number(reseau?.n ?? 1) }
       : null,
   };
 }

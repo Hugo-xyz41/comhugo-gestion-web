@@ -71,6 +71,7 @@ const CHAMPS: Record<string, string> = {
   pays: "pays",
   url: "adresse du site",
   type_site: "type de site",
+  reseau: "réseau multisite",
   contact_principal: "contact principal",
   date_debut: "date",
   type_debut: "création ou reprise",
