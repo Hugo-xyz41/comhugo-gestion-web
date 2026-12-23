@@ -432,14 +432,15 @@ Décision de Hugo du 14/12/2026 : **nouvelle règle** — le modèle HTML de fin
 - [x] Guides de sécurité pas à pas (branche `fonction/guides-securite`, 22/12/2026), demande de Hugo : les pistes de la v0.20.0 étaient trop techniques.
   - Chaque point Mozilla Observatory : ce qu'il faut faire en une phrase, « Recommandé » ou « Facultatif », puis une marche à suivre numérotée à déplier (où cliquer, quoi coller, comment vérifier).
   - Encadré « Commencez ici » quand plusieurs points se corrigent en une seule manipulation. Étapes adaptées : cPanel o2switch et lune de la fiche, autre hébergeur, extension d'en-têtes active, nginx (message à envoyer à l'hébergeur).
-  - Fusionné dans `main` par Hugo (PR #31) ; version v0.21.0 pas encore publiée au 23/12/2026.
+- [x] v0.21.0 publiée par Hugo et vérifiée en production (23/12/2026)
 - [x] Réseaux WordPress multisite (branche `fonction/multisite`, 23/12/2026), demande de Hugo.
   - `sites.network_id` (migration 033) désigne le site principal. Rattachement depuis la fiche du site (« Ajouter un autre site du réseau ») ou « Modifier le site » ; même client obligatoire.
   - Commun, porté par le site principal : contrat de maintenance et échéance (un seul par réseau), mises à jour (un seul e-mail au client), fiche technique, extensions et hébergement (complétés par la fiche propre au site si elle est remplie).
   - Propre à chaque site : Mozilla Observatory, audit SEO, Search Console, certificat SSL, surveillance. Tableau comparatif sur la fiche de chaque site du réseau.
   - Sous-dossiers (exemple.fr/paris) : l'audit SEO et les chiffres Google de chaque site ne comptent que ses pages (`src/lib/sites/perimetre.ts`).
   - Panne commune : une seule alerte pour tout le réseau. Le site principal ne s'archive pas tant que des sites y sont rattachés.
-- [ ] Essai par Hugo en préproduction, puis fusion et publication (v0.21.0, avec les guides de sécurité)
+  - En préproduction depuis le 23/12/2026 (migration 033 appliquée, 406 tests réussis).
+- [ ] Essai par Hugo en préproduction, puis fusion et publication (v0.22.0)
 - [x] Pleine largeur (branche `fonction/pleine-largeur`) : contenu sur tout l'écran avec marges qui grandissent avec l'écran, titres de page en bandeau d'un bord à l'autre (formes décoratives), bandeaux `Bandeau` (sombre, teinté, clair), cartes plus aérées ; accueil (bandeau sombre + maintenances sur fond teinté), Clients (cartes en grille), Prestations (bloc date coloré selon l'urgence, emblème de formule, 2 colonnes), E-mails (filtres et recherche en bandeau), Rappels (« Comment ça marche » en bandeau sombre) ; formulaires centrés
 - [x] Prospection : entonnoir cliquable par étape (bandeau teinté) avec recherche, relances à faire en bandeau sombre, prospects en cartes ; SEO : bandeau sombre de chiffres (note moyenne, sites audités, répartition, file, connexions Google), sites en cartes avec note en anneau, connexions Google côte à côte
 - [x] Règles : bandeau sombre « En un coup d'œil » (6 réglages clés cliquables), barre de raccourcis collante, cartes deux par deux sur grand écran ; Formules : bandeau bleu (vitrines) et violet (boutiques), cartes de tarif par niveau (en-tête coloré, emblème, prix, prestations incluses cochées)
