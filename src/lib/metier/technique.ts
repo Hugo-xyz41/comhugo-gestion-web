@@ -12,6 +12,7 @@ import type { AlerteSitemap } from "@/lib/google/search-console";
 import { alertesSitemapsParSite, searchConsoleDuSite } from "./search-console";
 import { aujourdhuiParis } from "./dates";
 import { lireReglages } from "./reglages";
+import { sitePrincipal } from "./reseau";
 import { heureParis } from "./rappels";
 import { analyser, dateFacultative, echec, estUuid, texteLibre, type Auteur, type ResultatMetier } from "./validation";
 import type { Titulaire } from "./libelles";
@@ -549,6 +550,7 @@ function calculerAlertes(
   extensions: Extension[],
   controle: Controle | null,
   references: References,
+  membreReseau: boolean,
 ): Alerte[] {
   return alertesSite({
     aujourdhui,
@@ -557,6 +559,7 @@ function calculerAlertes(
     extensions,
     controle: controle ? { sslExpireLe: controle.sslExpireLe, sslErreur: controle.sslErreur } : null,
     references,
+    membreReseau,
   });
 }
 
@@ -573,7 +576,27 @@ export type FicheTechnique = {
   controle: Controle | null;
   references: References & { releveesLe: Date | null };
   alertes: Alerte[];
+  /** Site rattaché à un multisite : ce qui n'est pas rempli ici vient de la fiche du site principal. */
+  heriteDe: { profil: boolean; extensions: boolean } | null;
 };
+
+/** Champs communs à une installation WordPress multisite (le certificat, le domaine et les dates de vérification restent propres au site). */
+const CHAMPS_COMMUNS = [
+  "cms", "wpVersion", "theme", "themeVersion", "constructeur", "phpVersion", "baseVersion", "hebergeur", "hebergeurTitulaire", "serveur", "typeHebergement",
+  "serveurO2switch", "lune", "parefeu", "antispam", "extensionSecurite", "sauvegardesAuto", "frequenceSauvegardes", "derniereSauvegardeVerifiee",
+  "protectionAdmin", "doubleAuthentification", "autresSecurite", "referenceAcces",
+] as const satisfies readonly (keyof Profil)[];
+
+/** Fiche du site rattaché, complétée champ par champ par celle du site principal. */
+export function completerProfil(propre: Profil | null, principal: Profil | null): Profil | null {
+  if (!principal) return propre;
+  const communs = Object.fromEntries(CHAMPS_COMMUNS.map((c) => [c, propre?.[c] ?? principal[c]]));
+  const base: Profil = propre ?? {
+    ...principal, domaine: null, registrar: null, registrarTitulaire: null, sslActif: null, sslExpireLe: null, notes: null, verifieLe: null,
+  };
+  // Un thème ou une version saisis ici ne se mélangent pas avec ceux du site principal.
+  return { ...base, ...communs, ...(propre?.theme ? { themeVersion: propre.themeVersion } : {}) };
+}
 
 export async function lireFicheTechnique(base: Requetable, siteId: string): Promise<FicheTechnique> {
   const [profil, extensions, controle, references, reglages, searchConsole] = await Promise.all([
@@ -584,12 +607,17 @@ export async function lireFicheTechnique(base: Requetable, siteId: string): Prom
     lireReglages(base),
     searchConsoleDuSite(base, siteId),
   ]);
+  const principal = await sitePrincipal(base, siteId);
+  const membre = principal !== siteId;
+  const [profilPrincipal, extensionsPrincipal] = membre ? await Promise.all([lireProfil(base, principal), listerExtensions(base, principal)]) : [null, []];
+  const herite = membre && extensions.length === 0 && extensionsPrincipal.length > 0;
   return {
-    profil,
-    extensions,
+    profil: membre ? completerProfil(profil, profilPrincipal) : profil,
+    extensions: herite ? extensionsPrincipal : extensions,
+    heriteDe: membre ? { profil: profilPrincipal !== null, extensions: herite } : null,
     controle,
     references,
-    alertes: avecSitemaps(calculerAlertes(aujourdhuiParis(), reglages.reverificationTechnique, profil, extensions, controle, references), searchConsole?.alertes),
+    alertes: avecSitemaps(calculerAlertes(aujourdhuiParis(), reglages.reverificationTechnique, profil, extensions, controle, references, membre), searchConsole?.alertes),
   };
 }
 
@@ -598,9 +626,9 @@ export type Intervention = { siteId: string; siteNom: string; url: string; clien
 /** Sites actifs (non archivés, client non archivé) qui ont au moins une alerte, les plus urgents d'abord. */
 export async function listerInterventions(base: Requetable, options: { avecFichesVides?: boolean } = {}): Promise<Intervention[]> {
   const [sites, profils, extensions, controles, references, reglages, sitemaps] = await Promise.all([
-    lignes<{ id: string; name: string; url: string; client_id: string; client_name: string }>(
+    lignes<{ id: string; name: string; url: string; client_id: string; client_name: string; network_id: string | null }>(
       base,
-      `SELECT s.id, s.name, s.url, c.id AS client_id, c.name AS client_name FROM sites s JOIN clients c ON c.id = s.client_id
+      `SELECT s.id, s.name, s.url, s.network_id, c.id AS client_id, c.name AS client_name FROM sites s JOIN clients c ON c.id = s.client_id
         WHERE s.archived_at IS NULL AND c.archived_at IS NULL ORDER BY s.name`,
     ),
     lignes<LigneProfil & { site_id: string }>(base, "SELECT * FROM tech_profiles"),
@@ -623,6 +651,7 @@ export async function listerInterventions(base: Requetable, options: { avecFiche
         extensions.filter((e) => e.site_id === s.id).map(versExtension),
         c ? { controleLe: c.checked_at, sslExpireLe: c.ssl_expires_on, sslEmetteur: c.ssl_issuer, sslErreur: c.ssl_error } : null,
         references,
+        s.network_id !== null,
       ), sitemaps.get(s.id)).filter((a) => options.avecFichesVides || a.code !== "fiche_vide");
       return { siteId: s.id, siteNom: s.name, url: s.url, clientId: s.client_id, clientNom: s.client_name, alertes };
     })

@@ -42,6 +42,8 @@ export type DonneesAlertes = {
   extensions: { nom: string; version: string | null; derniereVersion: string | null; annuaire: "present" | "absent" | "ferme" | null; identifiant?: string | null; active?: boolean }[];
   controle: { sslExpireLe: string | null; sslErreur: string | null } | null;
   references: References;
+  /** Site rattaché à un réseau multisite : WordPress, PHP, sauvegardes et vérification sont signalés sur le site principal. */
+  membreReseau?: boolean;
 };
 
 /** Seuil d'alerte avant l'expiration du certificat SSL. */
@@ -65,7 +67,16 @@ export function faillesExtension(e: { version: string | null; identifiant?: stri
     .sort((a, b) => (b.gravite ?? 10) - (a.gravite ?? 10));
 }
 
+/** Alertes communes à tout un réseau multisite : signalées une seule fois, sur le site principal. */
+const CODES_COMMUNS = new Set(["fiche_vide", "php_obsolete", "php_bientot", "wp_retard", "extensions_retard", "fiche_a_verifier", "sauvegarde_ancienne"]);
+const PROFIL_VIDE = { wpVersion: null, phpVersion: null, cms: null, sslActif: null, sslExpireLe: null, derniereSauvegardeVerifiee: null, verifieLe: null };
+
 export function alertesSite(d: DonneesAlertes): Alerte[] {
+  if (!d.membreReseau) return calculerAlertes(d);
+  return calculerAlertes({ ...d, profil: d.profil ?? PROFIL_VIDE }).filter((a) => !CODES_COMMUNS.has(a.code));
+}
+
+function calculerAlertes(d: DonneesAlertes): Alerte[] {
   const alertes: Alerte[] = [];
   const p = d.profil;
   if (!p) return [{ code: "fiche_vide", niveau: "info", message: "Fiche technique à remplir." }];

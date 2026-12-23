@@ -41,6 +41,7 @@ function Fiche({ f }: { f: FicheTableau }) {
             <div className="min-w-0">
               <p className="font-semibold leading-snug">{s.nom}</p>
               <p className="truncate text-[13px] text-encre-45">{s.clientNom}</p>
+              {s.nbRattaches > 0 && <p className="text-[12px] font-semibold text-encre-70">Multisite · {s.nbRattaches + 1} sites</p>}
             </div>
             {f.alertesUrgentes > 0 && (
               <TriangleAlert aria-label="Alerte technique urgente" className="ml-auto size-5 shrink-0 text-signal" />

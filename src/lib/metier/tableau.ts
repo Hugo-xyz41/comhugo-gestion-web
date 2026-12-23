@@ -83,8 +83,11 @@ export function construireTableau(
   const archives: ColonneTableau = { cle: "archives", titre: "Archivés", mois: null, enCours: false, fiches: [] };
 
   const parSite = echeancesParSite(prestations);
+  const presents = new Set(sites.map((s) => s.id));
   for (const site of sites) {
     const lignes = parSite.get(site.id) ?? [];
+    // Réseau multisite : la fiche du site principal vaut pour tout le réseau (son échéance est commune).
+    if (site.reseau && !site.archiveLe && lignes.length === 0 && presents.has(site.reseau)) continue;
     const alertes = interventions.find((i) => i.siteId === site.id)?.alertes.filter((a) => a.code !== "fiche_vide") ?? [];
     const lignesFiche = lignes.map(({ ht: _ht, ...l }) => l);
     const fiche: FicheTableau = {

@@ -44,8 +44,8 @@ export async function rechercher(base: Requetable, saisie: string): Promise<Resu
     // Contrats en cours des sites trouvés : dernière année de chaque prestation active.
     lignes<{ site_id: string; kind: TypePrestation; label: string | null; ends_on: string | Date }>(
       base,
-      `SELECT sv.site_id, sv.kind, sv.label, p.ends_on FROM services sv
-         JOIN sites s ON s.id = sv.site_id JOIN clients c ON c.id = s.client_id
+      `SELECT s.id AS site_id, sv.kind, sv.label, p.ends_on FROM services sv
+         JOIN sites s ON sv.site_id IN (s.id, s.network_id) JOIN clients c ON c.id = s.client_id
          JOIN service_periods p ON p.id = (SELECT p2.id FROM service_periods p2 WHERE p2.service_id = sv.id ORDER BY p2.starts_on DESC LIMIT 1)
         WHERE sv.status = 'actif' AND sv.archived_at IS NULL AND (s.name LIKE ? OR s.url LIKE ? OR c.name LIKE ?)
         ORDER BY p.ends_on`,

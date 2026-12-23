@@ -32,20 +32,21 @@ import { echec, estUuid, formaterHorodatage, type Auteur, type ResultatMetier } 
  *  - signes de piratage une fois par jour (la nuit) : page d'accueil vue par un visiteur et par Google, comparée à la référence.
  * Un incident s'ouvre après 4 échecs de suite étalés sur environ 45 minutes (ou dès un signe de piratage) ; Hugo reçoit UNE alerte par incident,
  * puis un message quand le site revient. Jamais aucun e-mail à un client.
+ * Réseau multisite : ses sites sont visités ensemble et, s'ils tombent (ou reviennent) en même temps, une seule alerte les regroupe.
  */
 
 export type OptionsSurveillance = OptionsMessage & { lecteur?: Lecteur; maintenant?: Date; pauseMs?: number };
 
-type SiteSuivi = { id: string; nom: string; url: string; clientId: string; clientNom: string };
+type SiteSuivi = { id: string; nom: string; url: string; clientId: string; clientNom: string; /** Site principal du réseau multisite, sinon le site lui-même. */ groupe: string };
 
 async function sitesSuivis(base: Requetable, siteId?: string): Promise<SiteSuivi[]> {
-  const resultat = await lignes<{ id: string; name: string; url: string; client_id: string; client_name: string }>(
+  const resultat = await lignes<{ id: string; name: string; url: string; client_id: string; client_name: string; groupe: string }>(
     base,
-    `SELECT s.id, s.name, s.url, c.id AS client_id, c.name AS client_name FROM sites s JOIN clients c ON c.id = s.client_id
+    `SELECT s.id, s.name, s.url, COALESCE(s.network_id, s.id) AS groupe, c.id AS client_id, c.name AS client_name FROM sites s JOIN clients c ON c.id = s.client_id
       WHERE s.archived_at IS NULL AND c.archived_at IS NULL ${siteId ? "AND s.id = ?" : ""} ORDER BY s.name`,
     siteId ? [siteId] : [],
   );
-  return resultat.map((l) => ({ id: l.id, nom: l.name, url: l.url, clientId: l.client_id, clientNom: l.client_name })).filter((s) => !adresseEssai(s.url));
+  return resultat.map((l) => ({ id: l.id, nom: l.name, url: l.url, clientId: l.client_id, clientNom: l.client_name, groupe: l.groupe })).filter((s) => !adresseEssai(s.url));
 }
 
 // ── Alertes ─────────────────────────────────────────────────────────────────
@@ -56,19 +57,21 @@ const lien = (options: OptionsMessage) => `${(options.adresseApp ?? process.env.
 
 const PIED_ALERTE = "Ce message vous est destiné : **votre client n'a reçu aucun e-mail.**";
 
-async function alerter(base: Requetable, incident: Incident, texte: { objet: string; corps: string; html?: string }, colonne: "alert_email_id" | "recovery_email_id", options: OptionsMessage) {
+async function alerter(base: Requetable, incidents: Incident[], texte: { objet: string; corps: string; html?: string }, colonne: "alert_email_id" | "recovery_email_id", options: OptionsMessage) {
+  const ids = incidents.map((i) => i.id);
+  const marques = ids.map(() => "?").join(", ");
   const { alertesSurveillance } = await lireReglages(base);
   if (!alertesSurveillance) {
-    if (colonne === "alert_email_id") await executer(base, "UPDATE monitoring_incidents SET alert_note = 'Alertes par e-mail désactivées dans Règles.' WHERE id = ?", [incident.id]);
+    if (colonne === "alert_email_id") await executer(base, `UPDATE monitoring_incidents SET alert_note = 'Alertes par e-mail désactivées dans Règles.' WHERE id IN (${marques})`, ids);
     return;
   }
   const r = await envoyerAHugo(base, { type: "alerte", ...texte }, null, {
     ...options,
     reserver: async (emailId) =>
-      (await executer(base, `UPDATE monitoring_incidents SET ${colonne} = ?, alert_note = NULL, updated_at = UTC_TIMESTAMP(3) WHERE id = ? AND ${colonne} IS NULL`, [emailId, incident.id])).affectedRows === 1,
+      (await executer(base, `UPDATE monitoring_incidents SET ${colonne} = ?, alert_note = NULL, updated_at = UTC_TIMESTAMP(3) WHERE id IN (${marques}) AND ${colonne} IS NULL`, [emailId, ...ids])).affectedRows > 0,
   });
   if (!r.ok && r.erreur !== "déjà envoyé")
-    await executer(base, "UPDATE monitoring_incidents SET alert_note = ? WHERE id = ?", [`Alerte non envoyée : ${r.erreur}`.slice(0, 300), incident.id]);
+    await executer(base, `UPDATE monitoring_incidents SET alert_note = ? WHERE id IN (${marques})`, [`Alerte non envoyée : ${r.erreur}`.slice(0, 300), ...ids]);
 }
 
 /** Ouvre un incident s'il n'y en a pas déjà un du même type pour ce site (la base l'interdit). Renvoie l'incident créé, sinon null. */
@@ -114,7 +117,9 @@ export function dureeLisible(ms: number): string {
 
 export type BilanSurveillance = { sites: number; enLigne: number; lents: number; horsLigne: number; nouveauxIncidents: number; retablis: number };
 
-async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur, options: OptionsMessage, maintenant: Date): Promise<{ controle: Controle; nouveau: boolean; retabli: boolean }> {
+type Passage = { site: SiteSuivi; controle: Controle; ouvert: Incident | null; ferme: (Incident & { fin: Date }) | null };
+
+async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur, maintenant: Date): Promise<Passage> {
   const controle = evaluerDisponibilite(await lecteur(site.url, { agent: "surveillance" }));
   await executer(
     base,
@@ -131,67 +136,112 @@ async function controlerSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur
   if (!controle.ok) {
     const [etat] = await lignes<{ failures: number; failing_since: Date | null }>(base, "SELECT failures, failing_since FROM site_monitoring WHERE site_id = ?", [site.id]);
     const depuis = etat?.failing_since ?? maintenant;
-    if (Number(etat?.failures ?? 0) < ECHECS_AVANT_INCIDENT || maintenant.getTime() - depuis.getTime() < MINUTES_AVANT_INCIDENT * 60_000) return { controle, nouveau: false, retabli: false };
-    const incident = await ouvrirIncident(base, site, "panne", controle.erreur ?? "site injoignable", { statut: controle.statut, erreur: controle.erreur }, depuis);
-    const duree = dureeLisible(maintenant.getTime() - depuis.getTime());
-    if (!incident) return { controle, nouveau: false, retabli: false };
-    const objet = `Alerte : ${site.nom} est hors ligne`;
-    await alerter(base, incident, {
-      objet,
-      html: gabaritInterne({
-        objet,
-        apercu: `Problème constaté : ${controle.erreur ?? "site injoignable"}.`,
-        bandeau: { emoji: "🚨", surtitre: "Alerte surveillance", titre: `${site.nom} est hors ligne`, soustitre: `Le site ne répond plus normalement depuis ${duree}, malgré plusieurs vérifications.`, ton: "rouge" },
-        blocs: [
-          { type: "faits", lignes: [["Site", `**${site.nom}**\n${site.url}`], ["Client", site.clientNom], ["Problème constaté", controle.erreur ?? "site injoignable"], ["Hors ligne depuis le", formaterHorodatage(incident.debut)]] },
-          { type: "texte", html: "🔔 Vous recevrez un message dès qu'il sera de nouveau en ligne." },
-          ...(lien(options) ? [{ type: "bouton" as const, libelle: "Voir la surveillance", lien: lien(options), ton: "rouge" as const }] : []),
-        ],
-        pied: PIED_ALERTE,
-      }),
-      corps: [
-        "Bonjour Hugo,",
-        "",
-        `Le site **${site.nom}** (${site.url}) ne répond plus normalement depuis ${duree}, malgré plusieurs vérifications.`,
-        "",
-        `Problème constaté : ${controle.erreur ?? "site injoignable"}.`,
-        `Client : ${site.clientNom}.`,
-        "",
-        "Vous recevrez un message dès qu'il sera de nouveau en ligne.",
-        lien(options) ? `Surveillance : ${lien(options)}` : "",
-        "",
-        "Ce message vous est destiné : votre client n'a reçu aucun e-mail.",
-      ].join("\n"),
-    }, "alert_email_id", options);
-    return { controle, nouveau: true, retabli: false };
+    if (Number(etat?.failures ?? 0) < ECHECS_AVANT_INCIDENT || maintenant.getTime() - depuis.getTime() < MINUTES_AVANT_INCIDENT * 60_000) return { site, controle, ouvert: null, ferme: null };
+    return { site, controle, ouvert: await ouvrirIncident(base, site, "panne", controle.erreur ?? "site injoignable", { statut: controle.statut, erreur: controle.erreur }, depuis), ferme: null };
   }
   const ferme = await fermerIncident(base, site.id, "panne");
-  if (!ferme) return { controle, nouveau: false, retabli: false };
-  await journaliser(base, { action: "site_retabli", entite: { type: "site", id: site.id }, details: { libelle: `${site.nom} de nouveau en ligne`, client_id: site.clientId } });
-  if (ferme.alerteEnvoyee)
-    await alerter(base, ferme, {
-      objet: `Rétabli : ${site.nom} est de nouveau en ligne`,
-      html: gabaritInterne({
-        objet: `Rétabli : ${site.nom} est de nouveau en ligne`,
-        apercu: `Incident terminé après environ ${dureeLisible(ferme.fin.getTime() - ferme.debut.getTime())}.`,
-        bandeau: { emoji: "✅", surtitre: "Bonne nouvelle", titre: `${site.nom} est de nouveau en ligne`, soustitre: "Le site répond de nouveau normalement. Ouf !", ton: "vert" },
-        blocs: [
-          { type: "faits", lignes: [["Site", `**${site.nom}**\n${site.url}`], ["Durée de l'incident", `environ ${dureeLisible(ferme.fin.getTime() - ferme.debut.getTime())}`], ["Depuis le", formaterHorodatage(ferme.debut)], ["Problème constaté", ferme.resume]] },
-          ...(lien(options) ? [{ type: "bouton" as const, libelle: "Voir la surveillance", lien: lien(options), ton: "vert" as const }] : []),
-        ],
-        pied: PIED_ALERTE,
-      }),
-      corps: [
-        "Bonjour Hugo,",
-        "",
-        `Le site **${site.nom}** (${site.url}) répond de nouveau normalement.`,
-        `Durée de l'incident : environ ${dureeLisible(ferme.fin.getTime() - ferme.debut.getTime())} (depuis le ${formaterHorodatage(ferme.debut)}).`,
-        `Problème constaté : ${ferme.resume}.`,
-        "",
-        "Ce message vous est destiné : votre client n'a reçu aucun e-mail.",
-      ].join("\n"),
-    }, "recovery_email_id", options);
-  return { controle, nouveau: false, retabli: true };
+  if (ferme) await journaliser(base, { action: "site_retabli", entite: { type: "site", id: site.id }, details: { libelle: `${site.nom} de nouveau en ligne`, client_id: site.clientId } });
+  return { site, controle, ouvert: null, ferme };
+}
+
+const plusAncien = (incidents: Incident[]) => new Date(Math.min(...incidents.map((i) => i.debut.getTime())));
+const uniques = (l: string[]) => [...new Set(l)].join(" ; ");
+
+/** Comment nommer un site, ou plusieurs sites d'un même réseau multisite, dans une alerte. */
+function sujet(sites: SiteSuivi[]) {
+  if (sites.length === 1)
+    return { nom: sites[0].nom, pluriel: false, faits: ["Site", `**${sites[0].nom}**\n${sites[0].url}`] as [string, string], texte: `Le site **${sites[0].nom}** (${sites[0].url})`, client: sites[0].clientNom };
+  return {
+    nom: `${sites.length} sites du même réseau`,
+    pluriel: true,
+    faits: ["Sites du réseau", sites.map((s) => `**${s.nom}**\n${s.url}`).join("\n")] as [string, string],
+    texte: `${sites.length} sites du même réseau multisite (${sites.map((s) => `**${s.nom}** : ${s.url}`).join(" ; ")})`,
+    client: sites[0].clientNom,
+  };
+}
+
+async function alerterPanne(base: Requetable, passages: Passage[], options: OptionsMessage, maintenant: Date) {
+  const incidents = passages.map((p) => p.ouvert!);
+  const x = sujet(passages.map((p) => p.site));
+  const debut = plusAncien(incidents);
+  const duree = dureeLisible(maintenant.getTime() - debut.getTime());
+  const probleme = uniques(incidents.map((i) => i.resume));
+  const objet = `Alerte : ${x.nom} ${x.pluriel ? "sont" : "est"} hors ligne`;
+  await alerter(base, incidents, {
+    objet,
+    html: gabaritInterne({
+      objet,
+      apercu: `Problème constaté : ${probleme}.`,
+      bandeau: { emoji: "🚨", surtitre: "Alerte surveillance", titre: `${x.nom} ${x.pluriel ? "sont" : "est"} hors ligne`, soustitre: `${x.pluriel ? "Ces sites ne répondent" : "Le site ne répond"} plus normalement depuis ${duree}, malgré plusieurs vérifications.`, ton: "rouge" },
+      blocs: [
+        { type: "faits", lignes: [x.faits, ["Client", x.client], ["Problème constaté", probleme], ["Hors ligne depuis le", formaterHorodatage(debut)]] },
+        { type: "texte", html: `🔔 Vous recevrez un message dès ${x.pluriel ? "qu'ils seront" : "qu'il sera"} de nouveau en ligne.` },
+        ...(lien(options) ? [{ type: "bouton" as const, libelle: "Voir la surveillance", lien: lien(options), ton: "rouge" as const }] : []),
+      ],
+      pied: PIED_ALERTE,
+    }),
+    corps: [
+      "Bonjour Hugo,",
+      "",
+      `${x.texte} ne ${x.pluriel ? "répondent" : "répond"} plus normalement depuis ${duree}, malgré plusieurs vérifications.`,
+      "",
+      `Problème constaté : ${probleme}.`,
+      `Client : ${x.client}.`,
+      "",
+      `Vous recevrez un message dès ${x.pluriel ? "qu'ils seront" : "qu'il sera"} de nouveau en ligne.`,
+      lien(options) ? `Surveillance : ${lien(options)}` : "",
+      "",
+      "Ce message vous est destiné : votre client n'a reçu aucun e-mail.",
+    ].join("\n"),
+  }, "alert_email_id", options);
+}
+
+async function alerterRetour(base: Requetable, passages: Passage[], options: OptionsMessage) {
+  const incidents = passages.map((p) => p.ferme!);
+  const x = sujet(passages.map((p) => p.site));
+  const debut = plusAncien(incidents);
+  const duree = dureeLisible(Math.max(...incidents.map((i) => i.fin.getTime())) - debut.getTime());
+  const probleme = uniques(incidents.map((i) => i.resume));
+  const titre = `${x.nom} ${x.pluriel ? "sont" : "est"} de nouveau en ligne`;
+  await alerter(base, incidents, {
+    objet: `Rétabli : ${titre}`,
+    html: gabaritInterne({
+      objet: `Rétabli : ${titre}`,
+      apercu: `Incident terminé après environ ${duree}.`,
+      bandeau: { emoji: "✅", surtitre: "Bonne nouvelle", titre, soustitre: `${x.pluriel ? "Ces sites répondent" : "Le site répond"} de nouveau normalement. Ouf !`, ton: "vert" },
+      blocs: [
+        { type: "faits", lignes: [x.faits, ["Durée de l'incident", `environ ${duree}`], ["Depuis le", formaterHorodatage(debut)], ["Problème constaté", probleme]] },
+        ...(lien(options) ? [{ type: "bouton" as const, libelle: "Voir la surveillance", lien: lien(options), ton: "vert" as const }] : []),
+      ],
+      pied: PIED_ALERTE,
+    }),
+    corps: [
+      "Bonjour Hugo,",
+      "",
+      `${x.texte} ${x.pluriel ? "répondent" : "répond"} de nouveau normalement.`,
+      `Durée de l'incident : environ ${duree} (depuis le ${formaterHorodatage(debut)}).`,
+      `Problème constaté : ${probleme}.`,
+      "",
+      "Ce message vous est destiné : votre client n'a reçu aucun e-mail.",
+    ].join("\n"),
+  }, "recovery_email_id", options);
+}
+
+/** Visite un site indépendant, ou tous les sites d'un même réseau (deux à la fois : ils sont sur le même serveur), puis alerte une seule fois. */
+async function controlerGroupe(base: Requetable, sites: SiteSuivi[], lecteur: Lecteur, options: OptionsMessage, maintenant: Date): Promise<Passage[]> {
+  const passages: Passage[] = [];
+  for (let i = 0; i < sites.length; i += 2) passages.push(...(await Promise.all(sites.slice(i, i + 2).map((s) => controlerSite(base, s, lecteur, maintenant)))));
+  const pannes = passages.filter((p) => p.ouvert);
+  if (pannes.length) await alerterPanne(base, pannes, options, maintenant);
+  const retours = passages.filter((p) => p.ferme?.alerteEnvoyee);
+  if (retours.length) await alerterRetour(base, retours, options);
+  return passages;
+}
+
+function parGroupe(sites: SiteSuivi[]): SiteSuivi[][] {
+  const groupes = new Map<string, SiteSuivi[]>();
+  for (const s of sites) groupes.set(s.groupe, [...(groupes.get(s.groupe) ?? []), s]);
+  return [...groupes.values()];
 }
 
 const VERROU_DISPO = "comhugo_surveillance";
@@ -223,7 +273,8 @@ async function sitesAVoir(base: Requetable, maintenant: Date): Promise<SiteSuivi
     [maintenant, MINUTES_ENTRE_VISITES - 5],
   );
   const vus = new Set(recents.map((l) => l.site_id));
-  return (await sitesSuivis(base)).filter((s) => !vus.has(s.id));
+  // Un réseau multisite est revu en entier dès qu'un de ses sites doit l'être : une panne commune ne fait ainsi qu'une alerte.
+  return parGroupe(await sitesSuivis(base)).filter((g) => g.some((s) => !vus.has(s.id))).flat();
 }
 
 /**
@@ -253,13 +304,14 @@ export async function lancerSurveillance(
     try {
       const sites = options.declenchement === "planifie" ? await sitesAVoir(base, maintenant) : await sitesSuivis(base, options.siteId);
       const lecteur = options.lecteur ?? LECTEUR_REEL;
-      for (let i = 0; i < sites.length; i += PARALLELE) {
-        const lot = await Promise.all(sites.slice(i, i + PARALLELE).map((s) => controlerSite(base, s, lecteur, options, maintenant)));
-        for (const r of lot) {
+      const groupes = parGroupe(sites);
+      for (let i = 0; i < groupes.length; i += PARALLELE) {
+        const lot = await Promise.all(groupes.slice(i, i + PARALLELE).map((g) => controlerGroupe(base, g, lecteur, options, maintenant)));
+        for (const r of lot.flat()) {
           bilan.sites++;
           bilan[({ en_ligne: "enLigne", lent: "lents", hors_ligne: "horsLigne" } as const)[r.controle.etat]]++;
-          if (r.nouveau) bilan.nouveauxIncidents++;
-          if (r.retabli) bilan.retablis++;
+          if (r.ouvert) bilan.nouveauxIncidents++;
+          if (r.ferme) bilan.retablis++;
         }
       }
       await executer(base, "UPDATE job_runs SET status = 'reussi', details = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?", [JSON.stringify(bilan), execution.insertId]);
@@ -305,7 +357,7 @@ async function analyserSite(base: Requetable, site: SiteSuivi, lecteur: Lecteur,
   const incident = await ouvrirIncident(base, site, "securite", suspects.map((c) => c.titre).join(" ; "), suspects);
   if (!incident) return { niveau: analyse.niveau, nouveau: false };
   const objetSecurite = `Alerte sécurité : signe de piratage possible sur ${site.nom}`;
-  await alerter(base, incident, {
+  await alerter(base, [incident], {
     objet: objetSecurite,
     html: gabaritInterne({
       objet: objetSecurite,

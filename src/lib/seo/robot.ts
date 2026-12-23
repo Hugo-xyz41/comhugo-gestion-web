@@ -2,6 +2,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { analyserHtml, lireSitemap, memeSite, normaliser, type AnalysePage } from "./html";
 import { AGENT_ROBOT, cheminAutorise, lireRobots, type Robots } from "./robots";
+import { dansPerimetre, type PerimetreSite } from "@/lib/sites/perimetre";
 
 /**
  * Robot d'audit : lit un site comme un moteur de recherche, poliment.
@@ -158,11 +159,15 @@ const chemin = (u: string) => {
   return url.pathname + url.search;
 };
 
-/** `surPage` : reçoit le code de chaque page HTML lue (audit approfondi), sans changer l'exploration. */
-export async function explorer(adresseSite: string, outils: OutilsAudit, limite: number, surPage?: (adresse: string, html: string) => void): Promise<Exploration> {
+/**
+ * `surPage` : reçoit le code de chaque page HTML lue (audit approfondi), sans changer l'exploration.
+ * `perimetre` : site d'un réseau multisite ; les pages des autres sites du même domaine ne sont pas lues.
+ */
+export async function explorer(adresseSite: string, outils: OutilsAudit, limite: number, surPage?: (adresse: string, html: string) => void, perimetre: PerimetreSite | null = null): Promise<Exploration> {
   // « https://exemple.fr » et « https://exemple.fr/ » désignent la même page d'accueil.
   const depart = new URL(adresseSite).href;
   const origine = new URL(depart).origin;
+  const auSite = (adresse: string) => memeSite(adresse, depart) && (!perimetre || dansPerimetre(adresse, perimetre));
   let premiere = true;
   let pause = PAUSE_MIN_MS;
   const lire = async (adresse: string, options?: { corps?: boolean; tete?: boolean }) => {
@@ -190,7 +195,11 @@ export async function explorer(adresseSite: string, outils: OutilsAudit, limite:
   const dansSitemap = new Set<string>();
   let sitemapTrouve: string | null = null;
   let sitemapVerifie = true;
-  const candidats = robots.sitemaps.length ? robots.sitemaps.slice(0, 3) : [`${origine}/sitemap.xml`, `${origine}/sitemap_index.xml`, `${origine}/wp-sitemap.xml`];
+  const habituels = (racine: string) => [`${racine}/sitemap.xml`, `${racine}/sitemap_index.xml`, `${racine}/wp-sitemap.xml`];
+  // Site d'un multisite en sous-dossier : son sitemap est dans son dossier, celui de la racine est celui du site principal.
+  const sousDossier = perimetre?.membre && new URL(depart).pathname !== "/" ? `${origine}${new URL(depart).pathname.replace(/\/+$/, "")}` : null;
+  const declares = sousDossier ? robots.sitemaps.filter(auSite) : robots.sitemaps;
+  const candidats = declares.length ? declares.slice(0, 3) : habituels(sousDossier ?? origine);
   for (const candidat of candidats) {
     if (!memeSite(candidat, depart)) continue;
     const s = await lire(candidat, { corps: true });
@@ -209,7 +218,7 @@ export async function explorer(adresseSite: string, outils: OutilsAudit, limite:
     }
     break;
   }
-  const pagesSitemap = [...dansSitemap].map((p) => normaliser(p, depart)).filter((p): p is string => !!p && memeSite(p, depart));
+  const pagesSitemap = [...dansSitemap].map((p) => normaliser(p, depart)).filter((p): p is string => !!p && auSite(p));
 
   // Pages : l'accueil, puis les liens trouvés (au fil de la lecture), puis le sitemap.
   const pages: PageLue[] = [];
@@ -239,10 +248,10 @@ export async function explorer(adresseSite: string, outils: OutilsAudit, limite:
     const analyse = html && p.statut === 200 && p.corps ? analyserHtml(p.corps, adresse) : null;
     if (analyse && surPage) surPage(adresse, p.corps!);
     pages.push({ adresse, statut: p.statut, redirection: p.redirection, duree: p.duree, octets: p.octets, html, analyse, robotsTag: p.robotsTag, erreur: null });
-    if (p.redirection && memeSite(p.redirection, depart)) aLire.unshift(p.redirection);
+    if (p.redirection && auSite(p.redirection)) aLire.unshift(p.redirection);
     for (const cible of analyse?.liensInternes ?? []) {
       ajouterLien(cible, adresse);
-      if (!vues.has(cible)) aLire.push(cible);
+      if (!vues.has(cible) && auSite(cible)) aLire.push(cible);
     }
   }
   const nonLues = new Set([...aLire, ...reserve].filter((a) => !vues.has(a))).size;
@@ -265,7 +274,7 @@ export async function explorer(adresseSite: string, outils: OutilsAudit, limite:
   return {
     depart,
     robots: { statut: statutRobots, bloqueTout: !cheminAutorise(robots, "/"), sitemaps: robots.sitemaps.length },
-    sitemap: { adresse: sitemapTrouve, pages: dansSitemap.size, verifie: sitemapTrouve !== null || sitemapVerifie },
+    sitemap: { adresse: sitemapTrouve, pages: perimetre ? pagesSitemap.length : dansSitemap.size, verifie: sitemapTrouve !== null || sitemapVerifie },
     httpVersHttps,
     pages,
     dansSitemap: new Set(pagesSitemap),

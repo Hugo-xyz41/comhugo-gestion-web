@@ -1,4 +1,5 @@
 import { APPEL_REEL, erreurGoogle, jetonAcces, PORTEE_SEARCH_CONSOLE, type Appel, type CompteService } from "./compte-service";
+import { dansPerimetre, filtresPages, type FiltrePages, type PerimetreSite } from "@/lib/sites/perimetre";
 
 /**
  * Google Search Console (API « webmasters v3 », lecture seule) : propriétés accessibles, statistiques de recherche, sitemaps.
@@ -165,22 +166,25 @@ export class SearchConsole {
     return { ok: true, proprietes: liste.map((e) => ({ adresse: String(e.siteUrl ?? ""), droit: String(e.permissionLevel ?? "") })).filter((p) => p.adresse) };
   }
 
-  private recherche(propriete: string, debut: string, fin: string, dimension: "query" | "page" | null, limite: number) {
+  private recherche(propriete: string, debut: string, fin: string, dimension: "query" | "page" | null, limite: number, filtres: FiltrePages[]) {
     return this.demander(`/sites/${encodeURIComponent(propriete)}/searchAnalytics/query`, {
       startDate: debut,
       endDate: fin,
       ...(dimension ? { dimensions: [dimension], rowLimit: limite } : {}),
+      ...(filtres.length ? { dimensionFilterGroups: [{ groupType: "and", filters: filtres }] } : {}),
       dataState: "final",
     });
   }
 
-  async donnees(propriete: string, aujourdhui: string): Promise<{ ok: true; donnees: DonneesSearchConsole } | { ok: false; erreur: string }> {
+  /** `perimetre` : site d'un réseau multisite ; la propriété peut couvrir tout le réseau, seules les pages du site sont comptées. */
+  async donnees(propriete: string, aujourdhui: string, perimetre: PerimetreSite | null = null): Promise<{ ok: true; donnees: DonneesSearchConsole } | { ok: false; erreur: string }> {
     const p = periodes(aujourdhui);
+    const filtres = filtresPages(perimetre);
     const [total, totalAvant, requetes, pages, sitemaps] = await Promise.all([
-      this.recherche(propriete, p.actuelle.debut, p.actuelle.fin, null, 1),
-      this.recherche(propriete, p.precedente.debut, p.precedente.fin, null, 1),
-      this.recherche(propriete, p.actuelle.debut, p.actuelle.fin, "query", 10),
-      this.recherche(propriete, p.actuelle.debut, p.actuelle.fin, "page", 10),
+      this.recherche(propriete, p.actuelle.debut, p.actuelle.fin, null, 1, filtres),
+      this.recherche(propriete, p.precedente.debut, p.precedente.fin, null, 1, filtres),
+      this.recherche(propriete, p.actuelle.debut, p.actuelle.fin, "query", 10, filtres),
+      this.recherche(propriete, p.actuelle.debut, p.actuelle.fin, "page", 10, filtres),
       this.demander(`/sites/${encodeURIComponent(propriete)}/sitemaps`),
     ]);
     for (const r of [total, totalAvant, requetes, pages, sitemaps]) if (!r.ok) return r;
@@ -199,7 +203,7 @@ export class SearchConsole {
         totauxPrecedents: totaux(totalAvant),
         requetes: lignes(requetes),
         pages: lignes(pages),
-        sitemaps: sitemaps.ok ? versSitemaps(sitemaps.corps) : [],
+        sitemaps: sitemaps.ok ? versSitemaps(sitemaps.corps).filter((s) => !perimetre || dansPerimetre(s.adresse, perimetre)) : [],
       },
     };
   }

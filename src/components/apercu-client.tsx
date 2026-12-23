@@ -45,7 +45,7 @@ export function ApercuClientFlottant({ apercu, periodeId, aujourdhui }: { apercu
                 <dd>{s.derniereMaj ? formaterDate(s.derniereMaj) : "aucune notée"}</dd>
               </dl>
               {s.contrats.length === 0 ? (
-                <p className="mt-2 text-[12.5px] text-encre-45">Aucun contrat en cours.</p>
+                <p className="mt-2 text-[12.5px] text-encre-45">{s.reseauNom ? `Maintenance commune avec ${s.reseauNom} (multisite).` : "Aucun contrat en cours."}</p>
               ) : (
                 <ul className="mt-2 space-y-1.5">
                   {s.contrats.map((c) => {

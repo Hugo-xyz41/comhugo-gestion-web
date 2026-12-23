@@ -23,6 +23,11 @@ export default async function PageFicheTechnique({ params }: { params: Promise<{
       <TitrePage titre={`Fiche technique — ${site.nom}`} fil={[{ href: "/sites", libelle: "Sites" }, { href: `/sites/${id}`, libelle: site.nom }]}>
         Toutes les informations sont facultatives. Aucun mot de passe : indiquez seulement où le trouver dans votre gestionnaire de mots de passe.
       </TitrePage>
+      {site.reseau && (
+        <p className="mb-4 px-2 text-sm text-encre-70">
+          Site d&apos;un multisite : laissez vide tout ce qui est commun au réseau (WordPress, PHP, sauvegardes…), la fiche de {site.reseauNom} s&apos;applique. Ne remplissez ici que ce qui est différent pour ce site.
+        </p>
+      )}
       <Carte>
         <FormulaireProfil
           action={actionProfil.bind(null, id)}

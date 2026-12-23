@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CircleSlash, Clock, RefreshCw, TriangleAlert } from "lucide-react";
 import { Echeance, LegendeEcheances } from "@/components/echeances";
 import { ICONES, Picto } from "@/components/icones";
-import { BadgeArchive, BadgeTypeSite, COULEURS_SITE, LienBouton, TitrePage, Vide } from "@/components/page";
+import { BadgeArchive, BadgeReseau, BadgeTypeSite, COULEURS_SITE, LienBouton, TitrePage, Vide } from "@/components/page";
 import { LogoSite } from "@/components/logo-site";
 import { EmblemeMaintenance, estNiveauMaintenance } from "@/components/embleme-maintenance";
 import { FaviconsAutomatiques } from "@/components/fiches/choix-logo";
@@ -42,6 +42,8 @@ export default async function PageSites({ searchParams }: Proprietes) {
   const aujourdhui = aujourdhuiParis();
   const [tousTrouves, prestations, sansVignette, majs] = await Promise.all([listerSites(db(), { recherche, archives, type }), listerPrestations(db(), {}, aujourdhui), faviconsAChercher(db()), dernieresMisesAJour(db())]);
   const echeances = echeancesParSite(prestations);
+  // Réseau multisite : un site rattaché suit l'échéance du site principal (sans être compté deux fois).
+  const echeancesDe = (s: (typeof tousTrouves)[number]) => echeances.get(s.id) ?? (s.reseau ? echeances.get(s.reseau) : undefined) ?? [];
   const archive = (s: (typeof tousTrouves)[number]) => Boolean(s.archiveLe) || s.clientArchive;
   const etatMaj = (s: (typeof tousTrouves)[number]) => fraicheur(majs.get(s.id) ?? null, aujourdhui);
   // Aperçu des mises à jour (sites non archivés), avant le filtre « Dernière mise à jour ».
@@ -59,8 +61,8 @@ export default async function PageSites({ searchParams }: Proprietes) {
         return Number(archive(a)) - Number(archive(b)) || ma.localeCompare(mb) || a.nom.localeCompare(b.nom, "fr");
       })
     : [...trouves].sort((a, b) => {
-        const ea = archive(a) ? null : echeances.get(a.id)?.[0]?.echeance;
-        const eb = archive(b) ? null : echeances.get(b.id)?.[0]?.echeance;
+        const ea = archive(a) ? null : echeancesDe(a)[0]?.echeance;
+        const eb = archive(b) ? null : echeancesDe(b)[0]?.echeance;
         if (ea && eb) return ea.localeCompare(eb);
         if (ea || eb) return ea ? -1 : 1;
         return Number(archive(a)) - Number(archive(b)) || a.nom.localeCompare(b.nom, "fr");
@@ -68,7 +70,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
   const actives = sites.filter((s) => !archive(s)).flatMap((s) => echeances.get(s.id) ?? []);
   const depassees = actives.filter((l) => tonEcheance(l.etat) === "rouge").length;
   const proches = actives.filter((l) => tonEcheance(l.etat) === "orange").length;
-  const sansSuivi = sites.filter((s) => !archive(s) && !echeances.has(s.id)).length;
+  const sansSuivi = sites.filter((s) => !archive(s) && echeancesDe(s).length === 0).length;
   const filtre = Boolean(recherche || archives || type || parNom || parMaj || filtreMaj);
   /** Lien qui garde la recherche en cours et change seulement le filtre « Dernière mise à jour ». */
   const lienMaj = (valeur: FiltreFraicheur | null) => {
@@ -181,6 +183,7 @@ export default async function PageSites({ searchParams }: Proprietes) {
                     <p className="flex flex-wrap items-center gap-2">
                       <Link href={`/sites/${s.id}`} className={`text-[17px] font-bold tracking-tight hover:underline ${estArchive ? "text-encre-45" : ""}`}>{s.nom}</Link>
                       <BadgeTypeSite type={s.type_site} />
+                      <BadgeReseau reseauNom={s.reseauNom} nbRattaches={s.nbRattaches} />
                       {s.archiveLe && <BadgeArchive />}
                       {!s.archiveLe && s.clientArchive && <BadgeArchive texte="Client archivé" />}
                       <Link href={`/sites/${s.id}`} className="inline-flex items-center gap-1 rounded-full bg-encre px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-encre/85">
@@ -206,7 +209,11 @@ export default async function PageSites({ searchParams }: Proprietes) {
                     </p>
                   </div>
                 </div>
-                {lignes.length > 0 ? (
+                {lignes.length === 0 && !estArchive && s.reseau ? (
+                  <Link href={`/sites/${s.id}#maintenance`} className="rounded-lg bg-fond px-3 py-2 text-[13px] font-medium text-encre-70 hover:underline lg:justify-self-end">
+                    Maintenance commune au réseau{echeancesDe(s)[0] ? ` · échéance le ${formaterDate(echeancesDe(s)[0].echeance)}` : " : aucune en cours"}
+                  </Link>
+                ) : lignes.length > 0 ? (
                   <ul className="flex flex-wrap gap-2 lg:justify-end" aria-label={`Échéances de ${s.nom}`}>
                     {lignes.map((l) => (
                       <li key={l.id} className="flex min-w-[12.5rem] items-center gap-2">

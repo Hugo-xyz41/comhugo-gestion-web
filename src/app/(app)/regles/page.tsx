@@ -462,6 +462,15 @@ export default async function PageRegles() {
             ]}
           />
           <Regles
+            titre="Réseaux WordPress multisite"
+            regles={[
+              <>{fort("Un seul contrat de maintenance")}, sur le site principal : échéance, rappels, e-mails de fin de contrat et prix ne sont comptés qu&apos;une fois pour tout le réseau.</>,
+              <>Une mise à jour notée sur un site vaut pour {fort("tous les sites du réseau")} ; un seul e-mail part au client.</>,
+              <>Sécurité (Mozilla Observatory), audit SEO, Search Console, certificat SSL et surveillance restent {fort("propres à chaque site")}.</>,
+              <>Si plusieurs sites du réseau tombent en même temps, vous recevez {fort("une seule alerte")} qui les liste.</>,
+            ]}
+          />
+          <Regles
             titre="E-mails aux clients"
             regles={[
               <>{fort("Aucun e-mail n'est envoyé à un client sans votre validation explicite")}, message par message, {fort("sauf les e-mails de fin de contrat")} si vous avez activé leur envoi automatique (réglable ci-dessus, désactivé au départ).</>,

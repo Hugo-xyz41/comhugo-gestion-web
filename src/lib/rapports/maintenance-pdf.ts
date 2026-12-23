@@ -201,7 +201,7 @@ export function documentMaintenance(d: DonneesRapport, c: Coordonnees = COORDONN
       d.contrat
         ? V({ marginTop: 6 },
             H2("Votre contrat de maintenance"),
-            T(undefined, `${d.contrat.libelle}${d.contrat.formule ? ` - formule ${d.contrat.formule}` : ""}, du ${date(d.contrat.debut)} au ${date(d.contrat.echeance)}.`))
+            T(undefined, `${d.contrat.libelle}${d.contrat.formule ? ` - formule ${d.contrat.formule}` : ""}, du ${date(d.contrat.debut)} au ${date(d.contrat.echeance)}.${(d.contrat.sitesCouverts ?? 1) > 1 ? ` Ce contrat est commun aux ${d.contrat.sitesCouverts} sites de votre réseau WordPress.` : ""}`))
         : null,
       T([s.discret, { marginTop: 14, fontSize: 8.5 }], `Une question sur ce rapport ? ${c.responsable ? `${c.responsable}, ` : ""}${[c.telephone, c.email].filter(Boolean).join(" - ")}`),
       h(View, { style: s.pied, fixed: true },

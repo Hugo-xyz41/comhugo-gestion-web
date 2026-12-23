@@ -32,6 +32,9 @@ function CarteSite({ s }: { s: SiteTournee }) {
             <ExternalLink aria-hidden="true" className="size-3.5" />Ouvrir le site
           </a>
         </div>
+        {s.rattaches.length > 0 && (
+          <p className="text-sm text-encre-70"><strong className="text-encre">Multisite :</strong> la mise à jour vaut aussi pour {s.rattaches.join(", ")}. Un seul e-mail part au client.</p>
+        )}
         <p className={`inline-flex flex-wrap items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold ring-1 ${FRAICHEUR[s.niveau]}`}>
           <CalendarCheck aria-hidden="true" className="size-4" />
           {s.derniereMaj ? <>Dernière mise à jour le {formaterDate(s.derniereMaj)} · {ancienneteMiseAJour(s.derniereMaj)}</> : "Aucune mise à jour notée"}
