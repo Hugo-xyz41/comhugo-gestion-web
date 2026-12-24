@@ -157,3 +157,7 @@ export function texteBurst({ frequence, copieClient }: RapportsBurst): string {
   if (frequence === "aucun") return "aucun rapport";
   return `${FREQUENCES_BURST[frequence].toLowerCase()}, ${copieClient === null ? "copie au client à préciser" : copieClient ? "client en copie" : "client pas en copie"}`;
 }
+
+/** Où se trouve la dernière copie complète d'un site (dates notées par Hugo). À ne pas confondre avec un site « archivé » dans l'application. */
+export const LIEUX_ARCHIVE = { serveur: "Sur le serveur (WP Tiger)", ordinateur: "Sur mon ordinateur (téléchargée)" } as const;
+export type LieuArchive = keyof typeof LIEUX_ARCHIVE;

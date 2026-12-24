@@ -19,7 +19,7 @@ import {
   type ResultatMetier,
 } from "./validation";
 
-import { TYPES_SITE, type FrequenceBurst, type RapportsBurst, type TypeDebut, type TypeSite } from "./libelles";
+import { TYPES_SITE, type FrequenceBurst, type LieuArchive, type RapportsBurst, type TypeDebut, type TypeSite } from "./libelles";
 
 export { TYPES_SITE, type TypeDebut, type TypeSite } from "./libelles";
 const LISTE_TYPES_SITE = Object.keys(TYPES_SITE) as [TypeSite, ...TypeSite[]];
@@ -79,6 +79,8 @@ export type Site = Omit<ValeursSite, "type_site"> & {
   nbRattaches: number;
   /** Rapports automatiques Burst Statistics (notés à la main). */
   burst: RapportsBurst;
+  /** Dates de la dernière archive (copie complète) ; celles du site principal pour un site rattaché. */
+  archives: Record<LieuArchive, string | null>;
   /** Version du logo (null : pas de logo), pour construire son adresse. */
   logo: string | null;
   /** Une prestation active comprend l'hébergement ou le nom de domaine (repère vert). */
@@ -110,6 +112,8 @@ type LigneSite = {
   notes: string | null;
   burst_frequency: FrequenceBurst | null;
   burst_client_copy: number | null;
+  network_backup_server_on: string | null;
+  network_backup_local_on: string | null;
   archived_at: Date | null;
   created_at: Date;
   updated_at: Date;
@@ -120,6 +124,8 @@ const SELECTION = `
          k.first_name AS contact_first_name, k.last_name AS contact_last_name,
          k.archived_at IS NOT NULL AS contact_archived,
          (SELECT n.name FROM sites n WHERE n.id = s.network_id) AS network_name,
+         (SELECT n.backup_server_on FROM sites n WHERE n.id = COALESCE(s.network_id, s.id)) AS network_backup_server_on,
+         (SELECT n.backup_local_on FROM sites n WHERE n.id = COALESCE(s.network_id, s.id)) AS network_backup_local_on,
          (SELECT COUNT(*) FROM sites n WHERE n.network_id = s.id AND n.archived_at IS NULL) AS attached,
          EXISTS (SELECT 1 FROM services sv WHERE sv.site_id IN (s.id, s.network_id) AND sv.archived_at IS NULL
                     AND sv.status <> 'resilie' AND sv.kind LIKE 'hebergement%') AS hosted,
@@ -148,6 +154,7 @@ const versSite = (l: LigneSite): Site => ({
   type_debut: l.start_kind,
   notes: l.notes,
   burst: { frequence: l.burst_frequency, copieClient: l.burst_client_copy === null ? null : Boolean(l.burst_client_copy) },
+  archives: { serveur: l.network_backup_server_on, ordinateur: l.network_backup_local_on },
   archiveLe: l.archived_at,
   creeLe: l.created_at,
   modifieLe: l.updated_at,
