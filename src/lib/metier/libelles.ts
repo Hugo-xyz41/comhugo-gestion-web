@@ -146,3 +146,14 @@ export type Hebergement = {
 export const estO2switch = (nom: string | null | undefined) => /^o2\s*switch$/i.test((nom ?? "").trim());
 /** Valeur du menu pour un fournisseur enregistré : le fournisseur connu, « autre » sinon. */
 export const choixFournisseur = (nom: string | null) => (!nom ? "" : (FOURNISSEURS.find((f) => f.toLowerCase() === nom.toLowerCase()) ?? AUTRE));
+
+/** Rapports automatiques de l'extension Burst Statistics (information notée par Hugo, l'application ne lit rien sur le site). */
+export const FREQUENCES_BURST = { hebdomadaire: "Hebdomadaires", mensuel: "Mensuels", aucun: "Aucun rapport" } as const;
+export type FrequenceBurst = keyof typeof FREQUENCES_BURST;
+export type RapportsBurst = { frequence: FrequenceBurst | null; copieClient: boolean | null };
+
+export function texteBurst({ frequence, copieClient }: RapportsBurst): string {
+  if (!frequence) return "non renseigné";
+  if (frequence === "aucun") return "aucun rapport";
+  return `${FREQUENCES_BURST[frequence].toLowerCase()}, ${copieClient === null ? "copie au client à préciser" : copieClient ? "client en copie" : "client pas en copie"}`;
+}

@@ -13,6 +13,7 @@ const LIBELLES: Record<string, string> = {
   contact_restaure: "Contact restauré",
   site_cree: "Site ajouté",
   site_modifie: "Site modifié",
+  rapports_burst_modifies: "Rapports Burst",
   site_archive: "Site archivé",
   site_restaure: "Site restauré",
   prestation_creee: "Prestation ajoutée",

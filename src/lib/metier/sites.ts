@@ -19,7 +19,7 @@ import {
   type ResultatMetier,
 } from "./validation";
 
-import { TYPES_SITE, type TypeDebut, type TypeSite } from "./libelles";
+import { TYPES_SITE, type FrequenceBurst, type RapportsBurst, type TypeDebut, type TypeSite } from "./libelles";
 
 export { TYPES_SITE, type TypeDebut, type TypeSite } from "./libelles";
 const LISTE_TYPES_SITE = Object.keys(TYPES_SITE) as [TypeSite, ...TypeSite[]];
@@ -77,6 +77,8 @@ export type Site = Omit<ValeursSite, "type_site"> & {
   reseauNom: string | null;
   /** Sites rattachés (non archivés) quand ce site est le site principal d'un réseau. */
   nbRattaches: number;
+  /** Rapports automatiques Burst Statistics (notés à la main). */
+  burst: RapportsBurst;
   /** Version du logo (null : pas de logo), pour construire son adresse. */
   logo: string | null;
   /** Une prestation active comprend l'hébergement ou le nom de domaine (repère vert). */
@@ -106,6 +108,8 @@ type LigneSite = {
   started_on: string | null;
   start_kind: TypeDebut | null;
   notes: string | null;
+  burst_frequency: FrequenceBurst | null;
+  burst_client_copy: number | null;
   archived_at: Date | null;
   created_at: Date;
   updated_at: Date;
@@ -143,6 +147,7 @@ const versSite = (l: LigneSite): Site => ({
   date_debut: l.started_on,
   type_debut: l.start_kind,
   notes: l.notes,
+  burst: { frequence: l.burst_frequency, copieClient: l.burst_client_copy === null ? null : Boolean(l.burst_client_copy) },
   archiveLe: l.archived_at,
   creeLe: l.created_at,
   modifieLe: l.updated_at,
