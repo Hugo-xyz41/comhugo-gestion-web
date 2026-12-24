@@ -12,6 +12,9 @@ import { adresseEssai } from "@/lib/surveillance/lecture";
 import { CHAMPS_HEBERGEMENT, modifierHebergement } from "@/lib/metier/hebergement";
 import { analyserObservatoryManuel } from "@/lib/metier/observatory";
 import { enregistrerMiseAJour, miseAJourAvecEmail } from "@/lib/metier/mises-a-jour";
+import { noterArchive } from "@/lib/metier/archives-site";
+import { modifierBurst } from "@/lib/metier/burst";
+import type { LieuArchive, RapportsBurst } from "@/lib/metier/libelles";
 import { cocherRelance } from "@/lib/metier/fil-contrat";
 import { modifierReglagesTechnique } from "@/lib/metier/reglages";
 import {
@@ -63,6 +66,24 @@ export async function actionHebergement(siteId: string, _: EtatFormulaire, donne
   if (!resultat.ok) return { erreur: resultat.erreur, champs: resultat.champs, valeurs, tentative: Date.now() };
   rafraichir(siteId);
   return { message: "Hébergement et nom de domaine enregistrés.", tentative: Date.now() };
+}
+
+/** Haut de la fiche : fréquence des rapports Burst et client en copie. N'envoie rien. */
+export async function actionBurst(siteId: string, v: RapportsBurst): Promise<{ erreur?: string }> {
+  const a = await auteur();
+  const resultat = await modifierBurst(db(), siteId, { frequence: v?.frequence ?? null, copieClient: v?.copieClient ?? null }, a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  revalidatePath(`/sites/${siteId}`);
+  return {};
+}
+
+/** Haut de la fiche : date de la dernière archive (serveur ou ordinateur), null pour l'effacer. */
+export async function actionArchive(siteId: string, lieu: LieuArchive, date: string | null): Promise<{ erreur?: string }> {
+  const a = await auteur();
+  const resultat = await noterArchive(db(), siteId, lieu, date, a);
+  if (!resultat.ok) return { erreur: resultat.erreur };
+  revalidatePath("/sites/[id]", "page");
+  return {};
 }
 
 /** « Analyser maintenant » : note de sécurité Mozilla Observatory (environ 10 à 30 secondes). */

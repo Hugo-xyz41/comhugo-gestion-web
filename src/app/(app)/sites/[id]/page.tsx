@@ -13,6 +13,8 @@ import { solutionsObservatory, type Solutions } from "@/lib/securite/solutions-o
 import { MarcheASuivre, Precautions } from "@/components/guide-securite";
 import { BadgeArchive, BadgeReseau, BadgeTypeSite, Carte, Info, LienBouton, RepereHeberge, TitrePage, Vide } from "@/components/page";
 import { ChoixLogo, FaviconsAutomatiques } from "@/components/fiches/choix-logo";
+import { ArchivesSite } from "@/components/fiches/archives-site";
+import { RapportsBurstSite } from "@/components/fiches/rapports-burst";
 import { LogoSite } from "@/components/logo-site";
 import { ListeAlertes } from "@/components/technique";
 import { exigerSession } from "@/lib/auth/requete";
@@ -23,7 +25,7 @@ import { TableauReseau } from "@/components/reseau-site";
 import { lireFicheTechnique, type Extension } from "@/lib/metier/technique";
 import { formaterDate, formaterHorodatage } from "@/lib/metier/validation";
 import { comparerVersions } from "@/lib/technique/alertes";
-import { actionCocherRelance, actionChercherFavicon, actionControler, actionHebergement, actionLogo, actionObservatory, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee, actionViderExtensions } from "../actions";
+import { actionArchive, actionBurst, actionCocherRelance, actionChercherFavicon, actionControler, actionHebergement, actionLogo, actionObservatory, actionMiseAJour, actionMiseAJourAvecEmail, actionRetirerLogo, actionSante, actionVerifiee, actionViderExtensions } from "../actions";
 import { faviconsAChercher } from "@/lib/metier/logos";
 import { ancienneteMiseAJour, apercuEmailMiseAJour, fraicheur, listerMisesAJour, SEUIL_A_JOUR, SEUIL_RETARD, type MiseAJour } from "@/lib/metier/mises-a-jour";
 import { TEINTES_MAJ as TEINTES } from "@/components/fraicheur-maj";
@@ -264,6 +266,9 @@ export default async function PageSite({ params }: { params: Promise<{ id: strin
 
       {actif && <BoutonMiseAJourEmail apercu={apercuMaj} action={actionMiseAJourAvecEmail.bind(null, id)} />}
       {actif && reseau && <p className="-mt-3 px-2 text-sm text-encre-70">Multisite : une seule mise à jour vaut pour les {reseau.sites.length} sites du réseau, et un seul e-mail part au client (au nom de {reseau.principal.nom}).</p>}
+
+      <RapportsBurstSite valeur={site.burst} modifiable={actif} enregistrer={actionBurst.bind(null, id)} />
+      <ArchivesSite valeurs={site.archives} aujourdhui={aujourdhui} modifiable={actif} reseau={reseau !== null} enregistrer={actionArchive.bind(null, id)} />
 
       <FaviconsAutomatiques sites={faviconAuto} chercher={actionChercherFavicon} enregistrer={actionLogo} />
 
